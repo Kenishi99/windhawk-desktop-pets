@@ -519,18 +519,29 @@ def eat_frame(chew):
     tail_layer = tail([(7.0, 20.5), (4.0, 17.5), (3.5 + chew * 0.5, 13.5), (5.0, 11.5)])
     face = head(24.5, 24.0 + (1 if chew == 2 else 0), eyes="happy" if chew else "open",
                 mouth="small" if chew == 2 else None)
-    return stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+    frame = stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+    if chew == 2:
+        frame = put(frame, [(30, 30)], "d")  # a crumb
+    if chew == 1:
+        frame = put(frame, [(29, 31)], "d")
+    return frame
 
 
 def bowl_frame(full):
-    """A food bowl, with food in it or licked clean."""
+    """A food bowl: full, half eaten or licked clean."""
     rows = [
         "..ffffff..",
         ".ffffffff.",
         "wwwwwwwwww",
         ".wpppppw..",
         "..wwwwww..",
-    ] if full else [
+    ] if full is True else [
+        "..........",
+        "..ff.fff..",
+        "wwwwwwwwww",
+        ".wpppppw..",
+        "..wwwwww..",
+    ] if full == "half" else [
         "..........",
         "..........",
         "wwwwwwwwww",
@@ -745,7 +756,7 @@ def animation_specs():
         ("rise", 110, False, [F(rise_frame, 0), F(rise_frame, 1)]),
         ("turn", 130, False, [F(turn_frame)]),
         ("eat", 220, True, [F(eat_frame, 0), F(eat_frame, 1), F(eat_frame, 2)]),
-        ("bowl", 1000, True, [F(bowl_frame, True), F(bowl_frame, False)]),
+        ("bowl", 1000, True, [F(bowl_frame, True), F(bowl_frame, False), F(bowl_frame, "half")]),
         ("blink", 140, False, [F(sit_frame, eyes="closed")]),
         # Little things a sitting cat does, picked one at a time by the mod.
         ("sit_idle", 1000, True, [F(sit_frame, ear="flick"),
