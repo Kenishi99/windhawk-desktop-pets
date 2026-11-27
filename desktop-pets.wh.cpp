@@ -2389,6 +2389,10 @@ struct CatState {
     uint64_t leadStartMs;
     int enterDir;  // which way it faced when the current pose started
     bool eatPending;  // got a treat while asleep, eats once awake
+    // Playing comes in bursts, with little breaks in between.
+    uint64_t playPauseUntilMs;
+    int batsInRow;
+    bool batHit;  // the paw has already touched the toy this swat
     bool groomNext;   // licks its lips, then washes
 };
 
@@ -3023,7 +3027,17 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
             }
             return s;
         case ToyKind::Yarn: {
-            if (now >= s.toy.playUntilMs || s.activity == Activity::Bat) {
+            if (now < s.playPauseUntilMs && s.activity == Activity::Sit &&
+                (d >= 0 ? 1 : -1) != s.dir && fabs(d) > catWidth * 0.7) {
+                // Keeps an eye on it while it rolls past.
+                uint64_t until = s.untilMs;
+                s.dir = -s.dir;
+                s = Enter(s, Activity::Sit, sprites::kSit, false, now);
+                s.untilMs = until;
+                return s;
+            }
+            if (now >= s.toy.playUntilMs || s.activity == Activity::Bat ||
+                now < s.playPauseUntilMs) {
                 return s;
             }
             if (fabs(d) <= catWidth * kReachWidths) {
@@ -3031,6 +3045,7 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
                     return s;  // let it roll past
                 }
                 s.dir = d >= 0 ? 1 : -1;
+                s.batHit = false;
                 return Enter(s, Activity::Bat, sprites::kBat, false, now);
             }
             if (w.stayStill) {
@@ -3038,9 +3053,11 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
             }
             double side = d > 0 ? 1.0 : -1.0;
             double desired = ToyCenter(s, w) - catWidth / 2 - side * catWidth * 0.5;
-            bool onTheWay = s.activity == Activity::Trot &&
-                            fabs(s.targetX - desired) <= catWidth * 0.25;
-            return onTheWay ? s : StartWalkTo(s, w, now, desired, true);
+            // Runs after it when it's far, strolls over when it's close.
+            bool farAway = fabs(d) > catWidth * 3;
+            bool moving = s.activity == Activity::Trot || s.activity == Activity::Walk;
+            bool onTheWay = moving && fabs(s.targetX - desired) <= catWidth * 0.25;
+            return onTheWay ? s : StartWalkTo(s, w, now, desired, farAway);
         }
         default:
             return s;
@@ -3048,14 +3065,40 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
 }
 
 // The paw lands: the yarn rolls away.
-inline CatState FinishBat(CatState s, const World& w, uint64_t now) {
+inline CatState HitYarn(CatState s, const World& w, uint64_t now) {
+    s.batHit = true;
     if (s.toy.kind == ToyKind::Yarn) {
         s.rng = NextRandom(s.rng);
         double speed = kBatMinPerScale + RandomUnit(s.rng) * (kBatMaxPerScale - kBatMinPerScale);
         s.toy.vx = s.dir * speed * w.scale;
         s.toy.untilMs = now + kYarnStaysMs;
     }
-    return StartSit(s, now);
+    return s;
+}
+
+// After a swat it watches the yarn roll for a moment. Every few swats it
+// takes a proper break, and sometimes it has a quick wash in between, the
+// way cats pretend they weren't playing at all.
+inline CatState FinishBat(CatState s, const World& w, uint64_t now) {
+    if (!s.batHit) {
+        s = HitYarn(s, w, now);
+    }
+    s.batsInRow++;
+    s.rng = NextRandom(s.rng);
+    if (s.batsInRow >= 3 + (int)(s.rng % 3)) {
+        s.batsInRow = 0;
+        s.playPauseUntilMs = now + RandomBetween(s.rng, 4000, 8000);
+        return StartLoaf(s, now);
+    }
+    s.rng = NextRandom(s.rng);
+    if (s.rng % 100 < 20) {
+        s.playPauseUntilMs = now + RandomBetween(s.rng, 1500, 3000);
+        return StartGroom(s, now);
+    }
+    s.playPauseUntilMs = now + RandomBetween(s.rng, 700, 1800);
+    s = StartSit(s, now);
+    s.untilMs = s.playPauseUntilMs;
+    return s;
 }
 
 // After a pounce at the butterfly: caught it, or it got away.
@@ -3105,7 +3148,8 @@ inline CatState OnPutYarnAway(CatState s, uint64_t now) {
         return s;
     }
     s.toy = Toy{};
-    bool playing = s.activity == Activity::Bat || s.activity == Activity::Trot;
+    bool playing = s.activity == Activity::Bat || s.activity == Activity::Trot ||
+                   s.activity == Activity::Walk;
     return playing ? StartSit(s, now) : s;
 }
 
@@ -3885,8 +3929,12 @@ inline CatState StepMove(CatState s, uint64_t now, double dtSeconds,
         return s;  // still getting up or turning round
     }
     double speed = w.walkSpeed * (s.activity == Activity::Trot ? kTrotSpeed : 1.0);
-    double stepPx = speed * dtSeconds;
     double remaining = s.targetX - s.x;
+    // Eases into the first steps and slows down for the last ones.
+    double easeIn = Clamp(0.4 + (double)(now - s.startMs) / 300.0, 0.4, 1.0);
+    double easeOut = Clamp(fabs(remaining) / (CatWidth(w) * 0.4), 0.4, 1.0);
+    speed *= easeIn < easeOut ? easeIn : easeOut;
+    double stepPx = speed * dtSeconds;
     if (fabs(remaining) <= stepPx) {
         s.x = s.targetX;
         if (s.jumpPlanned) {
@@ -4270,6 +4318,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
                 s.effect = Effect::Hearts;
                 s.effectStartMs = now;
                 return s;
+            }
+            // The yarn moves the moment the paw gets there, not after.
+            if (!s.batHit && s.toy.kind == ToyKind::Yarn &&
+                AnimElapsed(s, now) >= 2u * sprites::kAnims[sprites::kBat].frameMs) {
+                s = HitYarn(s, w, now);
             }
             return CurrentAnimDone(s, now) ? FinishBat(s, w, now) : s;
         case Activity::Dance:

@@ -1254,8 +1254,9 @@ static void TestHuntChanceIndependentOfTickRate() {
 static void TestPutYarnAway() {
     engine::World w = MakeWorld();
     CatState s = engine::OnGiveYarn(CatWith({80, 40, 50}, 1, 300), w, 0);
-    s = Run(s, w, 0, 3000, [](const CatState& c) { return c.activity == Activity::Trot; });
-    CHECK(s.activity == Activity::Trot);
+    // Close by it strolls over to the yarn, it only runs when it's far.
+    s = Run(s, w, 0, 3000, [](const CatState& c) { return c.activity == Activity::Walk; });
+    CHECK(s.activity == Activity::Walk);
     CatState away = engine::OnPutYarnAway(s, 3000);
     CHECK(away.toy.kind == engine::ToyKind::None);
     CHECK(away.activity == Activity::Sit);  // stops chasing
