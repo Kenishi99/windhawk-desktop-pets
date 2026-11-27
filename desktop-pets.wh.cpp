@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.6.0
+// @version         0.6.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -6647,11 +6647,31 @@ BOOL CALLBACK ScanWindow(HWND hwnd, LPARAM param) {
     if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || hwnd == c.taskbar || IsOurWindow(hwnd)) {
         return TRUE;
     }
+    // Our own tooltip and popup, and menus and tooltips in general, come and
+    // go with the mouse. They mustn't count as covering a window, or a pet
+    // sitting up there would drop off the moment you hover it.
+    if (GetWindowThreadProcessId(hwnd, nullptr) == GetCurrentThreadId()) {
+        return TRUE;
+    }
+    wchar_t className[32];
+    if (GetClassName(hwnd, className, (int)std::size(className)) &&
+        (wcscmp(className, L"#32768") == 0 || wcscmp(className, TOOLTIPS_CLASS) == 0 ||
+         wcscmp(className, L"TaskListThumbnailWnd") == 0 ||
+         wcscmp(className, L"Xaml_WindowedPopupClass") == 0)) {
+        return TRUE;
+    }
     BOOL cloaked = FALSE;
     DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
     LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
     if (cloaked || (exStyle & WS_EX_TRANSPARENT)) {
         return TRUE;  // not really there, or clicks go through it
+    }
+    // Same for little always-on-top popups without a title bar (previews,
+    // flyouts and the like). The pet is drawn above them anyway.
+    if ((exStyle & WS_EX_TOPMOST) && (exStyle & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) &&
+        (style & WS_CAPTION) != WS_CAPTION) {
+        return TRUE;
     }
     RECT r;
     if (FAILED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &r, sizeof(r)))) {
@@ -6660,7 +6680,6 @@ BOOL CALLBACK ScanWindow(HWND hwnd, LPARAM param) {
     if (r.right <= r.left || r.bottom <= r.top) {
         return TRUE;
     }
-    LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
     int catSize = cat::kSpriteSize * c.scale;
     const RECT& tb = c.taskbarRect;
     bool appWindow = (style & WS_CAPTION) == WS_CAPTION && !(exStyle & WS_EX_TOOLWINDOW) &&
