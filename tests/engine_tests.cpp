@@ -1780,7 +1780,39 @@ static void TestScratchesEdges() {
     }
 }
 
+// Lying down and getting up go through the in-between poses, and a pet that
+// heads off the other way gets up facing the old way before it turns round.
+static void TestGetsUpAndLiesDownSmoothly() {
+    engine::World w = MakeWorld();
+    CatState s = CatWith(engine::kStartingNeeds);
+    s.dir = 1;
+    s = engine::StartLoaf(engine::StartSit(s, 1000), 5000);
+    CHECK(s.anim == sprites::kLoaf);
+    CHECK(s.leadCount == 1 && s.leadAnims[0] == sprites::kSettle && !s.leadBackwards[0]);
+    CHECK(engine::CurrentFrame(s, 5001) == sprites::kAnims[sprites::kSettle].firstFrame);
+
+    uint64_t now = s.startMs + 2000;
+    s = engine::StartWalkTo(s, w, now, s.x - 200, false);
+    CHECK(s.dir == -1);
+    CHECK(s.leadCount == 3);
+    CHECK(s.leadAnims[0] == sprites::kSettle && s.leadBackwards[0]);
+    CHECK(s.leadAnims[1] == sprites::kRise && !s.leadBackwards[1]);
+    CHECK(s.leadAnims[2] == sprites::kTurn);
+    CHECK(engine::Facing(s, now + 1) == 1);  // still the old way while getting up
+    CHECK(engine::CurrentFrame(s, now + 1) ==
+          sprites::kAnims[sprites::kSettle].firstFrame + 1);
+    uint64_t turning = now + engine::AnimLengthMs(sprites::kSettle) +
+                       engine::AnimLengthMs(sprites::kRise) + 1;
+    CHECK(engine::CurrentFrame(s, turning) == sprites::kAnims[sprites::kTurn].firstFrame);
+    CHECK(engine::Facing(s, s.startMs) == -1);
+    CHECK(engine::CurrentFrame(s, s.startMs) >= sprites::kAnims[sprites::kWalk].firstFrame);
+    // Nothing moves until it's up.
+    CatState early = engine::Step(s, turning, 0.033, w);
+    CHECK(early.x == s.x);
+}
+
 int main() {
+    TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
     TestJumpsOntoWindows();
     TestWindowMovesAndCloses();

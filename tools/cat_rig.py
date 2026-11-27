@@ -273,6 +273,26 @@ def loaf_frame(eyes="open", ear=None):
     return stack(tail_layer, body, paws, head(22.0, 18.5, eyes=eyes, ear=ear))
 
 
+def settle_frame(k):
+    """Between sitting up and the loaf: k=0 front paws walking forward, k=1
+    nearly down."""
+    t = [0.38, 0.72][k]
+    haunch = blank()
+    fill_ellipse(haunch, 13.0 - t * 0.5, 25.0 + t * 0.8, 6.2 + t * 1.6, 5.6 - t * 0.8, "o")
+    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = outlined(haunch)
+    torso = blank()
+    fill_ellipse(torso, 17.5 + t * 0.6, 20.5 + t * 4.4, 4.6 + t * 2.2, 6.6 - t * 1.8, "o")
+    fill_ellipse(torso, 20.4 + t * 0.8, 19.8 + t * 4.6, 1.9, 3.2 - t * 1.4, "c")
+    torso = outlined(torso)
+    tail_layer = tail([(8.0 - t * 2.5, 28.5), (4.5 - t * 2.0, 29.5), (2.5 - t * 0.7, 27.0 + t * 0.5),
+                       (2.5 - t * 0.7, 23.5 + t * 4.0)])
+    far_front = leg((18.5 + t * 1.0, 23.0 + t * 4.0), (18.5 + t * 1.5, 29.5), "d", paw="d")
+    near_front = leg((20.5 + t * 1.0, 22.0 + t * 4.5), (20.8 + t * 2.6, 29.5), "o")
+    face = head(21.0 + t * 1.0, 11.5 + t * 7.0)
+    return stack(tail_layer, haunch, far_front, torso, near_front, face)
+
+
 def crouch_frame(wiggle=0):
     """Low hunting crouch, rear end wiggling before a pounce."""
     haunch = blank()
@@ -770,6 +790,7 @@ def animation_specs():
         ("jump", 150, False, [F(jump_frame, 0), F(jump_frame, 1), F(jump_frame, 2)]),
         ("loaf_idle", 1000, True, [F(loaf_frame, eyes="closed"), F(loaf_frame, ear="flick"),
                                    F(loaf_frame, eyes="happy")]),
+        ("settle", 120, False, [F(settle_frame, 0), F(settle_frame, 1)]),
     ]
 
 

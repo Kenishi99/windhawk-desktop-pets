@@ -775,5 +775,23 @@
         true
       ]
     ]
+  },
+  {
+    "name": "settle",
+    "frames": 2,
+    "ms": 120,
+    "loop": false,
+    "anchors": [
+      [
+        21,
+        10,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ]
+    ]
   }
 ]

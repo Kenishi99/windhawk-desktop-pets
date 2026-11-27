@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.6.1
+// @version         0.6.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -784,7 +784,7 @@ constexpr uint32_t kPalette[] = {
     0xFF7A4FB5,  // witch purple
 };
 
-constexpr int kFrameCount = 105;
+constexpr int kFrameCount = 107;
 
 // One past the last frame is the end of the data.
 constexpr uint16_t kFrameOffsets[] = {
@@ -796,7 +796,7 @@ constexpr uint16_t kFrameOffsets[] = {
     12929, 13168, 13433, 13686, 13783, 13870, 13973, 14075, 14174, 14419, 14669, 14915,
     15169, 15253, 15359, 15459, 15560, 15665, 15930, 16198, 16467, 16739, 16985, 17232,
     17468, 17708, 17951, 18188, 18271, 18348, 18432, 18674, 18917, 19173, 19424, 19670,
-    19914, 20166, 20307, 20455, 20688, 20890, 21124, 21301, 21479, 21660,
+    19914, 20166, 20307, 20455, 20688, 20890, 21124, 21301, 21479, 21660, 21894, 22112,
 };
 
 constexpr uint8_t kFrameData[] = {
@@ -2153,7 +2153,35 @@ constexpr uint8_t kFrameData[] = {
     0x03, 0x15, 0x01, 0xC0, 0x01, 0xE2, 0x25, 0x01, 0xB0, 0x01, 0xE2, 0x25, 0x01, 0x80, 0x11, 0x00,
     0x01, 0xE2, 0x25, 0x01, 0x70, 0x01, 0x13, 0x21, 0xB2, 0x51, 0x70, 0x01, 0x13, 0x22, 0x01, 0x92,
     0x01, 0x54, 0x01, 0x60, 0x01, 0x42, 0x11, 0x72, 0x01, 0x74, 0x01, 0x60, 0x01, 0x02, 0x21, 0x10,
-    0x31, 0x32, 0x11, 0x54, 0x01, 0x80, 0x01, 0x80, 0x31, 0x10, 0x51, 0x70,
+    0x31, 0x32, 0x11, 0x54, 0x01, 0x80, 0x01, 0x80, 0x31, 0x10, 0x51, 0x70, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0x01, 0x20, 0x01, 0xF0,
+    0x90, 0x01, 0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x02, 0x11, 0x12, 0x01, 0xF0,
+    0x80, 0x01, 0x06, 0x22, 0x06, 0x01, 0xF0, 0x70, 0x01, 0x12, 0x03, 0x02, 0x03, 0x12, 0x01, 0xF0,
+    0x50, 0x01, 0x72, 0x01, 0xF0, 0x50, 0x01, 0x42, 0x07, 0x09, 0x12, 0x01, 0xF0, 0x40, 0x01, 0x42,
+    0x07, 0x15, 0x02, 0x01, 0xF0, 0x40, 0x01, 0x42, 0x25, 0x06, 0x01, 0xF0, 0x20, 0x11, 0x02, 0x01,
+    0x32, 0x35, 0x01, 0xF0, 0x10, 0x01, 0x32, 0x01, 0x32, 0x21, 0xF0, 0x10, 0x01, 0x52, 0x31, 0xF0,
+    0x20, 0x21, 0x52, 0x25, 0x02, 0x01, 0xF0, 0x11, 0x12, 0x01, 0x52, 0x25, 0x02, 0x01, 0xE0, 0x01,
+    0x22, 0x01, 0x62, 0x35, 0x01, 0xD0, 0x01, 0x22, 0x03, 0x01, 0x62, 0x05, 0x11, 0x02, 0x01, 0x80,
+    0x11, 0x10, 0x01, 0x22, 0x03, 0x02, 0x01, 0x62, 0x01, 0x12, 0x11, 0x70, 0x01, 0x13, 0x01, 0x00,
+    0x01, 0x12, 0x03, 0x22, 0x01, 0x52, 0x01, 0x12, 0x11, 0x70, 0x01, 0x13, 0x01, 0x00, 0x01, 0x02,
+    0x03, 0x22, 0x03, 0x01, 0x52, 0x01, 0x12, 0x01, 0x80, 0x01, 0x02, 0x03, 0x01, 0x00, 0x01, 0x62,
+    0x01, 0x42, 0x01, 0x22, 0x01, 0x70, 0x01, 0x22, 0x21, 0x62, 0x01, 0x32, 0x01, 0x22, 0x01, 0x80,
+    0x01, 0x32, 0x01, 0x72, 0x41, 0x22, 0x01, 0x80, 0x01, 0x42, 0x11, 0x72, 0x01, 0x13, 0x01, 0x14,
+    0x01, 0x90, 0x01, 0x02, 0x31, 0x00, 0x11, 0x22, 0x31, 0x13, 0x01, 0x04, 0x01, 0xB0, 0x01, 0x60,
+    0x21, 0x30, 0x11, 0x00, 0x01, 0x90, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0x01, 0x20, 0x01, 0xF0, 0x90, 0x01,
+    0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x12, 0x11, 0x02, 0x01, 0xF0, 0x80, 0x01,
+    0x06, 0x02, 0x01, 0x02, 0x06, 0x01, 0xF0, 0x80, 0x01, 0x02, 0x03, 0x02, 0x03, 0x12, 0x01, 0xF0,
+    0x60, 0x01, 0x62, 0x01, 0xF0, 0x50, 0x01, 0x42, 0x07, 0x09, 0x12, 0x01, 0xF0, 0x40, 0x01, 0x42,
+    0x07, 0x22, 0x01, 0xF0, 0x40, 0x01, 0x52, 0x15, 0x06, 0x01, 0xF0, 0x20, 0x31, 0x32, 0x35, 0x01,
+    0xF0, 0x10, 0x01, 0x32, 0x01, 0x42, 0x05, 0x01, 0xD0, 0x41, 0x52, 0x51, 0xD0, 0x01, 0x22, 0x01,
+    0x72, 0x15, 0x12, 0x01, 0xC0, 0x01, 0x22, 0x03, 0x01, 0x62, 0x35, 0x02, 0x01, 0xB0, 0x01, 0x22,
+    0x03, 0x02, 0x01, 0x62, 0x05, 0x11, 0x05, 0x02, 0x01, 0x70, 0x11, 0x00, 0x01, 0x22, 0x03, 0x12,
+    0x01, 0x62, 0x01, 0x12, 0x01, 0x02, 0x01, 0x60, 0x01, 0x13, 0x11, 0x12, 0x03, 0x22, 0x01, 0x62,
+    0x01, 0x22, 0x11, 0x60, 0x01, 0x13, 0x11, 0x62, 0x01, 0x52, 0x01, 0x22, 0x01, 0x70, 0x01, 0x13,
+    0x21, 0x62, 0x01, 0x52, 0x01, 0x12, 0x01, 0x70, 0x01, 0x42, 0x01, 0x62, 0x01, 0x42, 0x01, 0x22,
+    0x01, 0x70, 0x01, 0x42, 0x01, 0x62, 0x51, 0x24, 0x01, 0x80, 0x01, 0x02, 0x21, 0x00, 0x21, 0x22,
+    0x21, 0x00, 0x01, 0x03, 0x11, 0x04, 0x01, 0xA0, 0x01, 0x60, 0x21, 0x40, 0x01, 0x10, 0x01, 0x80,
 };
 
 enum Anim {
@@ -2198,6 +2226,7 @@ enum Anim {
     kSleepIdle,
     kJump,
     kLoafIdle,
+    kSettle,
     kAnimCount,
 };
 
@@ -2308,6 +2337,8 @@ constexpr cat::Anchor kFrameAnchors[kFrameCount] = {
     {22, 14, true},  // loaf_idle
     {22, 14, true},  // loaf_idle
     {22, 14, true},  // loaf_idle
+    {21, 10, true},  // settle
+    {22, 12, true},  // settle
 };
 
 // first frame, frame count, ms per frame, loops
@@ -2353,6 +2384,7 @@ constexpr cat::AnimInfo kAnims[kAnimCount] = {
     {97, 2, 1000, true},  // sleep_idle
     {99, 3, 150, false},  // jump
     {102, 3, 1000, true},  // loaf_idle
+    {105, 2, 120, false},  // settle
 };
 
 }  // namespace sprites
@@ -2676,8 +2708,13 @@ struct CatState {
     // turning round). Plays before startMs.
     double walked;     // px walked, the legs follow it
     double stridePx;   // px per walk frame
-    int leadAnim;
-    bool leadReverse;
+    // In-betweens played before the pose itself starts (at startMs), one
+    // after the other: getting up, turning round, settling down. Each one
+    // can face its own way (0 = the way the pet faces now).
+    int leadCount;
+    int leadAnims[4];
+    bool leadBackwards[4];
+    int leadDirs[4];
     uint64_t leadStartMs;
     int enterDir;  // which way it faced when the current pose started
     bool eatPending;  // got a treat while asleep, eats once awake
@@ -2944,11 +2981,41 @@ inline int IdleFrame(const CatState& s, uint64_t now, uint64_t elapsed) {
 
 constexpr uint64_t kSniffMs = 500;
 
+// Which in-between is showing right now, and how far into it it is.
+inline int LeadPiece(const CatState& s, uint64_t now, uint64_t* into) {
+    uint64_t t = now > s.leadStartMs ? now - s.leadStartMs : 0;
+    for (int i = 0; i < s.leadCount; i++) {
+        uint64_t length = AnimLengthMs(s.leadAnims[i]);
+        if (t < length || i == s.leadCount - 1) {
+            *into = t;
+            return i;
+        }
+        t -= length;
+    }
+    *into = 0;
+    return -1;
+}
+
+// The way the pet is drawn. Mostly its direction, but it gets up facing
+// the old way before it turns round.
+inline int Facing(const CatState& s, uint64_t now) {
+    if (now < s.startMs && s.leadCount > 0) {
+        uint64_t into;
+        int i = LeadPiece(s, now, &into);
+        if (i >= 0 && s.leadDirs[i] != 0) {
+            return s.leadDirs[i];
+        }
+    }
+    return s.dir;
+}
+
 inline int CurrentFrame(const CatState& s, uint64_t now) {
-    if (now < s.startMs) {
-        const cat::AnimInfo& lead = sprites::kAnims[s.leadAnim];
-        int f = cat::FrameInAnim(lead, now - s.leadStartMs);
-        return lead.firstFrame + (s.leadReverse ? lead.frameCount - 1 - f : f);
+    if (now < s.startMs && s.leadCount > 0) {
+        uint64_t into;
+        int i = LeadPiece(s, now, &into);
+        const cat::AnimInfo& lead = sprites::kAnims[s.leadAnims[i]];
+        int f = cat::FrameInAnim(lead, into);
+        return lead.firstFrame + (s.leadBackwards[i] ? lead.frameCount - 1 - f : f);
     }
     const cat::AnimInfo& anim = sprites::kAnims[s.anim];
     uint64_t elapsed = AnimElapsed(s, now);
@@ -3020,7 +3087,7 @@ constexpr int kZzzRisePx = 9;
 // Where the top of the head is on the canvas right now (mirrored with the cat).
 inline POINT HeadOnCanvas(const CatState& s, uint64_t now) {
     const cat::Anchor& a = sprites::kFrameAnchors[CurrentFrame(s, now)];
-    int x = s.dir > 0 ? a.x : cat::kSpriteSize - 1 - a.x;
+    int x = Facing(s, now) > 0 ? a.x : cat::kSpriteSize - 1 - a.x;
     return {x, a.y + cat::kEffectHeadroom};
 }
 
@@ -3098,6 +3165,7 @@ inline CatState Enter(CatState s, Activity activity, int anim, bool reverse,
                       uint64_t now) {
     int before = s.anim;
     bool turned = s.dir != s.enterDir && s.enterDir != 0;
+    int oldDir = turned ? s.enterDir : 0;
     s.activity = activity;
     s.anim = anim;
     s.reverse = reverse;
@@ -3105,27 +3173,65 @@ inline CatState Enter(CatState s, Activity activity, int anim, bool reverse,
     s.startMs = now;
     s.effect = Effect::None;
     s.enterDir = s.dir;
-    int lead = -1;
-    bool leadReverse = false;
+    s.leadCount = 0;
+    auto add = [&s](int lead, bool backwards, int dir) {
+        if (s.leadCount < (int)std::size(s.leadAnims)) {
+            s.leadAnims[s.leadCount] = lead;
+            s.leadBackwards[s.leadCount] = backwards;
+            s.leadDirs[s.leadCount] = dir;
+            s.leadCount++;
+        }
+    };
+    bool fromLoaf = before == sprites::kLoaf;
+    bool toLoaf = anim == sprites::kLoaf;
     if (before == sprites::kCrouch && (IsSittingAnim(anim) || anim == sprites::kWalk)) {
         // Out of a crouch (after landing or a pounce): halfway up first.
-        lead = sprites::kRise;
-        leadReverse = IsSittingAnim(anim);
+        add(sprites::kRise, IsSittingAnim(anim), 0);
+        if (toLoaf) {
+            add(sprites::kSettle, false, 0);
+        }
+    } else if (IsSittingAnim(before) && anim == sprites::kCrouch && !fromLoaf) {
+        // Lowers the front first, then the bottom goes up.
+        add(sprites::kSettle, false, oldDir);
     } else if (IsSittingAnim(before) && IsStandingAnim(anim)) {
-        lead = turned ? sprites::kTurn : sprites::kRise;
+        // Paws forward out of the loaf, up, and round if it's going back.
+        if (fromLoaf) {
+            add(sprites::kSettle, true, oldDir);
+        }
+        add(sprites::kRise, false, oldDir);
+        if (turned) {
+            add(sprites::kTurn, false, 0);
+        }
     } else if (IsStandingAnim(before) && IsSittingAnim(anim)) {
-        lead = turned ? sprites::kTurn : sprites::kRise;
-        leadReverse = !turned;
+        if (turned) {
+            add(sprites::kTurn, false, 0);
+        }
+        add(sprites::kRise, true, 0);
+        if (toLoaf) {
+            add(sprites::kSettle, false, 0);
+        }
     } else if (IsStandingAnim(before) && IsStandingAnim(anim) && turned) {
-        lead = sprites::kTurn;
-    } else if (IsSittingAnim(before) && IsSittingAnim(anim) && turned) {
-        lead = sprites::kTurn;
+        add(sprites::kTurn, false, 0);
+    } else if (IsSittingAnim(before) && IsSittingAnim(anim)) {
+        if (turned) {
+            // Gets up, turns round and sits down again.
+            if (fromLoaf) {
+                add(sprites::kSettle, true, oldDir);
+            }
+            add(sprites::kRise, false, oldDir);
+            add(sprites::kTurn, false, 0);
+            add(sprites::kRise, true, 0);
+        } else if (fromLoaf != toLoaf) {
+            add(sprites::kSettle, fromLoaf, 0);
+        }
     }
-    if (lead >= 0) {
-        s.leadAnim = lead;
-        s.leadReverse = leadReverse;
+    if (s.leadCount > 0) {
         s.leadStartMs = now;
-        s.startMs = now + AnimLengthMs(lead);
+        uint64_t total = 0;
+        for (int i = 0; i < s.leadCount; i++) {
+            total += AnimLengthMs(s.leadAnims[i]);
+        }
+        s.startMs = now + total;
     }
     return s;
 }
@@ -6926,10 +7032,11 @@ void Present(CatWindow& c, ULONGLONG now) {
         return;
     }
     int frame = engine::CurrentFrame(c.state, now);
+    int facing = engine::Facing(c.state, now);
     engine::EffectDraw effect = c.settings.showEffects
                                     ? engine::CurrentEffect(c.state, now)
                                     : engine::EffectDraw{-1, 0, 0};
-    bool repaint = frame != c.renderedFrame || c.state.dir != c.renderedDir ||
+    bool repaint = frame != c.renderedFrame || facing != c.renderedDir ||
                    c.hat != c.renderedHat ||
                    effect.frame != c.renderedEffect.frame ||
                    effect.x != c.renderedEffect.x ||
@@ -6937,7 +7044,7 @@ void Present(CatWindow& c, ULONGLONG now) {
     int overlay = OverlayKey(c, now);
     repaint = repaint || overlay != c.renderedOverlay;
     if (repaint) {
-        PaintCanvas(c, frame, c.state.dir, effect, overlay, now);
+        PaintCanvas(c, frame, facing, effect, overlay, now);
     }
     POINT dst = cat::ComputeWindowOrigin(c.taskbarRect, c.state.x,
                                          cat::kCanvasHeight * c.scale);
@@ -7144,7 +7251,7 @@ engine::Zone ZoneUnderCursor(const CatWindow& c, ULONGLONG now) {
     int cx = (cursor.x - c.windowPos.x) / c.scale;
     int cy = (cursor.y - c.windowPos.y) / c.scale - cat::kEffectHeadroom;
     int frame = engine::CurrentFrame(c.state, now);
-    int sx = c.state.dir < 0 ? cat::kSpriteSize - 1 - cx : cx;
+    int sx = engine::Facing(c.state, now) < 0 ? cat::kSpriteSize - 1 - cx : cx;
     return (engine::Zone)cat::SpotAt(c.atlas[frame], sprites::kFrameAnchors[frame], sx, cy);
 }
 
