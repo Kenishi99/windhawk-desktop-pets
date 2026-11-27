@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.1.0
+// @version         0.2.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -67,6 +67,13 @@ Disturb is on or a fullscreen app is running.
 
 Its mood, spot on the taskbar, age and your gift count are remembered across
 restarts.
+
+Coming from Taskbar Cat? The first time Desktop Pets starts, it offers to
+bring your cat over: its age, gifts, mood and name. You see exactly what
+changes before anything happens. You can do it again any time with
+"Bring over from Taskbar Cat..." in the right-click menu, and it only ever
+adds: the older birthday and the higher gift count are kept. Taskbar Cat
+itself isn't touched, so you can always go back to it.
 
 The cat lives on the main taskbar only (not the taskbars of other monitors),
 and only on a horizontal taskbar. Everything
@@ -3106,6 +3113,104 @@ inline std::vector<int16_t> SynthPurr(double volume, uint32_t seed) {
 }  // namespace sound
 
 // ---------------------------------------------------------------------------
+// Bringing a cat over from Taskbar Cat. Reading the old save is Win32 and
+// lives further down, deciding what changes is here so it can be tested.
+// Importing again later only ever adds to what's here, nothing gets lost:
+// the older birthday wins, gifts never go down, and mood and spot come from
+// whichever save is newer.
+// ---------------------------------------------------------------------------
+namespace migrate {
+
+constexpr int kNameChars = 64;
+
+// One cat's save, as Taskbar Cat and Desktop Pets both write it.
+struct CatSave {
+    bool saved = false;  // has mood and spot (the "saved" flag)
+    int firstDay = 0;    // days since 1970, 0 = unknown
+    int energy = 0;
+    int boredom = 0;
+    int affection = 0;
+    int x = 0;
+    int gifts = 0;
+    int savedAt = 0;  // minutes since 1601
+    int fedMeal = -1;
+    bool stayHere = false;
+    wchar_t name[kNameChars] = {};
+};
+
+enum class Field { Birthday, Gifts, Mood, Spot, Fed, StayHere, Name };
+
+struct Change {
+    Field field;
+    int before;
+    int after;
+};
+
+struct Plan {
+    CatSave result;
+    Change changes[8];
+    int changeCount = 0;
+    bool newerMood = false;  // mood, spot and meals come from the old cat
+};
+
+inline void Add(Plan& plan, Field field, int before, int after) {
+    if (plan.changeCount < (int)std::size(plan.changes)) {
+        plan.changes[plan.changeCount++] = {field, before, after};
+    }
+}
+
+// What the cat would look like after importing `old` into `ours`.
+// oldBirthday is the birthday set in Taskbar Cat's settings (0 = none), it
+// counts as the start of the old cat's life when it's set.
+inline Plan PlanImport(const CatSave& ours, const CatSave& old, int oldBirthday) {
+    Plan plan;
+    plan.result = ours;
+    CatSave& r = plan.result;
+
+    int oldBorn = oldBirthday > 0 ? oldBirthday : old.firstDay;
+    if (oldBorn > 0 && (ours.firstDay <= 0 || oldBorn < ours.firstDay)) {
+        Add(plan, Field::Birthday, ours.firstDay, oldBorn);
+        r.firstDay = oldBorn;
+    }
+    if (old.gifts > ours.gifts) {
+        Add(plan, Field::Gifts, ours.gifts, old.gifts);
+        r.gifts = old.gifts;
+    }
+    plan.newerMood = old.saved && (!ours.saved || old.savedAt > ours.savedAt);
+    if (plan.newerMood) {
+        if (!ours.saved || old.energy != ours.energy || old.boredom != ours.boredom ||
+            old.affection != ours.affection) {
+            Add(plan, Field::Mood, 0, 0);
+        }
+        if (!ours.saved || old.x != ours.x) {
+            Add(plan, Field::Spot, ours.x, old.x);
+        }
+        r.saved = true;
+        r.energy = old.energy;
+        r.boredom = old.boredom;
+        r.affection = old.affection;
+        r.x = old.x;
+        r.savedAt = old.savedAt;
+        if (old.fedMeal != ours.fedMeal && old.fedMeal > ours.fedMeal) {
+            Add(plan, Field::Fed, ours.fedMeal, old.fedMeal);
+            r.fedMeal = old.fedMeal;
+        }
+        if (old.stayHere != ours.stayHere) {
+            Add(plan, Field::StayHere, ours.stayHere, old.stayHere);
+            r.stayHere = old.stayHere;
+        }
+    }
+    if (old.name[0] && wcscmp(old.name, ours.name) != 0) {
+        Add(plan, Field::Name, 0, 0);
+        wcsncpy(r.name, old.name, kNameChars - 1);
+        r.name[kNameChars - 1] = L'\0';
+    }
+    return plan;
+}
+
+}  // namespace migrate
+
+// ---------------------------------------------------------------------------
 // Window and lifecycle
 // ---------------------------------------------------------------------------
 namespace {
@@ -3123,6 +3228,7 @@ constexpr double kMaxStepSeconds = 0.25;  // ignore long stalls between ticks
 constexpr double kCursorSpeedSmoothing = 0.4;
 constexpr ULONGLONG kHideForMs = 60 * 60 * 1000;
 constexpr UINT WM_APP_RELOAD_SETTINGS = WM_APP + 1;
+constexpr UINT WM_APP_OFFER_IMPORT = WM_APP + 2;
 constexpr double kLeftAlignedButtonsAt = 0.12;  // fraction of taskbar width
 
 enum MenuId : UINT {
@@ -3136,6 +3242,7 @@ enum MenuId : UINT {
     kMenuStayHere,
     kMenuButterfly,
     kMenuHide,
+    kMenuImport,
 };
 
 struct Settings {
@@ -3319,10 +3426,18 @@ int ReadChoice(PCWSTR name, const wchar_t* const (&choices)[N], int fallback) {
 
 Settings LoadSettings() {
 #ifdef WH_STANDALONE
-    return kDefaultSettings;
+    Settings s = kDefaultSettings;
 #else
-    return ReadWindhawkSettings();
+    Settings s = ReadWindhawkSettings();
 #endif
+    // A name brought over from Taskbar Cat is used until a name gets set
+    // here in the settings.
+    wchar_t imported[64] = {};
+    if (wcscmp(s.catName, kDefaultSettings.catName) == 0 &&
+        Wh_GetStringValue(L"name", imported, std::size(imported)) > 0) {
+        wcscpy(s.catName, imported);
+    }
+    return s;
 }
 
 // --- saving and restoring ----------------------------------------------------
@@ -3381,6 +3496,262 @@ engine::CatState LoadCat(ULONGLONG now) {
     engine::CatState cat = engine::Initial(seed, (double)Wh_GetIntValue(L"x", 0), now, needs);
     cat.gifts = Wh_GetIntValue(L"gifts", 0);
     return cat;
+}
+
+// --- bringing a cat over from Taskbar Cat -----------------------------------
+
+constexpr wchar_t kOldModId[] = L"taskbar-cat";
+
+// Windhawk keeps every mod's saved values in its own spot, so Taskbar Cat's
+// save isn't reachable through Wh_GetIntValue. It's either in the registry
+// (normal install) or in an ini file next to our own storage (portable).
+struct OldSaveReader {
+    HKEY key = nullptr;
+    wchar_t ini[MAX_PATH] = {};
+
+    bool Open() {
+        wchar_t path[200];
+        swprintf(path, std::size(path),
+                 L"SOFTWARE\\Windhawk\\Engine\\ModsWritable\\%ls\\LocalStorage", kOldModId);
+        if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, path, 0, KEY_READ | KEY_WOW64_64KEY, &key) ==
+            ERROR_SUCCESS) {
+            return true;
+        }
+        key = nullptr;
+        // Portable: <ModsWritable>\mod-storage\desktop-pets is ours, the old
+        // save is <ModsWritable>\taskbar-cat.ini.
+        wchar_t storage[MAX_PATH];
+        if (!Wh_GetModStoragePath(storage, std::size(storage))) {
+            return false;
+        }
+        for (int up = 0; up < 2; up++) {
+            wchar_t* slash = wcsrchr(storage, L'\\');
+            if (!slash) {
+                return false;
+            }
+            *slash = L'\0';
+        }
+        swprintf(ini, std::size(ini), L"%ls\\%ls.ini", storage, kOldModId);
+        return GetFileAttributes(ini) != INVALID_FILE_ATTRIBUTES;
+    }
+
+    ~OldSaveReader() {
+        if (key) {
+            RegCloseKey(key);
+        }
+    }
+
+    int Int(PCWSTR name, int fallback) const {
+        if (key) {
+            DWORD value = 0;
+            DWORD size = sizeof(value);
+            if (RegGetValue(key, nullptr, name, RRF_RT_REG_DWORD, nullptr, &value, &size) ==
+                ERROR_SUCCESS) {
+                return (int)value;
+            }
+            return fallback;
+        }
+        return (int)GetPrivateProfileInt(L"LocalStorage", name, fallback, ini);
+    }
+
+    void String(PCWSTR name, wchar_t* out, DWORD chars) const {
+        out[0] = L'\0';
+        if (key) {
+            DWORD size = chars * sizeof(wchar_t);
+            if (RegGetValue(key, nullptr, name, RRF_RT_REG_SZ, nullptr, out, &size) !=
+                ERROR_SUCCESS) {
+                out[0] = L'\0';
+            }
+            return;
+        }
+        GetPrivateProfileString(L"LocalStorage", name, L"", out, chars, ini);
+    }
+};
+
+// Name and birthday are settings in Taskbar Cat, not saved values. Only the
+// registry install keeps them somewhere we can read.
+void ReadOldSettings(wchar_t* name, DWORD nameChars, int* birthday) {
+    name[0] = L'\0';
+    *birthday = 0;
+    wchar_t path[200];
+    swprintf(path, std::size(path), L"SOFTWARE\\Windhawk\\Engine\\Mods\\%ls\\Settings",
+             kOldModId);
+    HKEY key;
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, path, 0, KEY_READ | KEY_WOW64_64KEY, &key) !=
+        ERROR_SUCCESS) {
+        return;
+    }
+    DWORD size = nameChars * sizeof(wchar_t);
+    if (RegGetValue(key, nullptr, L"catName", RRF_RT_REG_SZ, nullptr, name, &size) !=
+        ERROR_SUCCESS) {
+        name[0] = L'\0';
+    }
+    wchar_t date[32] = {};
+    size = sizeof(date);
+    if (RegGetValue(key, nullptr, L"birthday", RRF_RT_REG_SZ, nullptr, date, &size) ==
+        ERROR_SUCCESS) {
+        *birthday = cat::ParseDate(date);
+    }
+    RegCloseKey(key);
+}
+
+// Returns false when there's no Taskbar Cat save on this PC.
+bool ReadOldSave(migrate::CatSave* save, int* birthday) {
+    OldSaveReader reader;
+    if (!reader.Open()) {
+        return false;
+    }
+    save->firstDay = reader.Int(L"firstDay", 0);
+    save->saved = reader.Int(L"saved", 0) == 1;
+    if (save->firstDay <= 0 && !save->saved) {
+        return false;  // the key exists but the cat never got going
+    }
+    save->energy = reader.Int(L"energy", 80);
+    save->boredom = reader.Int(L"boredom", 30);
+    save->affection = reader.Int(L"affection", 50);
+    save->x = reader.Int(L"x", 0);
+    save->gifts = reader.Int(L"gifts", 0);
+    save->savedAt = reader.Int(L"savedAt", 0);
+    save->fedMeal = reader.Int(L"fedMeal", -1);
+    save->stayHere = reader.Int(L"stayHere", 0) != 0;
+    ReadOldSettings(save->name, migrate::kNameChars, birthday);
+    return true;
+}
+
+migrate::CatSave OurSave(const CatWindow& c) {
+    migrate::CatSave s;
+    s.saved = true;  // the cat is running, so what it has now counts
+    s.firstDay = c.bornDay;
+    s.energy = (int)c.state.needs.energy;
+    s.boredom = (int)c.state.needs.boredom;
+    s.affection = (int)c.state.needs.affection;
+    s.x = (int)c.state.x;
+    s.gifts = c.state.gifts;
+    // A cat that has just been born has nothing worth keeping yet.
+    if (Wh_GetIntValue(L"saved", 0) != 1) {
+        s.saved = false;
+    }
+    s.savedAt = NowMinutes();
+    s.fedMeal = c.fedMeal;
+    s.stayHere = c.stayHere;
+    wcsncpy(s.name, c.settings.catName, migrate::kNameChars - 1);
+    return s;
+}
+
+// A day number as a date the way Windows shows it for this user.
+void FormatDay(int day, wchar_t* out, int chars) {
+    ULARGE_INTEGER t;
+    t.QuadPart = ((ULONGLONG)day * 86400ULL + 11644473600ULL) * 10000000ULL;
+    FILETIME ft = {t.LowPart, t.HighPart};
+    SYSTEMTIME st;
+    if (!FileTimeToSystemTime(&ft, &st) ||
+        !GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_LONGDATE, &st, nullptr, out, chars,
+                         nullptr)) {
+        swprintf(out, chars, L"day %d", day);
+    }
+}
+
+void DescribeChange(const migrate::Plan& plan, const migrate::Change& ch, wchar_t* out,
+                    int chars) {
+    wchar_t a[64], b[64];
+    switch (ch.field) {
+        case migrate::Field::Birthday:
+            FormatDay(ch.after, b, 64);
+            swprintf(out, chars, L"• Birthday: %ls (day %d today)", b,
+                     cat::DayOfLife(ch.after, LocalDay()));
+            if (ch.before > 0) {
+                FormatDay(ch.before, a, 64);
+                swprintf(out + wcslen(out), chars - wcslen(out), L", instead of %ls", a);
+            }
+            break;
+        case migrate::Field::Gifts:
+            swprintf(out, chars, L"• Gifts collected: %d instead of %d", ch.after,
+                     ch.before);
+            break;
+        case migrate::Field::Mood:
+            swprintf(out, chars,
+                     L"• Mood: energy %d, boredom %d, affection %d (from Taskbar Cat, "
+                     L"it was saved more recently)",
+                     plan.result.energy, plan.result.boredom, plan.result.affection);
+            break;
+        case migrate::Field::Spot:
+            swprintf(out, chars, L"• Spot on the taskbar: where it was in Taskbar Cat");
+            break;
+        case migrate::Field::Fed:
+            swprintf(out, chars, L"• Already had its treat for this meal");
+            break;
+        case migrate::Field::StayHere:
+            swprintf(out, chars, L"• \"Stay here\": %ls", ch.after ? L"on" : L"off");
+            break;
+        case migrate::Field::Name:
+            swprintf(out, chars, L"• Name: %ls", plan.result.name);
+            break;
+    }
+}
+
+void ApplyImport(CatWindow& c, const migrate::CatSave& r) {
+    Wh_SetIntValue(L"firstDay", r.firstDay);
+    Wh_SetIntValue(L"gifts", r.gifts);
+    Wh_SetIntValue(L"fedMeal", r.fedMeal);
+    Wh_SetIntValue(L"stayHere", r.stayHere ? 1 : 0);
+    c.bornDay = r.firstDay;
+    c.fedMeal = r.fedMeal;
+    c.stayHere = r.stayHere;
+    c.state.gifts = r.gifts;
+    if (r.saved) {
+        int away = NowMinutes() - r.savedAt;
+        c.state.needs = engine::RestoreNeeds(
+            {(double)r.energy, (double)r.boredom, (double)r.affection}, away > 0 ? away : 0);
+        c.state.x = r.x;
+    }
+    if (wcscmp(r.name, c.settings.catName) != 0) {
+        Wh_SetStringValue(L"name", r.name);
+    }
+    SaveCat(c.state);
+    c.settings = LoadSettings();
+}
+
+// Shows what would change and only imports after a yes. quiet = the
+// automatic offer on first start, which says nothing when there's nothing.
+void OfferImport(CatWindow& c, bool quiet) {
+    migrate::CatSave old;
+    int oldBirthday = 0;
+    if (!ReadOldSave(&old, &oldBirthday)) {
+        if (!quiet) {
+            MessageBox(c.hwnd, L"There's no Taskbar Cat save on this PC.", L"Desktop Pets",
+                       MB_OK | MB_ICONINFORMATION);
+        }
+        return;
+    }
+    migrate::Plan plan = migrate::PlanImport(OurSave(c), old, oldBirthday);
+    if (plan.changeCount == 0) {
+        if (!quiet) {
+            MessageBox(c.hwnd, L"Everything from Taskbar Cat is already here, nothing to bring over.",
+                       L"Desktop Pets", MB_OK | MB_ICONINFORMATION);
+        }
+        return;
+    }
+    const wchar_t* who = old.name[0] ? old.name : L"your cat";
+    wchar_t text[2048];
+    swprintf(text, std::size(text),
+             L"Bring %ls over from Taskbar Cat?\n\nThis is what changes:\n", who);
+    for (int i = 0; i < plan.changeCount; i++) {
+        wchar_t line[256];
+        DescribeChange(plan, plan.changes[i], line, std::size(line));
+        size_t len = wcslen(text);
+        swprintf(text + len, std::size(text) - len, L"%ls\n", line);
+    }
+    size_t len = wcslen(text);
+    swprintf(text + len, std::size(text) - len,
+             L"\nNothing gets deleted, the older birthday and the higher gift count are kept. "
+             L"Taskbar Cat itself stays exactly as it is, and you can do this again any time "
+             L"from the right-click menu.");
+    if (MessageBox(c.hwnd, text, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+        return;
+    }
+    ApplyImport(c, plan.result);
+    c.state = engine::StartPurr(c.state, GetTickCount64(), 3000);
+    Wh_Log(L"Imported from Taskbar Cat (%d changes)", plan.changeCount);
 }
 
 // Explorer can run as several processes (separate folder windows). Only the
@@ -4179,6 +4550,7 @@ void ShowMenu(CatWindow& c) {
     AppendMenu(menu, MF_STRING | (butterflyOut ? MF_GRAYED : 0), kMenuButterfly,
                L"Let a butterfly in");
     AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenu(menu, MF_STRING, kMenuImport, L"Bring over from Taskbar Cat...");
     AppendMenu(menu, MF_STRING, kMenuHide, L"Hide for 1 hour");
 
     UINT id = RunMenu(c.hwnd, menu);
@@ -4220,6 +4592,9 @@ void ShowMenu(CatWindow& c) {
         case kMenuHide:
             c.hiddenUntilMs = now + kHideForMs;
             Wh_Log(L"Hiding for an hour");
+            break;
+        case kMenuImport:
+            OfferImport(c, false);
             break;
     }
 }
@@ -4319,6 +4694,13 @@ LRESULT CALLBACK CatWndProc(HWND hwnd, UINT msg, WPARAM wParam,
             return TRUE;
         case WM_MOUSEACTIVATE:
             return MA_NOACTIVATE;
+        case WM_APP_OFFER_IMPORT:
+            // Asked once, the very first time. After that it's in the menu.
+            if (Wh_GetIntValue(L"importOffered", 0) == 0) {
+                Wh_SetIntValue(L"importOffered", 1);
+                OfferImport(c, true);
+            }
+            return 0;
         case WM_APP_RELOAD_SETTINGS:
             c.settings = LoadSettings();
             if (!c.settings.sounds) {
@@ -4430,6 +4812,7 @@ bool CreateCatWindow(CatWindow& c, HINSTANCE instance) {
     }
     CreateTooltip(c, instance);
     SetTimer(c.hwnd, kSaveTimerId, kSaveIntervalMs, nullptr);
+    PostMessage(c.hwnd, WM_APP_OFFER_IMPORT, 0, 0);
     // The toy shares the cat's owner and styles; it is shown only while a toy is out.
     c.toy.hwnd = CreateWindowEx(exStyle, kToyWindowClass, L"Desktop Pets Toy", WS_POPUP, 0, 0,
                                 1, 1, owner, nullptr, instance, nullptr);

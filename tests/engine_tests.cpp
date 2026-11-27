@@ -1318,6 +1318,73 @@ static void TestInviteButterfly() {
     CHECK(engine::OnInviteButterfly(gift, w, 0).toy.kind == engine::ToyKind::Gift);
 }
 
+static migrate::CatSave SaveOf(int firstDay, int gifts, int savedAt, int energy) {
+    migrate::CatSave s;
+    s.saved = true;
+    s.firstDay = firstDay;
+    s.gifts = gifts;
+    s.savedAt = savedAt;
+    s.energy = energy;
+    s.boredom = 10;
+    s.affection = 20;
+    s.x = 100;
+    return s;
+}
+
+static bool HasChange(const migrate::Plan& plan, migrate::Field field) {
+    for (int i = 0; i < plan.changeCount; i++) {
+        if (plan.changes[i].field == field) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void TestImportFromTaskbarCat() {
+    // Mango from Taskbar Cat: born 20 Oct 2026, one gift, saved a while ago.
+    int oct20 = cat::DaysFromCivil(2026, 10, 20);
+    int nov27 = cat::DaysFromCivil(2026, 11, 27);
+    migrate::CatSave mango = SaveOf(oct20, 1, 1000, 90);
+    wcscpy(mango.name, L"Mango");
+
+    // A brand new Desktop Pets cat: born today, nothing saved yet.
+    migrate::CatSave fresh = SaveOf(nov27, 0, 0, 80);
+    fresh.saved = false;
+    wcscpy(fresh.name, L"Mango");
+    migrate::Plan plan = migrate::PlanImport(fresh, mango, 0);
+    CHECK(plan.result.firstDay == oct20);
+    CHECK(plan.result.gifts == 1);
+    CHECK(plan.result.energy == 90);
+    CHECK(plan.result.saved);
+    CHECK(HasChange(plan, migrate::Field::Birthday));
+    CHECK(!HasChange(plan, migrate::Field::Name));  // same name, nothing to say
+
+    // Importing again changes nothing.
+    migrate::Plan again = migrate::PlanImport(plan.result, mango, 0);
+    CHECK(again.changeCount == 0);
+
+    // Our cat played on and got more gifts and a newer save: those stay.
+    migrate::CatSave ours = SaveOf(oct20, 4, 2000, 50);
+    wcscpy(ours.name, L"Mango");
+    migrate::Plan keep = migrate::PlanImport(ours, mango, 0);
+    CHECK(keep.result.gifts == 4);
+    CHECK(keep.result.energy == 50);
+    CHECK(!keep.newerMood);
+    CHECK(keep.changeCount == 0);
+
+    // A birthday set in Taskbar Cat's settings beats its first day, but only
+    // when it's older than ours.
+    int oct1 = cat::DaysFromCivil(2026, 10, 1);
+    CHECK(migrate::PlanImport(ours, mango, oct1).result.firstDay == oct1);
+    CHECK(migrate::PlanImport(SaveOf(oct1, 0, 0, 80), mango, 0).result.firstDay == oct1);
+
+    // A different name comes along.
+    wcscpy(mango.name, L"Mochi");
+    migrate::Plan renamed = migrate::PlanImport(ours, mango, 0);
+    CHECK(HasChange(renamed, migrate::Field::Name));
+    CHECK(wcscmp(renamed.result.name, L"Mochi") == 0);
+}
+
 int main() {
     TestComputeScale();
     TestPremultiply();
@@ -1391,6 +1458,7 @@ int main() {
     TestDates();
     TestStayHere();
     TestInviteButterfly();
+    TestImportFromTaskbarCat();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
