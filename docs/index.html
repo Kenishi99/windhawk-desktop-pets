@@ -495,7 +495,7 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
       <span id="treatExtras" class="tool-group"></span>
       <span id="cursorToys" class="tool-group"></span>
       <button class="btn small primary" id="shopBtn" aria-expanded="false" aria-controls="shopPanel">Pet shop <span class="coins"><i class="coin"></i><span data-coins>0</span></span></button>
-      <span class="hint">Hover or click the head to pet, boop the nose, click the tummy for belly rubs, tease the tail, drag or throw (careful), right-click for more.</span>
+      <span class="hint">Hover or click the head to pet, boop the nose, click the tummy for belly rubs, tease the tail, drag or throw (careful), drop one onto a toy, right-click for more.</span>
     </div>
     <div class="pet-chips" id="petChips"></div>
     <div class="shop" id="shopPanel" hidden>
@@ -543,6 +543,18 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
       <h3>Across your monitors</h3>
       <p>Got a second screen? Pets can live on the other taskbars too, or wander over on their own. You choose which screens they're allowed on.</p>
       <button class="try" data-try="travel">Send one over</button>
+    </div>
+    <div class="new-card">
+      <canvas class="ico" data-icon="sit_tail" width="32" height="32"></canvas>
+      <h3>Send them to their toys</h3>
+      <p>Right-click a bed, a toy or the scratching post and pick who gets to use it. Or right-click a pet and choose "Play with...". Or just pick the pet up and drop it onto the thing. It walks over (jumping up if it has to) and gets going. A shy pet, or one that's still cross with you, might say no the first time.</p>
+      <button class="try" data-try="send">Send one to a toy</button>
+    </div>
+    <div class="new-card">
+      <canvas class="ico" data-icon="stretch" width="32" height="32"></canvas>
+      <h3>Claws out (no marks)</h3>
+      <p>Besides the scratching post, they stand up on their back legs against the side of a window or the edge of your screen and give it a good scratch. Nothing gets damaged, and you can switch it off if it's too much.</p>
+      <button class="try" data-try="claws">Make one scratch</button>
     </div>
     <div class="new-card">
       <div class="friends" aria-hidden="true"><div class="friend-q">?</div><div class="friend-q">?</div><div class="friend-q">?</div></div>
@@ -596,7 +608,7 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
       <p class="lead">Every single feature can be turned off or tuned. Too much zoomies during a meeting? Lazy mode. Don't want anyone on your windows? Off. It's all in a proper settings window now, and it stays in sync with the normal Windhawk settings, so you can use whichever you like.</p>
       <ul>
         <li>Per pet: name, birthday, size, activity level, walk speed</li>
-        <li>Where they may go: whole taskbar, around the tray, which monitors, onto windows</li>
+        <li>Where they may go: whole taskbar, around the tray, which monitors, onto windows, and whether they scratch window sides and screen edges</li>
         <li>What they react to: new windows, music, mealtimes, a fast cursor</li>
         <li>An optional love meter that grows when you spend time with them. Whether rough handling lowers it, and whether hard landings leave bumps, is up to you.</li>
         <li>Three sound sets, from barely there to very real, with a preview for each sound. Off until you turn them on. Promise.</li>
@@ -731,7 +743,7 @@ const store = {
 
 /* ---------------- settings (mirrors the mod's settings) ---------------- */
 const settings = Object.assign({
-  activity: "normal", walkSpeed: 100, size: "auto", petsPlay: true, jumpWindows: true, monitors: "all",
+  activity: "normal", walkSpeed: 100, size: "auto", petsPlay: true, jumpWindows: true, scratchEdges: true, monitors: "all",
   chaseCursor: true, toys: true, dance: true, mealtimes: true, hats: true, sounds: false, volume: 50,
   effects: true, ghost: false, stayStill: false, sleepyNight: true, soundSet: "soft", loveMeter: true, loveDrop: true, bumps: true
 }, store.get("settings", {}));
@@ -1221,7 +1233,8 @@ function chooseNext(p, now) {
       if (awake.length && settings.petsPlay && r < .35) { p.friend = pick(awake); p.playTag = true; goTo(p, "toFriend", now, 75); }
       else if (r < .55) startState(p, "zoom", now);
       else if (r < .75 && settings.jumpWindows) startState(p, "jump", now);
-      else if (r < .9) { doState(p, "sit_tail", now, rand(1500, 3000)); p.next = "scratch"; }
+      else if (r < .9 && settings.scratchEdges && edgeScratch(p, now)) {}
+      else if (r < .9) { doState(p, "groom", now, rand(1500, 3000)); }
       else startState(p, "walk", now);
       p.boredom = Math.max(0, p.boredom - .35);
       break;
@@ -1490,7 +1503,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-const BUSY = ["sleep", "meow", "roll", "belly", "trap", "eat", "pounceWait", "air", "swat", "ouch", "petted", "boop", "tailplay"];
+const BUSY = ["sleep", "standScratch", "meow", "roll", "belly", "trap", "eat", "pounceWait", "air", "swat", "ouch", "petted", "boop", "tailplay"];
 
 // what a pet notices: a fast cursor, music, a new window position. Each pet on its own clock.
 function perceive(p, now) {
@@ -1608,7 +1621,7 @@ function update(now, dt) {
     }
 
     switch (p.state) {
-      case "walk": case "walkToJump": case "walkToEdge": case "travel": case "toAsk": case "toCursor": case "investigate": case "toFurn": {
+      case "walk": case "walkToJump": case "walkToEdge": case "travel": case "toAsk": case "toCursor": case "investigate": case "toFurn": case "toScratch": {
         const dir = Math.sign(p.target - p.x);
         p.face = dir || p.face;
         const step = p.speed * dt;
@@ -1801,7 +1814,9 @@ function arrive(p, now) {
   if (st === "walkToJump" && p.jumpWin) { startState(p, "lookUp", now); return; }
   if (st === "walkToEdge") { startState(p, "lookDown", now); return; }
   if (st === "toFurn") { arriveFurniture(p, now); return; }
+  if (st === "toScratch") { if (p.scratchAt != null) { p.x = p.scratchAt; p.scratchAt = null; } standScratch(p, p.scratchFace, now); return; }
   if (st === "travel") { const si = screenAt(p.x); if (si >= 0) p.screen = si; }
+  if (p.after) { const fn = p.after; p.after = null; fn(); return; }
   if (st === "toAsk") { p.state = "ask"; setAnim(p, "sit", now); p.until = now + rand(14000, 22000); p.nextAsk = now + 300; return; }
   if (st === "toCursor") {
     p.state = "cuddleWait"; setAnim(p, p.love >= 60 ? "loaf" : "sit", now); p.until = now + rand(6000, 12000); p.nextAsk = now + 400;
@@ -1955,9 +1970,11 @@ function draw(now) {
     if (settings.ghost) { g.save(); g.globalAlpha = .6; }
     const clipBox = p.inBox && p.boxHide && screenRects[p.screen];
     if (clipBox) { g.save(); g.beginPath(); g.rect(0, 0, W, screenRects[p.screen].ground); g.clip(); }
-    drawCell(g, p.anim, f, x, y, S, flip);
+    const stand = p.state === "standScratch";
+    if (stand) drawStanding(p, x, y, flip, now);
+    else drawCell(g, p.anim, f, x, y, S, flip);
     if (clipBox) g.restore();
-    const anc = A[p.anim].anchors[f];
+    const anc = stand ? null : A[p.anim].anchors[f];
     const a = anc || [16, 8];
     const ax = x + (flip ? CELL - a[0] : a[0]) * S, ay = y + a[1] * S;
     if (anc && hat && anc[2]) drawItem(g, hat, 0, ax, ay + S, S, flip);
@@ -2086,7 +2103,7 @@ let down = null, lastClick = { t: 0, p: null }, winDrag = null, furnDrag = null;
 const dragTrail = [];
 
 stage.addEventListener("pointerdown", e => {
-  if (e.button === 2) return;
+  if (e.button === 2 || e.target.closest(".ctx")) return;
   hideCtx();
   const pt = local(e);
   const bar = e.target.closest(".dwin-bar");
@@ -2153,7 +2170,7 @@ stage.addEventListener("pointermove", e => {
     while (dragTrail.length && now - dragTrail[0].t > 90) dragTrail.shift();
     if (!down.moved && Math.hypot(pt.x - down.x, pt.y - down.y) > 6) {
       down.moved = true; const q = down.p;
-      q.drag = true; q.surface = null; q.air = false; q.effect = null; q.bubble = null; q.heldFor = 0; q.complained = false;
+      q.drag = true; q.after = null; q.surface = null; q.air = false; q.effect = null; q.bubble = null; q.heldFor = 0; q.complained = false;
       q.hover = false; purr(false); tip.hidden = true; unlock("scruff");
     }
     return;
@@ -2209,6 +2226,13 @@ function release() {
     if (!p.thrown) { p.vx *= .3; p.vy = Math.max(0, p.vy * .3); }
     const si = screenAt(p.x); if (si >= 0) p.screen = si;
     setAnim(p, p.thrown ? "pounce" : "dangle", now); p.state = "air";
+    const target = !p.thrown && dropTarget(p);
+    if (target) {
+      // dropped onto something: lands and gets going with it right away
+      p.vx = 0; p.next = null; p.after = null;
+      if (now < p.fearUntil && Math.random() < .7) setTimeout(() => toastText(p.name + " doesn't want to right now."), 600);
+      else whenFree(p, () => useNow(p, target, performance.now()), 0, target);
+    }
   } else {
     clickPet(p, down.zone, now);
   }
@@ -2322,6 +2346,7 @@ function showCtx(p, pt) {
     ["Give a treat", () => giveTreat()],
     [p.state === "sleep" ? "Wake up" : "Take a nap", () => startState(p, p.state === "sleep" ? "wake" : "knead", performance.now())],
     ["Play with yarn", () => tossYarn()],
+    ["Play with...", () => setTimeout(() => showPlayWith(p, pt), 0)],
     ["Let a butterfly in", () => letButterfly()],
     ["Jump onto a window", () => { startState(p, "jump", performance.now()); }],
     null,
@@ -2342,10 +2367,27 @@ function showCtx(p, pt) {
   ctx.querySelector("button").focus();
 }
 function hideCtx() { ctx.hidden = true; }
+function showPlayWith(p, pt) {
+  ctx.innerHTML = "";
+  const add = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = t; b.addEventListener("click", () => { hideCtx(); fn(); }); ctx.append(b); };
+  const list = furn.filter(f => USE_ACT[f.type]);
+  if (!list.length) add("Nothing placed yet. Off to the shop!", () => { const b = document.getElementById("shopBtn"); if (document.getElementById("shopPanel").hidden) b.click(); });
+  for (const f of list) add(furnName(f), () => sendTo(p, f, performance.now()));
+  ctx.append(document.createElement("hr"));
+  add("Back", () => setTimeout(() => showCtx(p, pt), 0));
+  ctx.hidden = false;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = clamp(pt.x, 4, W - w - 4) + "px"; ctx.style.top = clamp(pt.y - h, 4, H - h - 4) + "px";
+  ctx.querySelector("button").focus();
+}
 function showFurnMenu(f, pt) {
   ctx.innerHTML = "";
   const add = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = t; b.addEventListener("click", () => { hideCtx(); fn(); }); ctx.append(b); };
   if (f.type === "bowl") add(f.full ? "Bowl is full" : "Fill the bowl", () => { f.full = true; });
+  if (USE_ACT[f.type]) {
+    for (const q of pets) add(useLabel(q, f), () => sendTo(q, f, performance.now()));
+    ctx.append(document.createElement("hr"));
+  }
   add(f.temp ? "Throw the box away" : "Put away", () => { removeFurn(f); if (!f.temp) shop.inv[f.type] = (shop.inv[f.type] || 0) + 1; saveShop(); renderShop(); });
   ctx.hidden = false;
   const w = ctx.offsetWidth, h = ctx.offsetHeight;
@@ -2394,7 +2436,6 @@ const ITEMS = {
   tree: { name: "Cat tree", price: 150, kind: "Furniture", w: 40, h: 58, desc: "Two platforms to climb and nap on. A tiny apartment." },
   cushion: { name: "Soft cushion", price: 30, kind: "Furniture", w: 24, h: 6, desc: "Loafing spot. Anyone who lands on it lands softly." },
   plant: { name: "Cat grass", price: 25, kind: "Furniture", w: 12, h: 16, desc: "Something healthy to nibble on." },
-  tank: { name: "Fish tank", price: 200, kind: "Fun", w: 30, h: 22, desc: "Hours of entertainment. For the cats, not the fish." },
   fountain: { name: "Water fountain", price: 70, kind: "Furniture", w: 16, h: 14, desc: "Running water. Much more interesting than a bowl." },
   rug: { name: "Round rug", price: 40, kind: "Furniture", w: 34, h: 2, desc: "Soft spot for loafing. Ties the taskbar together." },
   lamp: { name: "Warm lamp", price: 90, kind: "Furniture", w: 14, h: 30, desc: "A warm circle of light. Naps under it are the best naps." },
@@ -2651,7 +2692,7 @@ function arriveFurniture(p, now) {
       p.next = "leaveBox";
       break;
     }
-    case "scratch": doState(p, "scratch", now, rand(2500, 4000)); p.boredom = Math.max(0, p.boredom - .5); addLove(p, .3, now); setTimeout(done, 4000); break;
+    case "scratch": standScratch(p, Math.sign(furnCenter(f) - p.x) || p.face, now); p.boredom = Math.max(0, p.boredom - .5); addLove(p, .3, now); setTimeout(done, 4000); break;
     case "eat": if (f.full) { f.full = false; doState(p, "eat", now, 2600, "loaf"); p.bowlEat = true; } else doState(p, "sit", now, 1500); setTimeout(done, 2800); break;
     case "sniff": done(); p.nipUntil = now + 15000; effect(p, "heart", 1200, now); doState(p, "happy", now, 900); unlock("catnip"); break;
     case "tunnel": {
@@ -2673,6 +2714,165 @@ function arriveFurniture(p, now) {
     }
     default: doState(p, "sit", now, 1000);
   }
+}
+/* scratching: posts, window sides and screen edges. Stands up, claws high, no marks */
+function standGap() { return STAND_REACH * S; }
+// up on the hind legs, front paws high on the edge, pulling down in turns
+const STAND_REACH = 14, STAND_COL = { ink: "#3b2314", fur: "#f28c28", dark: "#c8641a", paw: "#fde6c4" };
+function drawStanding(p, x, y, flip, now) {
+  const lift = 2;
+  const px = (sx, sy, w, h, c) => { g.fillStyle = c; g.fillRect(x + (flip ? CELL - sx - w : sx) * S, y + sy * S, w * S, h * S); };
+  // the sitting frame without its front legs, those go up on the edge
+  g.save(); g.beginPath();
+  g.rect(x, y - lift * S, CELL * S, CELL * S);
+  g.rect(x + (flip ? CELL - 23 : 19) * S, y + (20 - lift) * S, 4 * S, 12 * S);
+  g.clip("evenodd");
+  drawCell(g, "sit", 0, x, y - lift * S, S, flip);
+  g.restore();
+  px(19, 20 - lift, 3, 1, STAND_COL.ink);
+  // shoulders reaching forward
+  px(21, 13, 4, 4, STAND_COL.ink); px(22, 14, 2, 2, STAND_COL.fur);
+  // hind legs, stretched
+  for (const lx of [9, 13]) { px(lx, 29, 3, 3, STAND_COL.ink); px(lx + 1, 29, 1, 2, STAND_COL.fur); }
+  // front legs: one pulls down while the other holds, then they swap
+  const t = (now - p.t0) / 340, turn = Math.floor(t) % 2, ph = t % 1;
+  const arm = (ax, top, fur) => {
+    px(ax, top, 4, 16 - top, STAND_COL.ink);
+    px(ax + 1, top + 1, 2, 15 - top, fur);
+    px(ax + 1, top + 1, 2, 1, STAND_COL.paw);
+  };
+  arm(24, 2 + (turn === 0 ? Math.round(ph * 3) : 0), STAND_COL.dark);
+  arm(26, 4 + (turn === 1 ? Math.round(ph * 3) : 0), STAND_COL.fur);
+}
+function standScratch(p, face, now) {
+  p.face = face || p.face;
+  doState(p, "standScratch", now, rand(2000, 4000), "walk");
+  p.boredom = Math.max(0, p.boredom - .4);
+  if (Math.random() < .3) p.next = "stretch";
+}
+function scratchEdges(p) {
+  const out = [], r = stageRect(), [lo, hi] = bounds(p), gap = standGap();
+  const sr = screenRects[p.screen];
+  // the edges of the screen (every monitor has its own bezel, shared ones count too)
+  if (!p.surface && sr) out.push({ x: sr.l - 10, face: -1 }, { x: sr.r + 10, face: 1 });
+  // sides of windows that come down to the floor the pet is on
+  for (const w of wins) {
+    if (w.offsetParent === null || w === p.surface || screens.indexOf(w.closest(".screen")) !== p.screen) continue;
+    const b = w.getBoundingClientRect(), top = b.top - r.top, bot = b.bottom - r.top;
+    if (top > p.y - CELL * S * .9 || bot < p.y - CELL * S * .35) continue;
+    if (p.surface) { const t = winTop(p.surface); if (!t || b.right - r.left < t.l - 20 || b.left - r.left > t.r + 20) continue; }
+    out.push({ x: b.left - r.left, face: 1 }, { x: b.right - r.left, face: -1 });
+  }
+  return out.map(e => { const want = e.x - e.face * gap; return { ...e, want, at: clamp(want, lo, hi) }; })
+    .filter(e => Math.abs(e.at - e.want) < CELL * S * .3 && !pets.some(o => o !== p && sameFloor(p, o) && Math.abs(o.x - e.at) < CELL * S * .6));
+}
+function edgeScratch(p, now) {
+  const near = scratchEdges(p).filter(e => Math.abs(e.at - p.x) < 520).sort((a, b) => Math.abs(a.at - p.x) - Math.abs(b.at - p.x));
+  if (!near.length) return false;
+  const e = Math.random() < .7 ? near[0] : pick(near);
+  const [lo, hi] = bounds(p);
+  p.scratchFace = e.face; p.scratchAt = e.want; p.target = clamp(e.at, lo, hi);
+  goTo(p, "toScratch", now, 50);
+  return true;
+}
+
+/* send a pet to something you placed: from the item's menu, the pet's menu, or by dropping it there */
+const USE_ACT = { bed: "nap", lamp: "nap", cushion: "loaf", rug: "loaf", box: "box", post: "scratch", bowl: "eat", nip: "sniff", tunnel: "tunnel", plant: "nibble", fountain: "nibble", tank: "watch", tree: "climb", mouse: "bat", ball: "bat", yarn2: "bat" };
+const PLAY_TYPES = ["mouse", "ball", "yarn2", "nip", "tunnel"];
+function useLabel(p, f) { return "Let " + p.name + (PLAY_TYPES.includes(f.type) ? " play with it" : " use it"); }
+function furnName(f) {
+  const same = furn.filter(x => x.type === f.type && USE_ACT[x.type]);
+  return ITEMS[f.type].name + (same.length > 1 ? " " + (same.indexOf(f) + 1) : "");
+}
+function refuses(p, now) {
+  if (cheatsOn() && cheats.happy) return null;
+  // asked again soon after saying no: much more likely to give in
+  const again = now - (p.saidNoAt || -1e9) < 30000 ? .35 : 1;
+  const cross = now < p.fearUntil || (p.comboZone === "tail" && p.combo >= 4 && now - p.comboAt < 10000);
+  if (cross && Math.random() < .8 * again) return "cross";
+  if (settings.loveMeter && p.love < 20 && Math.random() < (.75 - p.traits.bold * .4) * again) return "shy";
+  return null;
+}
+function sendTo(p, f, now) {
+  if (!furn.includes(f) || !USE_ACT[f.type]) return;
+  hideCtx();
+  const no = refuses(p, now);
+  if (no) {
+    p.saidNoAt = now; p.next = null;
+    p.face = -(Math.sign(furnCenter(f) - p.x) || p.face);
+    doState(p, no === "cross" ? "sit_tail" : "sit", now, rand(1500, 2400)); effect(p, "alert", 900, now);
+    if (Math.random() < .3 + p.traits.chatty * .5) meowSound(p.voice * .9);
+    toastText(no === "cross" ? p.name + " is still a bit cross with you. Try again in a moment." : p.name + " is a bit shy. Ask again, gently.");
+    return;
+  }
+  p.next = null; p.goal = null; p.bubble = null; p.after = null;
+  if (p.state === "sleep") startState(p, "wake", now);
+  bubble(p, "heart", 1200, now);
+  whenFree(p, () => goUse(p, f, performance.now()));
+}
+// waits until the pet can walk: off windows, out of the box, not mid-air
+function whenFree(p, fn, tries = 0, keep) {
+  const now = performance.now();
+  const stuck = p.drag || p.air || ["wake", "roll", "belly", "trap", "swat", "ouch", "lookUp", "crouchJump", "hopOff", "hopping", "walkToEdge", "lookDown"].includes(p.state);
+  if (!stuck) {
+    if (p.inBox && p.inBox !== keep) { startState(p, "leaveBox", now); }
+    else if (p.surface && !(keep && p.surface.furn === keep)) { startState(p, "jumpDown", now); }
+    else return fn();
+  }
+  if (tries < 50) setTimeout(() => whenFree(p, fn, tries + 1, keep), 250);
+}
+function goUse(p, f, now) {
+  if (!furn.includes(f)) return;
+  const act = USE_ACT[f.type];
+  // it's on the other monitor: walk over first
+  if (f.screen !== p.screen && screenRects[f.screen]) {
+    p.after = () => goUse(p, f, performance.now());
+    p.target = furnCenter(f); p.speed = 75 * walkSpd(p); p.state = "travel"; setAnim(p, "walk", now); p.until = now + 30000;
+    return;
+  }
+  if (f.user && f.user !== p && f.user.furn === f && !ROLLERS.includes(f.type)) {
+    // someone's already in there: wait next to it for a bit
+    doState(p, "sit_tail", now, 2500);
+    toastText(f.user.name + " is using it right now. " + p.name + " is waiting.");
+    setTimeout(() => { if (f.user && f.user !== p) return; whenFree(p, () => goUse(p, f, performance.now())); }, 4000);
+    return;
+  }
+  if (act === "climb") {
+    const high = plats.filter(x => x.furn === f).sort((a, b) => a.h - b.h);
+    const goal = high[high.length - 1]; if (!goal) return;
+    const w = stepToward(p, goal);
+    if (!w) { p.target = clamp(furnCenter(f), ...bounds(p)); goTo(p, "walk", now, 60); p.after = () => goUse(p, f, performance.now()); return; }
+    p.goal = w === goal ? null : goal;
+    planJump(p, w, now);
+    return;
+  }
+  p.furn = f; p.furnAct = act; f.user = p;
+  const cx = furnCenter(f);
+  const side = ["scratch", "eat", "watch", "nibble"].includes(act) ? (p.x < cx ? -1 : 1) * (ITEMS[f.type].w * S / 2 + CELL * S * .25) : 0;
+  p.target = clamp(cx + side, ...bounds(p)); p.speed = 60 * walkSpd(p); p.state = "toFurn"; setAnim(p, "walk", now); p.until = now + 12000;
+}
+// dropped right onto it: no walking, straight to it
+function useNow(p, f, now) {
+  if (!furn.includes(f)) return;
+  const act = USE_ACT[f.type];
+  if (act === "climb") {
+    if (p.surface && p.surface.furn === f) { doState(p, "loaf", now, rand(4000, 7000)); effect(p, "heart", 900, now); return; }
+    return goUse(p, f, now);
+  }
+  const cx = furnCenter(f);
+  const side = ["scratch", "eat", "watch", "nibble"].includes(act) ? (p.x < cx ? -1 : 1) * (ITEMS[f.type].w * S / 2 + CELL * S * .25) : 0;
+  p.x = clamp(cx + side, ...bounds(p));
+  p.furn = f; p.furnAct = act; f.user = p;
+  arriveFurniture(p, now);
+}
+function dropTarget(p) {
+  const sr = screenRects[p.screen]; if (!sr) return null;
+  for (let i = furn.length - 1; i >= 0; i--) {
+    const f = furn[i], it = ITEMS[f.type];
+    if (!USE_ACT[f.type] || f.screen !== p.screen) continue;
+    if (p.x >= f.x - 8 && p.x <= f.x + it.w * S + 8 && p.y >= sr.ground - it.h * S - CELL * S * 1.4 && p.y <= sr.ground + CELL * S) return f;
+  }
+  return null;
 }
 function jingle() {
   const c = audio(); if (!c) return;
@@ -3115,6 +3315,20 @@ document.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click",
   const p = pets.find(q => !q.air && !q.drag && !q.surface) || pets[0];
   if (!p) return;
   p.effect = null; p.next = null;
+  if (what === "send") {
+    const list = furn.filter(f => USE_ACT[f.type] && !f.temp);
+    if (!list.length) { const sb = document.getElementById("shopBtn"); if (document.getElementById("shopPanel").hidden) sb.click(); toastText("Get something from the shop first."); return; }
+    const f = list.filter(x => x.screen === p.screen).sort((a, b) => Math.abs(furnCenter(a) - p.x) - Math.abs(furnCenter(b) - p.x))[0] || list[0];
+    if (p.state === "sleep") startState(p, "wake", now);
+    whenFree(p, () => goUse(p, f, performance.now()));
+    stage.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+  }
+  if (what === "claws") {
+    if (!settings.scratchEdges) { settings.scratchEdges = true; saveSettings(); renderPanel(); }
+    if (p.state === "sleep") startState(p, "wake", now);
+    whenFree(p, () => { if (!edgeScratch(p, performance.now())) { p.target = clamp(screenRects[p.screen].l, ...bounds(p)); goTo(p, "walk", performance.now(), 70); p.after = () => edgeScratch(p, performance.now()); } });
+    stage.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+  }
   if (what === "jump") { if (!settings.jumpWindows) { settings.jumpWindows = true; saveSettings(); renderPanel(); } p.boredom = 1; startState(p, "jump", now); }
   if (what === "travel") {
     if (screenRects.length < 2) { toastText("Make the window wider to see the second monitor."); return; }
@@ -3173,6 +3387,7 @@ const PANELS = {
   ],
   where: [
     ["jumpWindows", "toggle", "Jump onto windows", "Title bars count as furniture"],
+    ["scratchEdges", "toggle", "Scratch window and screen edges", "They stand up and stretch their claws. No marks, promise"],
     ["monitors", "select", "Monitors", "", [["all", "All monitors"], ["main", "Main monitor only"]]],
     ["stayStill", "toggle", "Stay still", "Keep them in one place"],
     ["mealtimes", "toggle", "Mealtimes", "Asks for a treat around 8:00 and 19:00"]
