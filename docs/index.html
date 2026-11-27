@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desktop Pets</title>
+<meta name="description" content="Desktop Pets for Windhawk: tiny pixel pets that live on your Windows 11 taskbar, nap, play together, hop onto your windows and wander across monitors.">
+<meta property="og:title" content="Desktop Pets">
+<meta property="og:description" content="Tiny pixel pets for your Windows 11 taskbar. Pet them, feed them, let them play.">
+<meta property="og:image" content="assets/favicon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: one big playable desktop up top, then short scenes you can poke at, like rooms in a pet's house. */
+:root {
+  --paper: #fdf7f2;
+  --card: #ffffff;
+  --ink: #3b2314;          /* the cat's own outline colour */
+  --ink-soft: #7a5a47;
+  --orange: #f28c28;
+  --orange-deep: #c8641a;
+  --cream: #fde6c4;
+  --pink: #f4a0a8;
+  --green: #6bbf59;
+  --line: #ecdccf;
+  --chip: #fff0e2;
+  --sky-1: #a9d8e8;
+  --sky-2: #fbe3c4;
+  --hill-1: #9fd18c;
+  --hill-2: #7cbf6c;
+  --taskbar: rgba(250, 246, 242, .82);
+  --taskbar-line: rgba(59, 35, 20, .12);
+  --win: #ffffff;
+  --win-bar: #fff4ea;
+  --shadow: rgba(59, 35, 20, .16);
+  --night-1: #1f2547;
+  --night-2: #4a3560;
+  --star: #fff6d8;
+  --font-display: "Pixelify Sans", "Courier New", ui-monospace, monospace;
+  --font-body: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1d1714; --card: #2a211c; --ink: #f7e9da; --ink-soft: #c9ae98;
+    --orange: #f5a04c; --orange-deep: #f28c28; --cream: #4a3426; --pink: #f4a0a8; --green: #86cf75;
+    --line: #3e322a; --chip: #35281f;
+    --sky-1: #2b3a5c; --sky-2: #6a4a5e; --hill-1: #35553a; --hill-2: #2a4630;
+    --taskbar: rgba(32, 26, 23, .86); --taskbar-line: rgba(255, 240, 225, .1);
+    --win: #2d241f; --win-bar: #3a2e27; --shadow: rgba(0, 0, 0, .45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1d1714; --card: #2a211c; --ink: #f7e9da; --ink-soft: #c9ae98;
+  --orange: #f5a04c; --orange-deep: #f28c28; --cream: #4a3426; --pink: #f4a0a8; --green: #86cf75;
+  --line: #3e322a; --chip: #35281f;
+  --sky-1: #2b3a5c; --sky-2: #6a4a5e; --hill-1: #35553a; --hill-2: #2a4630;
+  --taskbar: rgba(32, 26, 23, .86); --taskbar-line: rgba(255, 240, 225, .1);
+  --win: #2d241f; --win-bar: #3a2e27; --shadow: rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(30px, 4.4vw, 44px); }
+h3 { font-size: 22px; }
+p { margin: 0; }
+a { color: var(--orange-deep); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.eyebrow {
+  font-family: var(--font-display); font-size: 14px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--orange-deep);
+}
+.lead { color: var(--ink-soft); max-width: 62ch; font-size: 18px; }
+
+/* pixel button: stepped corners instead of a radius */
+.btn {
+  --b: var(--ink);
+  font: 700 15px/1 var(--font-display); letter-spacing: .02em;
+  color: var(--ink); background: var(--card);
+  border: 0; padding: 12px 18px; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 -3px 0 0 var(--b), 0 3px 0 0 var(--b), -3px 0 0 0 var(--b), 3px 0 0 0 var(--b), 0 6px 0 0 var(--shadow);
+  margin: 3px; transition: transform .08s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(2px); box-shadow: 0 -3px 0 0 var(--b), 0 3px 0 0 var(--b), -3px 0 0 0 var(--b), 3px 0 0 0 var(--b); }
+.btn.primary { background: var(--orange); color: #3b2314; }
+.btn.small { font-size: 13px; padding: 8px 12px; }
+.btn[aria-pressed="true"] { background: var(--cream); }
+
+/* ---------- top bar ---------- */
+.top { padding-block: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 22px var(--font-display); color: var(--ink); text-decoration: none; }
+.brand img { width: 40px; height: 40px; image-rendering: pixelated; }
+.top nav { display: flex; gap: 18px; flex-wrap: wrap; font-weight: 700; font-size: 15px; }
+.top nav a { color: var(--ink-soft); text-decoration: none; }
+.top nav a:hover { color: var(--orange-deep); }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 0 28px; display: grid; gap: 20px; }
+.hero-text { display: grid; gap: 14px; max-width: 760px; }
+.hero h1 { font-size: clamp(40px, 6.2vw, 66px); letter-spacing: -.01em; }
+.hero h1 .o { color: var(--orange); }
+.hero .lead { font-size: 19px; }
+.status-chip {
+  justify-self: start; font: 600 13px var(--font-body); color: var(--ink-soft);
+  background: var(--chip); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line);
+}
+.status-chip b { color: var(--orange-deep); }
+
+/* ---------- the desktop playground ---------- */
+.stage-shell { display: grid; gap: 12px; }
+.stage {
+  position: relative; display: flex; gap: 22px; align-items: flex-end;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.monitor { flex: 1 1 0; min-width: 0; display: grid; gap: 0; justify-items: center; }
+.monitor + .monitor { flex: .72 1 0; }
+.screen {
+  position: relative; width: 100%; height: clamp(360px, 46vw, 520px);
+  border: 10px solid #2a211c; border-radius: 14px; overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 20% 110%, var(--hill-2) 0 38%, transparent 38.3%),
+    radial-gradient(90% 55% at 85% 115%, var(--hill-1) 0 42%, transparent 42.3%),
+    linear-gradient(180deg, var(--sky-1), var(--sky-2));
+  box-shadow: 0 18px 40px -18px var(--shadow);
+}
+.monitor + .monitor .screen { height: clamp(300px, 38vw, 430px); }
+.stand { width: 18%; height: 22px; background: #2a211c; clip-path: polygon(30% 0, 70% 0, 82% 100%, 18% 100%); }
+.stand-foot { width: 34%; height: 8px; background: #2a211c; border-radius: 6px 6px 2px 2px; }
+.stage.night .screen {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, var(--star) 98%, transparent), radial-gradient(1.5px 1.5px at 33% 9%, var(--star) 98%, transparent),
+    radial-gradient(2px 2px at 58% 22%, var(--star) 98%, transparent), radial-gradient(1.5px 1.5px at 76% 12%, var(--star) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 30%, var(--star) 98%, transparent), radial-gradient(2px 2px at 22% 36%, var(--star) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 47% 40%, var(--star) 98%, transparent), radial-gradient(30px 30px at 84% 16%, var(--star) 45%, transparent 48%),
+    radial-gradient(120% 70% at 20% 110%, var(--hill-2) 0 38%, transparent 38.3%),
+    radial-gradient(90% 55% at 85% 115%, var(--hill-1) 0 42%, transparent 42.3%),
+    linear-gradient(180deg, var(--night-1), var(--night-2));
+}
+.stage.night .cloud { opacity: .25; }
+.tb-sky { border: 0; background: none; cursor: pointer; position: absolute; left: 10px; padding: 0; }
+.tb-sky i { width: 18px; height: 18px; border-radius: 50%; background: #f5b942; box-shadow: 0 0 0 3px rgba(245,185,66,.35); }
+.stage.night .tb-sky i { background: transparent; box-shadow: inset -6px -3px 0 0 var(--star); }
+.footer-cat { position: absolute; right: 8%; top: 0; transform: translateY(-100%); width: 96px; height: 96px; image-rendering: pixelated; cursor: pointer; }
+footer { position: relative; }
+.hearts { color: var(--pink); letter-spacing: 1px; font-size: 12px; }
+.cloud { position: absolute; width: 90px; height: 26px; background: rgba(255,255,255,.7); border-radius: 30px; filter: blur(.3px); animation: drift 60s linear infinite; }
+.cloud::before { content: ""; position: absolute; width: 44px; height: 30px; left: 18px; top: -14px; background: inherit; border-radius: 50%; }
+@keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(110vw); } }
+@media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+.taskbar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
+  background: var(--taskbar); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--taskbar-line);
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px;
+}
+.tb-icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-size: 16px; }
+.tb-icon i { display: block; width: 16px; height: 16px; border-radius: 3px; }
+.tb-start i { background: conic-gradient(#4aa3f0 0 25%, #4fc3f7 0 50%, #4aa3f0 0 75%, #4fc3f7 0); }
+.tb-tray { position: absolute; right: 12px; font: 600 11px/1.15 var(--font-body); text-align: right; color: var(--ink); }
+.dwin {
+  position: absolute; background: var(--win); border-radius: 10px; color: var(--ink);
+  box-shadow: 0 10px 28px -8px var(--shadow), 0 0 0 1px var(--taskbar-line);
+  font-size: 14px; overflow: hidden; z-index: 1;
+}
+.dwin-bar {
+  height: 30px; background: var(--win-bar); display: flex; align-items: center; justify-content: space-between;
+  padding: 0 10px; font: 700 12px var(--font-display); cursor: grab; letter-spacing: .03em;
+}
+.dwin-bar:active { cursor: grabbing; }
+.dwin-dots { display: flex; gap: 5px; }
+.dwin-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: block; }
+.dwin-body { padding: 10px 12px; display: grid; gap: 8px; justify-items: start; }
+.dwin-notes { width: 210px; }
+.dwin-notes ul { margin: 0; padding-left: 18px; color: var(--ink-soft); line-height: 1.45; }
+.dwin-music { width: 196px; }
+.music-row { display: flex; align-items: center; gap: 10px; }
+.vinyl { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle, var(--orange) 0 18%, #2a211c 19% 100%); flex: none; }
+.playing .vinyl { animation: spin 1.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .playing .vinyl { animation: none; } }
+.track { font-weight: 700; line-height: 1.2; font-size: 13px; }
+.track small { display: block; font-weight: 600; color: var(--ink-soft); }
+#petCanvas { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; image-rendering: pixelated; }
+.bezel-note { display: none; }
+
+.stage-tools { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.stage-tools .hint { color: var(--ink-soft); font-size: 14px; margin-left: auto; }
+.pet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pet-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 99px; font-size: 14px; font-weight: 700;
+}
+.pet-chip canvas { width: 28px; height: 28px; image-rendering: pixelated; }
+.pet-chip small { font-weight: 600; color: var(--ink-soft); }
+.pet-chip input { font: inherit; border: 0; background: transparent; color: var(--ink); width: 7ch; padding: 0; }
+.pet-chip input:focus { outline: 2px dashed var(--orange); }
+
+.tip {
+  position: absolute; z-index: 7; pointer-events: none; background: var(--card); color: var(--ink);
+  font: 600 12px/1.3 var(--font-body); padding: 5px 9px; border-radius: 6px; white-space: nowrap;
+  box-shadow: 0 4px 14px var(--shadow), 0 0 0 1px var(--line);
+}
+.ctx {
+  position: absolute; z-index: 8; background: var(--card); border-radius: 10px; padding: 5px; min-width: 180px;
+  box-shadow: 0 10px 30px var(--shadow), 0 0 0 1px var(--line); display: grid;
+}
+.ctx button {
+  font: 600 14px var(--font-body); text-align: left; background: none; border: 0; color: var(--ink);
+  padding: 7px 10px; border-radius: 6px; cursor: pointer;
+}
+.ctx button:hover, .ctx button:focus-visible { background: var(--chip); outline: none; }
+.ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+
+/* ---------- sections ---------- */
+section.block { padding-block: 72px 8px; }
+.block-head { display: grid; gap: 10px; margin-bottom: 30px; }
+
+/* tricks gallery */
+.tricks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.trick {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 14px;
+  display: grid; gap: 6px; justify-items: center; text-align: center; cursor: pointer; color: var(--ink); font: inherit;
+}
+.trick:hover { border-color: var(--orange); }
+.trick canvas { width: 96px; height: 96px; image-rendering: pixelated; }
+.trick b { font: 700 16px var(--font-display); }
+.trick span { font-size: 13.5px; color: var(--ink-soft); line-height: 1.4; }
+
+/* what's new */
+.news { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.new-card { display: grid; gap: 10px; align-content: start; padding: 22px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.new-card .ico { width: 56px; height: 56px; image-rendering: pixelated; }
+.new-card p { color: var(--ink-soft); font-size: 15.5px; }
+.new-card .try { font: 700 13px var(--font-display); color: var(--orange-deep); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
+.new-card .try:hover { text-decoration: underline; }
+.friends { display: flex; gap: 10px; }
+.friend-q {
+  width: 54px; height: 54px; border-radius: 12px; background: var(--chip); border: 2px dashed var(--line);
+  display: grid; place-items: center; font: 700 24px var(--font-display); color: var(--ink-soft);
+}
+
+/* import */
+.import-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 34px; align-items: center; }
+.import-copy { display: grid; gap: 16px; }
+.import-copy ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-soft); }
+.dialog {
+  background: var(--card); border-radius: 14px; box-shadow: 0 20px 50px -20px var(--shadow), 0 0 0 1px var(--line); overflow: hidden;
+}
+.dialog-bar { background: var(--win-bar); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font: 700 14px var(--font-display); }
+.dialog-body { padding: 16px; display: grid; gap: 12px; }
+.table-scroll { overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.cmp th { text-align: left; font: 700 12px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.cmp td { padding: 8px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+.cmp td:first-child { font-weight: 700; }
+.tag { font: 700 11px var(--font-body); padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--ink-soft); }
+.tag.up { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--ink); }
+.tag.keep { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--ink); }
+.dialog-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+.dialog-foot .note { margin-right: auto; font-size: 13px; color: var(--ink-soft); }
+.done-msg { font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--green) 20%, transparent); padding: 10px 12px; border-radius: 8px; }
+
+/* settings window */
+.settings-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+.set-win { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -20px var(--shadow), 0 0 0 1px var(--line); }
+.set-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--win-bar); }
+.set-head canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+.set-head b { font: 700 18px var(--font-display); display: block; }
+.set-head small { color: var(--ink-soft); font-size: 13px; }
+.set-tabs { display: flex; gap: 4px; padding: 10px 12px 0; flex-wrap: wrap; }
+.set-tabs button { font: 700 13px var(--font-display); border: 0; background: none; color: var(--ink-soft); padding: 8px 12px; border-radius: 8px 8px 0 0; cursor: pointer; }
+.set-tabs button[aria-selected="true"] { background: var(--chip); color: var(--ink); }
+.set-panel { background: var(--chip); margin: 0 12px 12px; border-radius: 0 10px 10px 10px; padding: 6px 14px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row label, .set-row .lbl { font-weight: 700; font-size: 15px; }
+.set-row small { display: block; font-weight: 600; color: var(--ink-soft); font-size: 12.5px; }
+.toggle { position: relative; width: 46px; height: 26px; flex: none; }
+.toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; z-index: 1; }
+.toggle span { position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: background .15s; }
+.toggle span::after { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px var(--shadow); transition: transform .15s; }
+.toggle input:checked + span { background: var(--orange); }
+.toggle input:checked + span::after { transform: translateX(20px); }
+.toggle input:focus-visible + span { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
+.set-row select, .set-row input[type="range"] { font: 600 14px var(--font-body); accent-color: var(--orange); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.set-row input[type="range"] { padding: 0; border: 0; background: none; width: 130px; }
+.sets { display: grid; gap: 8px; padding: 10px 0 12px; }
+.set-card { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.set-card.on { border-color: var(--orange); }
+.set-card-head { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.set-card-head input { accent-color: var(--orange); margin-top: 4px; }
+.set-card-head b { font: 700 15px var(--font-display); display: block; }
+.set-card-head small { color: var(--ink-soft); font-size: 13px; }
+.previews { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 24px; }
+.pv { font: 700 12.5px var(--font-body); border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 4px 10px; cursor: pointer; }
+.pv:hover { border-color: var(--orange); }
+.sets-note { font-size: 12.5px; color: var(--ink-soft); }
+.sync-note { display: flex; gap: 10px; align-items: center; padding: 10px 16px 14px; font-size: 13px; color: var(--ink-soft); }
+.sync-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 25%, transparent); }
+.settings-copy { display: grid; gap: 16px; }
+.settings-copy ul { margin: 0; padding-left: 20px; color: var(--ink-soft); display: grid; gap: 6px; }
+
+/* achievements */
+.ach-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.meter { flex: 1 1 240px; height: 18px; background: var(--chip); border: 2px solid var(--ink); position: relative; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--orange) 0 10px, var(--orange-deep) 10px 12px); transition: width .4s; }
+.ach-count { font: 700 18px var(--font-display); font-variant-numeric: tabular-nums; }
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.ach { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.ach canvas { width: 44px; height: 44px; flex: none; image-rendering: pixelated; filter: grayscale(1) opacity(.35); }
+.ach.got canvas { filter: none; }
+.ach.got { border-color: var(--orange); }
+.ach b { font: 700 15px var(--font-display); display: block; }
+.ach span { font-size: 13px; color: var(--ink-soft); line-height: 1.35; display: block; }
+.ach:not(.got) b { color: var(--ink-soft); }
+.reset { margin-top: 14px; font-size: 13px; color: var(--ink-soft); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+
+.toast-box { position: fixed; z-index: 50; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; pointer-events: none; }
+.toast {
+  display: flex; gap: 10px; align-items: center; background: var(--card); color: var(--ink); padding: 10px 14px 10px 10px;
+  border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--shadow); min-width: 230px; max-width: calc(100vw - 32px);
+  animation: pop .35s ease-out;
+}
+.toast canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.toast small { display: block; font: 700 11px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--orange-deep); }
+.toast b { font: 700 16px var(--font-display); }
+@keyframes pop { from { transform: translateY(20px) scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* install */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; counter-reset: s; }
+.step { padding: 20px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+.step::before { counter-increment: s; content: counter(s); font: 700 30px var(--font-display); color: var(--orange); line-height: 1; }
+.step p { color: var(--ink-soft); font-size: 15.5px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--chip); padding: 1px 6px; border-radius: 5px; }
+
+footer { margin-top: 80px; padding-block: 34px 40px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 14.5px; }
+footer .wrap { display: grid; gap: 10px; }
+footer .credit { display: flex; gap: 12px; align-items: center; }
+footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
+
+@media (max-width: 860px) {
+  .monitor + .monitor { display: none; }
+  .import-grid, .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage-tools .hint { margin-left: 0; width: 100%; }
+}
+@media (max-width: 520px) {
+  .dwin-notes { width: 170px; }
+  .dwin-music { width: 168px; }
+  .tb-tray { display: none; }
+  body { font-size: 16px; }
+  .trick canvas { width: 72px; height: 72px; }
+  .tricks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .trick { padding: 10px 6px 12px; }
+  .trick span { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="#"><img src="assets/favicon.png" alt="">Desktop Pets</a>
+  <nav aria-label="Sections">
+    <a href="#tricks">Tricks</a>
+    <a href="#new">What's new</a>
+    <a href="#import">Taskbar Cat import</a>
+    <a href="#settings">Settings</a>
+    <a href="#achievements">Achievements</a>
+    <a href="#install">Install</a>
+  </nav>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div class="hero-text">
+    <span class="status-chip"><b>Early version.</b> Still being tested, so things can still change.</span>
+    <h1>Tiny pets for your <span class="o">taskbar</span>.</h1>
+    <p class="lead">A Windhawk mod for Windows 11. Little pixel pets live on your taskbar, nap when you're away, purr when you hover over them and hop onto your windows when they're bored. The ones below are real (well, as real as pixels get). Go on, pet one.</p>
+  </div>
+
+  <div class="stage-shell">
+    <div class="stage" id="stage">
+      <div class="monitor">
+        <div class="screen" id="screen1" data-screen="0">
+          <div class="cloud" style="top:14%;animation-delay:-12s"></div>
+          <div class="cloud" style="top:30%;animation-delay:-41s;transform:scale(.7)"></div>
+          <div class="dwin dwin-notes" id="winNotes" data-win style="left:7%;top:16%">
+            <div class="dwin-bar"><span>notes.txt</span><span class="dwin-dots"><i></i><i></i><i></i></span></div>
+            <div class="dwin-body">
+              <ul>
+                <li>buy cat food</li>
+                <li>answer mails (later)</li>
+                <li>pet the cat (now)</li>
+              </ul>
+            </div>
+          </div>
+          <div class="dwin dwin-music" id="winMusic" data-win style="right:6%;top:34%">
+            <div class="dwin-bar"><span>music</span><span class="dwin-dots"><i></i><i></i><i></i></span></div>
+            <div class="dwin-body">
+              <div class="music-row">
+                <div class="vinyl"></div>
+                <div class="track">Purr Loop<small>Lo-fi for naps</small></div>
+              </div>
+              <button class="btn small" id="musicBtn" aria-pressed="false">Play</button>
+            </div>
+          </div>
+          <div class="taskbar">
+            <button class="tb-icon tb-sky" id="skyBtn" type="button" aria-label="Switch between day and night"><i></i></button>
+            <div class="tb-icon tb-start"><i></i></div>
+            <div class="tb-icon"><i style="background:#f0b84a"></i></div>
+            <div class="tb-icon"><i style="background:#5b9bd5"></i></div>
+            <div class="tb-icon"><i style="background:#e8475b"></i></div>
+            <div class="tb-tray" id="clock1">14:30<br>27.11.2026</div>
+          </div>
+        </div>
+        <div class="stand"></div><div class="stand-foot"></div>
+      </div>
+      <div class="monitor">
+        <div class="screen" id="screen2" data-screen="1">
+          <div class="cloud" style="top:20%;animation-delay:-30s"></div>
+          <div class="dwin dwin-notes" id="winPhotos" data-win style="left:12%;top:22%;width:170px">
+            <div class="dwin-bar"><span>photos</span><span class="dwin-dots"><i></i><i></i><i></i></span></div>
+            <div class="dwin-body"><span style="color:var(--ink-soft)">cat_on_keyboard_17.png</span></div>
+          </div>
+          <div class="taskbar">
+            <div class="tb-icon"><i style="background:#5b9bd5"></i></div>
+            <div class="tb-icon"><i style="background:#9b7fd1"></i></div>
+          </div>
+        </div>
+        <div class="stand"></div><div class="stand-foot"></div>
+      </div>
+      <canvas id="petCanvas" aria-label="Pixel pets walking on the taskbar" role="img"></canvas>
+    </div>
+
+    <div class="stage-tools">
+      <button class="btn small" id="addPet">Add a pet</button>
+      <button class="btn small" id="treatBtn">Give a treat</button>
+      <button class="btn small" id="yarnBtn">Toss yarn</button>
+      <button class="btn small" id="flyBtn">Let a butterfly in</button>
+      <span class="hint">Hover to pet, click, double-click, drag, right-click. Or whizz the cursor past them.</span>
+    </div>
+    <div class="pet-chips" id="petChips"></div>
+  </div>
+</div>
+
+<section class="block wrap" id="tricks">
+  <div class="block-head">
+    <span class="eyebrow">Everything from Taskbar Cat</span>
+    <h2>All the little things they do</h2>
+    <p class="lead">Every trick the original cat knows is still there, frame for frame. Click a card and the pet on your screen does it too.</p>
+  </div>
+  <div class="tricks" id="tricksGrid"></div>
+</section>
+
+<section class="block wrap" id="new">
+  <div class="block-head">
+    <span class="eyebrow">New in Desktop Pets</span>
+    <h2>More pets, more room, more mischief</h2>
+    <p class="lead">Taskbar Cat was one cat on one taskbar. Desktop Pets lets them out a bit.</p>
+  </div>
+  <div class="news">
+    <div class="new-card">
+      <canvas class="ico" data-icon="happy" width="32" height="32"></canvas>
+      <h3>Several pets at once</h3>
+      <p>Have more than one. They notice each other, say hi, play chase and sometimes nap in a pile. Each one gets its own name and its own age (or takes the cat's age, if you prefer).</p>
+      <button class="try" data-try="add">Add one up there</button>
+    </div>
+    <div class="new-card">
+      <canvas class="ico" data-icon="pounce" width="32" height="32"></canvas>
+      <h3>Hopping onto windows</h3>
+      <p>Bored pets jump up onto window title bars and walk along the top. Move the window and they ride along. Drag it away fast and they land on their feet, mostly.</p>
+      <button class="try" data-try="jump">Make one jump</button>
+    </div>
+    <div class="new-card">
+      <canvas class="ico" data-icon="walk" width="32" height="32"></canvas>
+      <h3>Across your monitors</h3>
+      <p>Got a second screen? Pets can live on the other taskbars too, or wander over on their own. You choose which screens they're allowed on.</p>
+      <button class="try" data-try="travel">Send one over</button>
+    </div>
+    <div class="new-card">
+      <div class="friends" aria-hidden="true"><div class="friend-q">?</div><div class="friend-q">?</div><div class="friend-q">?</div></div>
+      <h3>New friends on the way</h3>
+      <p>More kinds of pets are being drawn right now, pixel by pixel, in the same style as the cat. The cat stays the default though. It was here first.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block wrap" id="import">
+  <div class="import-grid">
+    <div class="import-copy">
+      <span class="eyebrow">Coming from Taskbar Cat?</span>
+      <h2>Your cat comes with you</h2>
+      <p class="lead">You don't start over. Desktop Pets reads the Taskbar Cat save and brings over the name, the days you've been together, the mood and every gift.</p>
+      <ul>
+        <li>You see a preview first, with exactly what changes.</li>
+        <li>It merges, so nothing you already have in Desktop Pets gets overwritten.</li>
+        <li>You can import again whenever you like, it just updates.</li>
+        <li>The Taskbar Cat save stays as it is, so going back is always possible.</li>
+      </ul>
+    </div>
+    <div class="dialog" id="importDialog">
+      <div class="dialog-bar"><span>Import from Taskbar Cat</span><span class="dwin-dots"><i></i><i></i><i></i></span></div>
+      <div class="dialog-body" id="importBody"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block wrap" id="settings">
+  <div class="settings-grid">
+    <div class="set-win" id="setWin">
+      <div class="set-head">
+        <canvas id="setIcon" width="32" height="32"></canvas>
+        <div><b>Desktop Pets settings</b><small>Changes here move the pets above, right away</small></div>
+      </div>
+      <div class="set-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="play" id="tab-play">Play</button>
+        <button role="tab" aria-selected="false" data-tab="look" id="tab-look">Looks</button>
+        <button role="tab" aria-selected="false" data-tab="where" id="tab-where">Where</button>
+        <button role="tab" aria-selected="false" data-tab="sound" id="tab-sound">Sounds</button>
+      </div>
+      <div class="set-panel" id="setPanel"></div>
+      <div class="sync-note"><span class="sync-dot"></span><span id="syncText">In sync with the Windhawk settings</span></div>
+    </div>
+    <div class="settings-copy">
+      <span class="eyebrow">Everything is a switch</span>
+      <h2>Your desk, your rules</h2>
+      <p class="lead">Every single feature can be turned off or tuned. Too much zoomies during a meeting? Lazy mode. Don't want anyone on your windows? Off. It's all in a proper settings window now, and it stays in sync with the normal Windhawk settings, so you can use whichever you like.</p>
+      <ul>
+        <li>Per pet: name, birthday, size, activity level, walk speed</li>
+        <li>Where they may go: whole taskbar, around the tray, which monitors, onto windows</li>
+        <li>What they react to: new windows, music, mealtimes, a fast cursor</li>
+        <li>Three sound sets, from barely there to very real, with a preview for each sound. Off until you turn them on. Promise.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block wrap" id="achievements">
+  <div class="block-head">
+    <span class="eyebrow">Just for fun, on this page</span>
+    <h2>Achievements</h2>
+    <p class="lead">Play with the pets above and see how many you find. They're saved in your browser, so you can come back for the rest.</p>
+  </div>
+  <div class="ach-top">
+    <div class="meter" role="progressbar" aria-label="Achievements found" id="achMeter"><i style="width:0%"></i></div>
+    <span class="ach-count" id="achCount">0 / 0</span>
+  </div>
+  <div class="achs" id="achGrid"></div>
+  <button class="reset" id="achReset">Start over</button>
+</section>
+
+<section class="block wrap" id="install">
+  <div class="block-head">
+    <span class="eyebrow">Get it</span>
+    <h2>Install in a minute</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><h3>Get Windhawk</h3><p>Desktop Pets is a mod for <a href="https://windhawk.net" rel="noopener">Windhawk</a>, the customisation tool for Windows. Install that first.</p></div>
+    <div class="step"><h3>Add the mod</h3><p>For now, while it's being tested: copy the mod file from the <a href="https://github.com/Kenishi99/windhawk-desktop-pets" rel="noopener">GitHub repository</a>, then in Windhawk <b>Create a New Mod</b>, paste, <b>Compile Mod</b>.</p></div>
+    <div class="step"><h3>Say hi</h3><p>Your first pet walks onto the taskbar. Had Taskbar Cat before? Open the settings and import it, the preview shows you everything first.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <canvas class="footer-cat" id="footCat" width="32" height="32" role="img" aria-label="A cat loafing on the footer"></canvas>
+  <div class="wrap">
+    <div class="credit"><img src="assets/favicon.png" alt=""><span>Desktop Pets is based on <a href="https://github.com/viraj-rgb/windhawk-taskbar-cat" rel="noopener">Taskbar Cat</a> by viraj-rgb. The cat and its art come from there, under the MIT license. Thank you for the cat.</span></div>
+    <span>Desktop Pets is MIT licensed too. Source on <a href="https://github.com/Kenishi99/windhawk-desktop-pets" rel="noopener">GitHub</a>.</span>
+  </div>
+</footer>
+
+<div class="toast-box" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------------- sprite data ---------------- */
+// [name, frames, ms per frame, loops, head anchors [x, y, upright]] from art/animations.json
+const ANIMS = [["walk",6,110,true,[[25,9,true],[25,10,true],[25,10,true],[25,9,true],[25,10,true],[25,10,true]]],["sit",1,1000,true,[[21,7,true]]],["sit_tail",4,150,false,[[21,7,true],[21,7,true],[21,7,true],[21,7,true]]],["sleep",2,900,true,[[23,20,true],[23,20,true]]],["wake",3,260,false,[[23,16,true],[22,14,true],[21,7,true]]],["loaf",1,1000,true,[[22,14,true]]],["crouch",2,150,true,[[26,19,true],[26,19,true]]],["pounce",3,130,false,[[24,8,true],[25,8,true],[26,19,true]]],["happy",2,350,true,[[21,7,true],[21,7,true]]],["meow",3,160,false,[[21,7,true],[21,7,true],[21,7,true]]],["roll",2,220,false,[[24,20,true],[24,28,false]]],["belly",2,320,true,[[24,28,false],[24,28,false]]],["dangle",2,260,true,[[16,3,true],[16,3,true]]],["heart",2,250,true,[null,null]],["alert",2,200,true,[null,null]],["stretch",5,230,false,[[24,14,true],[25,19,true],[25,19,true],[25,19,true],[24,14,true]]],["yawn",4,200,false,[[21,6,true],[21,6,true],[21,6,true],[21,6,true]]],["groom",4,240,true,[[22,8,true],[22,8,true],[22,8,true],[22,8,true]]],["scratch",2,90,true,[[22,8,true],[22,8,true]]],["knead",2,260,true,[[21,7,true],[21,7,true]]],["zzz",2,600,true,[null,null]],["bat",3,110,false,[[22,8,true],[22,8,true],[22,8,true]]],["butterfly",2,120,true,[null,null]],["yarn",2,1000,true,[null,null]],["gift",1,1000,true,[null]],["dance",4,300,true,[[20,8,true],[21,7,true],[22,8,true],[21,7,true]]],["note",1,400,true,[null]],["fish",1,1000,true,[null]],["hat_witch",1,1000,true,[null]],["hat_santa",1,1000,true,[null]],["hat_party",1,1000,true,[null]]];
+const CELL = 32;
+const A = {};
+ANIMS.forEach((a, row) => { A[a[0]] = { row, frames: a[1], ms: a[2], loop: a[3], anchors: a[4] }; });
+
+const sheet = new Image();
+sheet.src = "assets/cat_sheet.png";
+
+// tight boxes around effect / toy / hat cells, so they can be placed by their visible pixels
+const boxes = {};
+function measure() {
+  const c = document.createElement("canvas");
+  c.width = sheet.width; c.height = sheet.height;
+  const g = c.getContext("2d");
+  g.drawImage(sheet, 0, 0);
+  let data;
+  try { data = g.getImageData(0, 0, c.width, c.height).data; } catch (e) { data = null; }
+  for (const name of ["heart", "alert", "zzz", "note", "butterfly", "yarn", "gift", "fish", "hat_witch", "hat_santa", "hat_party"]) {
+    const a = A[name];
+    boxes[name] = [];
+    for (let f = 0; f < a.frames; f++) {
+      let x0 = CELL, y0 = CELL, x1 = -1, y1 = -1;
+      if (data) {
+        for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+          const i = (((a.row * CELL + y) * c.width) + f * CELL + x) * 4 + 3;
+          if (data[i] > 0) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+        }
+      }
+      if (x1 < 0) { x0 = 0; y0 = 0; x1 = 15; y1 = 15; }
+      boxes[name].push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+    }
+  }
+}
+
+function frameOf(name, elapsed) {
+  const a = A[name];
+  const i = Math.floor(elapsed / a.ms);
+  return a.loop ? i % a.frames : Math.min(i, a.frames - 1);
+}
+function animLength(name) { const a = A[name]; return a.frames * a.ms; }
+
+// draw a whole cell (pets) onto a context at x, y (top-left), scale s, mirrored if flip
+function drawCell(g, name, f, x, y, s, flip) {
+  const a = A[name];
+  g.save();
+  if (flip) { g.translate(x + CELL * s, y); g.scale(-1, 1); x = 0; y = 0; }
+  g.drawImage(sheet, f * CELL, a.row * CELL, CELL, CELL, x, y, CELL * s, CELL * s);
+  g.restore();
+}
+// draw only the visible part of an item cell, centred at cx and resting its bottom at by
+function drawItem(g, name, f, cx, by, s, flip) {
+  const b = boxes[name][f];
+  const a = A[name];
+  const w = b.w * s, h = b.h * s;
+  g.save();
+  if (flip) { g.translate(cx, 0); g.scale(-1, 1); cx = 0; }
+  g.drawImage(sheet, f * CELL + b.x, a.row * CELL + b.y, b.w, b.h, Math.round(cx - w / 2), Math.round(by - h), w, h);
+  g.restore();
+}
+
+// little static icons from the sheet (for cards, chips, badges, toasts)
+function paintIcon(cv, name, f) {
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, cv.width, cv.height);
+  if (boxes[name]) {
+    const b = boxes[name][f || 0];
+    const s = Math.max(1, Math.floor(Math.min(cv.width / b.w, cv.height / b.h) * 0.8));
+    drawItem(g, name, f || 0, cv.width / 2, cv.height / 2 + (b.h * s) / 2, s, false);
+  } else {
+    const s = cv.width / CELL;
+    drawCell(g, name, f || 0, 0, 0, s, false);
+  }
+}
+
+/* ---------------- storage, safely ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("dpets:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("dpets:" + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------------- settings (mirrors the mod's settings) ---------------- */
+const settings = Object.assign({
+  activity: "normal", walkSpeed: 100, size: "auto", petsPlay: true, jumpWindows: true, monitors: "all",
+  chaseCursor: true, toys: true, dance: true, mealtimes: true, hats: true, sounds: false, volume: 50,
+  effects: true, ghost: false, stayStill: false, sleepyNight: true, soundSet: "soft"
+}, store.get("settings", {}));
+function saveSettings() { store.set("settings", settings); }
+
+/* ---------------- sounds (all made on the fly, no sound files) ---------------- */
+// Three sets: "soft" barely there, "cute" squeaky and sweet, "real" close to the real thing.
+let ac = null;
+function audio(force) {
+  if (!settings.sounds && !force) return null;
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { return null; }
+  return ac;
+}
+function vol() { return (settings.volume / 100) * 0.5; }
+function curve(param, t, pts) { param.setValueAtTime(pts[0][1], t + pts[0][0]); for (let i = 1; i < pts.length; i++) param.linearRampToValueAtTime(pts[i][1], t + pts[i][0]); }
+function noiseBuf(c, secs) {
+  const len = Math.floor(c.sampleRate * secs), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+const SETS = {
+  soft: { label: "Soft", desc: "Tiny mrrps and a quiet purr. Fine for the office." },
+  cute: { label: "Cute", desc: "Squeaky little meows, like a kitten in a cartoon." },
+  real: { label: "Realistic", desc: "Sounds like an actual cat. Your real cat may look up." }
+};
+const SOUNDS = {
+  meow(c, set, p, out) {
+    const t = c.currentTime, v = vol();
+    if (set === "soft") {
+      const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = "sine"; curve(o.frequency, t, [[0, 640 * p], [.1, 860 * p], [.28, 620 * p]]);
+      f.type = "lowpass"; f.frequency.value = 1400;
+      curve(g.gain, t, [[0, 0], [.04, v * .45], [.2, v * .35], [.3, 0]]);
+      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + .32); return;
+    }
+    if (set === "cute") {
+      const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = "triangle"; curve(o.frequency, t, [[0, 880 * p], [.12, 1320 * p], [.36, 900 * p]]);
+      f.type = "peaking"; f.frequency.value = 2400; f.gain.value = 9; f.Q.value = 2;
+      curve(g.gain, t, [[0, 0], [.03, v * .55], [.26, v * .4], [.4, 0]]);
+      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + .42); return;
+    }
+    // realistic: buzzy source through two moving formants (the "m-ee-ow" shape) with a bit of vibrato
+    const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = "sawtooth"; curve(o.frequency, t, [[0, 470 * p], [.2, 720 * p], [.5, 560 * p], [.78, 400 * p]]);
+    lfo.frequency.value = 6.5; lg.gain.value = 9; lfo.connect(lg).connect(o.frequency);
+    const g = c.createGain(); curve(g.gain, t, [[0, 0], [.07, v * .75], [.5, v * .6], [.82, 0]]);
+    for (const [pts, q, amt] of [[[[0, 500], [.22, 1100], [.55, 800], [.8, 600]], 5, 1], [[[0, 1400], [.22, 2500], [.55, 1700], [.8, 1300]], 7, .6]]) {
+      const f = c.createBiquadFilter(), fg = c.createGain();
+      f.type = "bandpass"; f.Q.value = q; curve(f.frequency, t, pts); fg.gain.value = amt * 3;
+      o.connect(f).connect(fg).connect(g);
+    }
+    const n = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain();
+    n.buffer = noiseBuf(c, .9); nf.type = "bandpass"; nf.frequency.value = 3000; nf.Q.value = 1;
+    curve(ng.gain, t, [[0, 0], [.05, v * .12], [.7, v * .05], [.82, 0]]);
+    n.connect(nf).connect(ng).connect(out);
+    g.connect(out); o.start(t); lfo.start(t); n.start(t); o.stop(t + .85); lfo.stop(t + .85); n.stop(t + .85);
+  },
+  trill(c, set, p, out) {
+    // "mrrrp": a rising tone chopped up very fast by the tongue
+    const t = c.currentTime, v = vol() * (set === "soft" ? .4 : set === "cute" ? .55 : .7);
+    const len = set === "real" ? .42 : .3;
+    const o = c.createOscillator(), am = c.createOscillator(), amg = c.createGain(), g = c.createGain(), env = c.createGain();
+    o.type = set === "real" ? "sawtooth" : set === "cute" ? "triangle" : "sine";
+    const base = set === "cute" ? 760 : set === "soft" ? 520 : 430;
+    curve(o.frequency, t, [[0, base * p], [len * .8, base * 1.45 * p], [len, base * 1.3 * p]]);
+    am.type = "square"; am.frequency.value = set === "real" ? 26 : 32; amg.gain.value = .5;
+    g.gain.value = .5; am.connect(amg).connect(g.gain);
+    curve(env.gain, t, [[0, 0], [.03, v], [len * .8, v * .8], [len, 0]]);
+    const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = set === "real" ? 2600 : 1800;
+    o.connect(g).connect(f).connect(env).connect(out);
+    o.start(t); am.start(t); o.stop(t + len + .02); am.stop(t + len + .02);
+  },
+  chirp(c, set, p, out) {
+    // soft: one tiny blip. cute: two. realistic: the "ek-ek-ek" chatter at birds and butterflies
+    const t0 = c.currentTime, v = vol();
+    const n = set === "soft" ? 1 : set === "cute" ? 2 : 6, gap = set === "real" ? .075 : .12;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + i * gap, o = c.createOscillator(), g = c.createGain();
+      o.type = set === "real" ? "sawtooth" : "sine";
+      const f0 = (set === "real" ? 1100 : set === "cute" ? 1700 : 1300) * p;
+      curve(o.frequency, t, [[0, f0], [.05, f0 * 1.3]]);
+      const peak = set === "soft" ? v * .3 : set === "cute" ? v * .4 : v * .35;
+      curve(g.gain, t, [[0, 0], [.008, peak], [.055, 0]]);
+      let node = o;
+      if (set === "real") { const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 3; o.connect(f); node = f; }
+      node.connect(g).connect(out); o.start(t); o.stop(t + .07);
+    }
+  }
+};
+function play(name, opts) {
+  opts = opts || {};
+  const c = audio(opts.force); if (!c) return;
+  const set = opts.set || settings.soundSet;
+  SOUNDS[name](c, set, opts.pitch || 1, c.destination);
+}
+function meowSound(pitch) { play("meow", { pitch }); }
+
+// purr: low noise, pulsed about 25 times a second, breathing in and out
+let purrNode = null;
+function purr(on, opts) {
+  opts = opts || {};
+  const c = on ? audio(opts.force) : null;
+  if (!on || !c) {
+    if (purrNode) { try { purrNode.g.gain.setTargetAtTime(0, purrNode.c.currentTime, 0.08); purrNode.src.stop(purrNode.c.currentTime + 0.5); purrNode.lfo.stop(purrNode.c.currentTime + 0.5); } catch (e) {} purrNode = null; }
+    return;
+  }
+  if (purrNode) return;
+  const set = opts.set || settings.soundSet;
+  const rate = set === "soft" ? 22 : set === "cute" ? 28 : 25;
+  const len = c.sampleRate * 2.4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const tt = i / c.sampleRate;
+    const pulse = Math.pow(Math.max(0, Math.sin(tt * Math.PI * 2 * rate)), 3);
+    d[i] = (Math.random() * 2 - 1) * (0.15 + 0.85 * pulse);
+  }
+  const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = set === "soft" ? 140 : set === "cute" ? 260 : 190;
+  const f2 = c.createBiquadFilter(); f2.type = "peaking"; f2.frequency.value = 90; f2.gain.value = set === "real" ? 8 : 3;
+  const g = c.createGain(); g.gain.value = 0;
+  const level = vol() * (set === "soft" ? .9 : set === "cute" ? 1.3 : 2);
+  g.gain.setTargetAtTime(level, c.currentTime, 0.12);
+  // breathing: a bit louder on the way in, softer on the way out
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .45; lg.gain.value = level * .35;
+  lfo.connect(lg).connect(g.gain);
+  src.connect(f).connect(f2).connect(g).connect(c.destination); src.start(); lfo.start();
+  purrNode = { src, g, c, lfo };
+  if (opts.ms) setTimeout(() => purr(false), opts.ms);
+}
+let musicTimer = null;
+function musicSound(on) {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (!on) return;
+  const notes = [392, 523, 659, 523, 440, 587, 698, 587, 349, 440, 523, 440, 392, 494, 587, 494];
+  let i = 0;
+  musicTimer = setInterval(() => {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = "triangle"; o.frequency.value = notes[i++ % notes.length];
+    g.gain.setValueAtTime(vol() * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.3);
+  }, 300);
+}
+
+/* ---------------- achievements (page only) ---------------- */
+const ACH = [
+  ["hello", "Hello there", "Hover over a pet until it purrs", "heart"],
+  ["chatty", "Chatterbox", "Make the pets meow 10 times", "meow"],
+  ["belly", "Belly trap", "Double-click for a belly rub. Careful.", "belly"],
+  ["scruff", "Up you go", "Pick a pet up by the scruff", "dangle"],
+  ["treat", "Mealtime", "Give a treat", "fish"],
+  ["yarn", "Tangled", "Toss the yarn and let them bat it around", "yarn"],
+  ["fly", "Butterfly hunter", "See a butterfly get caught", "butterfly"],
+  ["pounce", "Got your cursor", "Whizz past a pet and get pounced", "pounce"],
+  ["hop", "Window hopper", "Watch a pet jump onto a window", "crouch"],
+  ["ride", "Free ride", "Move a window while someone sits on it", "loaf"],
+  ["travel", "Frequent traveller", "A pet walks over to the other monitor", "walk"],
+  ["dance", "Dance party", "Put on some music", "dance"],
+  ["crowd", "Full house", "Have four pets at once", "happy"],
+  ["friends", "Best friends", "See two pets say hi to each other", "heart"],
+  ["nap", "Sleepyhead", "Let a pet fall asleep", "zzz"],
+  ["gift", "For you!", "Collect a gift a pet left you", "gift"],
+  ["hats", "Fashion show", "Try on every hat", "hat_party"],
+  ["tinker", "Tinkerer", "Change five settings", "sit_tail"],
+  ["import", "Welcome home", "Run the Taskbar Cat import", "stretch"],
+  ["dj", "Sound check", "Listen to every sound in every set", "note"],
+  ["secret", "Psst", "Type a secret word. Hint: what do cats say?", "alert"],
+  ["lights", "Lights out", "Switch the desktop to night", "zzz"],
+  ["owl", "Night owl", "Visit between midnight and five", "sleep"]
+];
+let got = store.get("ach", {});
+const achCanvases = {};
+function buildAch() {
+  const grid = document.getElementById("achGrid");
+  grid.innerHTML = "";
+  for (const [id, name, desc, icon] of ACH) {
+    const d = document.createElement("div");
+    d.className = "ach" + (got[id] ? " got" : "");
+    d.id = "ach-" + id;
+    const cv = document.createElement("canvas"); cv.width = 32; cv.height = 32;
+    achCanvases[id] = [cv, icon];
+    d.append(cv);
+    const t = document.createElement("div");
+    t.innerHTML = "<b></b><span></span>";
+    t.querySelector("b").textContent = name;
+    t.querySelector("span").textContent = desc;
+    d.append(t);
+    grid.append(d);
+  }
+  updateAchMeter();
+}
+function updateAchMeter() {
+  const n = ACH.filter(a => got[a[0]]).length;
+  document.getElementById("achCount").textContent = n + " / " + ACH.length;
+  const m = document.getElementById("achMeter");
+  m.querySelector("i").style.width = (n / ACH.length * 100) + "%";
+  m.setAttribute("aria-valuenow", n); m.setAttribute("aria-valuemin", 0); m.setAttribute("aria-valuemax", ACH.length);
+}
+function unlock(id) {
+  if (got[id]) return;
+  const a = ACH.find(x => x[0] === id); if (!a) return;
+  got[id] = Date.now(); store.set("ach", got);
+  const el = document.getElementById("ach-" + id);
+  if (el) el.classList.add("got");
+  updateAchMeter();
+  const t = document.createElement("div"); t.className = "toast";
+  const cv = document.createElement("canvas"); cv.width = 32; cv.height = 32;
+  if (ready) paintIcon(cv, a[3], 0);
+  const txt = document.createElement("div");
+  txt.innerHTML = "<small>Achievement</small><b></b>";
+  txt.querySelector("b").textContent = a[1];
+  t.append(cv, txt);
+  document.getElementById("toasts").append(t);
+  setTimeout(() => t.remove(), 3800);
+  if (ACH.every(x => got[x[0]])) setTimeout(() => toastText("All of them! The pets are very impressed."), 1200);
+}
+function toastText(msg) {
+  const t = document.createElement("div"); t.className = "toast";
+  const b = document.createElement("b"); b.textContent = msg; t.append(b);
+  document.getElementById("toasts").append(t);
+  setTimeout(() => t.remove(), 4200);
+}
+let meows = store.get("meows", 0);
+let gifts = store.get("gifts", 0);
+const hatsTried = new Set(store.get("hatsTried", []));
+let tinkers = store.get("tinkers", 0);
+
+/* ---------------- the world ---------------- */
+const stage = document.getElementById("stage");
+const canvas = document.getElementById("petCanvas");
+const g = canvas.getContext("2d");
+const screens = [document.getElementById("screen1"), document.getElementById("screen2")];
+let W = 0, H = 0, S = 3, groundY = 0, dpr = 1;
+let screenRects = [];   // in stage coordinates
+let ready = false;
+
+function stageRect() { return stage.getBoundingClientRect(); }
+function visibleScreens() { return screens.filter(s => s.offsetParent !== null && s.closest(".monitor").offsetParent !== null && getComputedStyle(s.closest(".monitor")).display !== "none"); }
+
+function layout() {
+  const r = stageRect();
+  dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  const base = W < 560 ? 2 : 3;
+  S = settings.size === "auto" ? base : Math.max(1, Math.min(4, +settings.size + (W < 560 ? -1 : 0)));
+  inkColor = getComputedStyle(document.body).color || inkColor;
+  screenRects = visibleScreens().map(s => {
+    const b = s.getBoundingClientRect();
+    const tb = s.querySelector(".taskbar").getBoundingClientRect();
+    return { el: s, l: b.left - r.left + 10, r: b.right - r.left - 10, top: b.top - r.top + 10, ground: tb.top - r.top };
+  });
+  // keep everybody inside what's visible
+  for (const p of pets) {
+    if (!p.surface && screenRects.length) {
+      const sr = screenRects[p.screen] || screenRects[0];
+      if (!screenRects[p.screen]) p.screen = 0;
+      p.x = clamp(p.x, sr.l + 50, sr.r - 50);
+      p.y = sr.ground;
+    }
+  }
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+// windows the pets can stand on
+const wins = [...document.querySelectorAll("[data-win]")];
+function winTop(w) {
+  if (w.offsetParent === null) return null;
+  const r = stageRect(), b = w.getBoundingClientRect();
+  return { l: b.left - r.left + 6, r: b.right - r.left - 6, y: b.top - r.top, screen: screens.indexOf(w.closest(".screen")) };
+}
+
+/* ---------------- pets ---------------- */
+const NAMES = ["Mango", "Pixel", "Mochi", "Biscuit", "Toffee", "Nugget", "Pumpkin", "Crumb", "Sunny", "Waffle"];
+let pets = [];
+let nextId = 1;
+const savedPets = store.get("pets", null);
+const firstVisit = store.get("firstVisit", null) || new Date().toISOString().slice(0, 10);
+store.set("firstVisit", firstVisit);
+
+function dayCount(since) {
+  const a = new Date(since + "T00:00:00"), b = new Date();
+  b.setHours(0, 0, 0, 0);
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
+}
+function makePet(name, born) {
+  const sr = screenRects[0] || { l: 40, r: 400, ground: 300 };
+  return {
+    id: nextId++, name: name, born: born || new Date().toISOString().slice(0, 10),
+    x: rand(sr.l + 60, sr.r - 60), y: sr.ground, vy: 0, vx: 0, air: false,
+    screen: 0, surface: null, relX: 0, face: Math.random() < .5 ? 1 : -1,
+    anim: "sit", t0: 0, state: "idle", until: 0, target: null, speed: 1,
+    energy: rand(.5, 1), boredom: rand(0, .5), affection: .5,
+    effect: null, effectUntil: 0, hover: false, hoverSince: 0, next: null, cool: 0
+  };
+}
+function savePets() { store.set("pets", pets.map(p => ({ name: p.name, born: p.born }))); }
+
+function setAnim(p, a, now) { if (p.anim !== a) { p.anim = a; p.t0 = now; } }
+function effect(p, e, ms, now) { if (!settings.effects) return; p.effect = e; p.effectUntil = now + ms; }
+function doState(p, state, now, ms, anim) {
+  p.state = state; p.until = now + ms; setAnim(p, anim || state, now);
+}
+function surfaceY(p) {
+  if (p.surface) { const t = winTop(p.surface); return t ? t.y : null; }
+  const sr = screenRects[p.screen] || screenRects[0];
+  return sr ? sr.ground : H;
+}
+function bounds(p) {
+  if (p.surface) { const t = winTop(p.surface); if (t) return [t.l + 8, t.r - 8]; }
+  const sr = screenRects[p.screen] || screenRects[0];
+  const m = CELL * S * .42;
+  return sr ? [sr.l + m, sr.r - m] : [0, W];
+}
+function screenAt(x) {
+  for (let i = 0; i < screenRects.length; i++) if (x >= screenRects[i].l - 12 && x <= screenRects[i].r + 12) return i;
+  return -1;
+}
+
+const activityMul = () => settings.activity === "lazy" ? .55 : settings.activity === "hyper" ? 1.7 : 1;
+let isNight = (() => { const h = new Date().getHours(); return h >= 20 || h < 7; })();
+function nightTime() { return isNight; }
+function setNight(on, byHand) {
+  isNight = on;
+  stage.classList.toggle("night", on);
+  if (on && byHand) {
+    unlock("lights");
+    const now = performance.now();
+    const p = pets.find(q => !q.air && !q.drag && !["sleep", "dance"].includes(q.state));
+    if (p && settings.sleepyNight) { p.next = null; startState(p, "knead", now); }
+  }
+  if (!on && byHand) {
+    const now = performance.now();
+    for (const p of pets) if (p.state === "sleep") { startState(p, "wake", now); }
+  }
+}
+
+function chooseNext(p, now) {
+  if (settings.stayStill) { const st = pick(["sit", "loaf", "groom", "sit_tail", "sit"]); doState(p, st, now, rand(2500, 5000)); return; }
+  const act = activityMul();
+  let tired = 1 - p.energy;
+  if (settings.sleepyNight && nightTime()) tired += .25;
+  const opts = [
+    ["walk", 3.2 * act + p.boredom * 2],
+    ["zoom", settings.activity === "hyper" ? 1.4 : .35],
+    ["sit", 1.4],
+    ["sit_tail", .9],
+    ["loaf", .8 + tired],
+    ["groom", 1],
+    ["scratch", .5],
+    ["knead", tired > .6 ? 1.6 : .2],
+    ["stretch", .4],
+    ["jump", settings.jumpWindows ? (.9 + p.boredom) * act : 0],
+    ["travel", settings.monitors === "all" && screenRects.length > 1 && !p.surface ? .35 * act : 0],
+    ["friend", settings.petsPlay && pets.length > 1 ? 1.4 : 0]
+  ];
+  let sum = opts.reduce((s, o) => s + o[1], 0), r = Math.random() * sum, choice = "sit";
+  for (const o of opts) { r -= o[1]; if (r <= 0) { choice = o[0]; break; } }
+  startState(p, choice, now);
+}
+
+function startState(p, choice, now) {
+  const [lo, hi] = bounds(p);
+  const spd = settings.walkSpeed / 100;
+  switch (choice) {
+    case "walk": p.target = rand(lo, hi); p.speed = 38 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; break;
+    case "zoom": p.target = rand(lo, hi); p.speed = 120 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 6000; p.boredom = 0; break;
+    case "knead": doState(p, "knead", now, rand(2200, 3200)); p.next = "sleep"; break;
+    case "stretch": doState(p, "stretch", now, animLength("stretch") + 200); p.next = "yawn"; break;
+    case "yawn": doState(p, "yawn", now, animLength("yawn") + 300); break;
+    case "sleep": doState(p, "sleep", now, rand(9000, 16000)); effect(p, "zzz", 999999, now); unlock("nap"); p.next = "wake"; break;
+    case "wake": p.effect = null; doState(p, "wake", now, animLength("wake") + 100); p.energy = 1; p.next = "stretch"; break;
+    case "jump": {
+      const options = wins.map(winTop).filter(t => t && (t.screen === p.screen || p.surface) && Math.abs(((t.l + t.r) / 2) - p.x) < 520);
+      const t = options.length ? pick(options) : null;
+      if (!t || p.surface) { if (p.surface) { hopDown(p, now); } else startState(p, "walk", now); return; }
+      const w = wins.find(x => winTop(x) && winTop(x).l === t.l && winTop(x).y === t.y);
+      const tx = clamp(p.x, t.l + 30, t.r - 30);
+      const edge = tx; // walk under the spot, then jump
+      p.target = edge; p.speed = 60 * spd; p.state = "walkToJump"; p.jumpWin = w; setAnim(p, "walk", now); p.until = now + 12000;
+      break;
+    }
+    case "travel": {
+      const other = p.screen === 0 ? 1 : 0;
+      const sr = screenRects[other]; if (!sr) { startState(p, "walk", now); return; }
+      p.target = rand(sr.l + 40, sr.r - 40); p.speed = 70 * spd; p.state = "travel"; p.travelTo = other; setAnim(p, "walk", now); p.until = now + 30000;
+      break;
+    }
+    case "friend": {
+      const others = pets.filter(o => o !== p && !o.air && !o.drag && o.screen === p.screen && o.surface === p.surface && o.state !== "sleep");
+      if (!others.length) { startState(p, "walk", now); return; }
+      const o = pick(others);
+      p.friend = o; p.state = "toFriend"; p.speed = 60 * spd; setAnim(p, "walk", now); p.until = now + 12000;
+      break;
+    }
+    default: doState(p, choice, now, rand(2500, 6000));
+  }
+}
+
+function hopDown(p, now) {
+  const [lo, hi] = bounds(p);
+  p.surface = null; p.air = true; p.vy = -260; p.vx = (Math.random() < .5 ? -1 : 1) * 90; p.face = Math.sign(p.vx);
+  setAnim(p, "pounce", now); p.state = "air";
+}
+function jumpOnto(p, w, now) {
+  const t = winTop(w); if (!t) return;
+  const ty = t.y, tx = clamp(p.x + p.face * 30, t.l + 20, t.r - 20);
+  const dy = p.y - ty;
+  const vy = -Math.sqrt(2 * GRAV * (dy + 60));
+  const tUp = -vy / GRAV, tDown = Math.sqrt(2 * 60 / GRAV);
+  p.vx = (tx - p.x) / (tUp + tDown);
+  p.vy = vy; p.air = true; p.jumpTarget = w; p.face = p.vx >= 0 ? 1 : -1;
+  setAnim(p, "pounce", now); p.state = "air";
+}
+const GRAV = 1500;
+
+function landingSurface(p, prevY) {
+  // a window under the pet, between where it was and where it is now
+  if (p.vy <= 0) return undefined;
+  for (const w of wins) {
+    const t = winTop(w); if (!t) continue;
+    if (p.x >= t.l && p.x <= t.r && prevY <= t.y + 1 && p.y >= t.y && (p.jumpTarget === w || Math.random() < 1)) return w;
+  }
+  const s = screenAt(p.x);
+  if (s >= 0 && p.y >= screenRects[s].ground) return null;
+  return undefined;
+}
+
+/* ---------------- toys ---------------- */
+const toys = { yarn: null, fly: null, fish: null, gifts: [] };
+const prints = [];
+let inkColor = "#3b2314";
+
+function tossYarn() {
+  const sr = screenRects[0]; if (!sr) return;
+  toys.yarn = { x: rand(sr.l + 60, sr.r - 60), y: sr.ground, vx: rand(-120, 120), screen: 0, bats: 0 };
+  for (const p of pets) if (!p.air && !p.drag && !p.surface && p.state !== "sleep") { p.state = "toYarn"; p.speed = 90 * settings.walkSpeed / 100; setAnim(p, "walk", performance.now()); p.until = performance.now() + 15000; }
+}
+function letButterfly() {
+  const sr = screenRects[0]; if (!sr) return;
+  toys.fly = { x: sr.l + 10, y: sr.ground - 90, t: 0, caught: false, screen: 0, leaving: false };
+  const hunters = pets.filter(p => !p.air && !p.drag && !p.surface && p.state !== "sleep");
+  if (hunters.length) { const h = pick(hunters); h.state = "stalk"; h.until = performance.now() + 15000; setAnim(h, "crouch", performance.now()); }
+}
+function giveTreat() {
+  const sr = screenRects[0]; if (!sr) return;
+  const eater = pets.find(p => !p.air && !p.drag) || pets[0];
+  if (!eater) return;
+  if (eater.surface) { eater.surface = null; eater.air = true; eater.vy = -200; eater.vx = 0; setAnim(eater, "pounce", performance.now()); eater.state = "air"; }
+  const x = clamp(eater.x + eater.face * 60, sr.l + 30, sr.r - 30);
+  toys.fish = { x, y: (screenRects[eater.screen] || sr).ground, left: 1, eater, screen: eater.screen };
+  eater.state = "toFish"; eater.speed = 70; setAnim(eater, "walk", performance.now()); eater.until = performance.now() + 12000;
+  unlock("treat");
+}
+
+/* ---------------- main loop ---------------- */
+let last = performance.now();
+let mouse = { x: -999, y: -999, inside: false, speed: 0, lx: 0, ly: 0, lt: 0 };
+let music = false;
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready) { update(now, dt); draw(now); drawFoot(now); }
+  requestAnimationFrame(tick);
+}
+
+function update(now, dt) {
+  // needs drift
+  for (const p of pets) {
+    p.energy = clamp(p.energy - dt * 0.004 * activityMul(), 0, 1);
+    p.boredom = clamp(p.boredom + dt * 0.01, 0, 1);
+    if (p.cool > 0) p.cool -= dt;
+  }
+
+  for (const p of pets) {
+    if (p.drag) {
+      p.x = mouse.x; p.y = mouse.y + CELL * S * 0.82; setAnim(p, "dangle", now);
+      continue;
+    }
+    if (p.air) {
+      const prevY = p.y;
+      p.vy += GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.vy > 0 && p.anim === "pounce" && frameOf("pounce", now - p.t0) < 2) setAnim(p, "pounce", p.t0);
+      const s = landingSurface(p, prevY);
+      if (s !== undefined) {
+        p.air = false; p.vx = 0; p.vy = 0; p.surface = s;
+        if (s) { p.y = winTop(s).y; p.relX = p.x - winTop(s).l; if (p.jumpTarget) unlock("hop"); }
+        else { const si = screenAt(p.x); p.screen = si >= 0 ? si : p.screen; p.y = screenRects[p.screen].ground; p.x = clamp(p.x, ...bounds(p)); }
+        p.jumpTarget = null;
+        doState(p, "sit", now, 900, "crouch");
+      } else if (p.y > H + 200) {
+        // fell into the void between monitors, put it back gently
+        p.air = false; p.surface = null; p.y = (screenRects[p.screen] || screenRects[0]).ground; p.x = clamp(p.x, ...bounds(p));
+      }
+      continue;
+    }
+    // stick to the surface
+    if (p.surface) {
+      const t = winTop(p.surface);
+      if (!t) { p.surface = null; p.air = true; p.vy = 0; continue; }
+      const wantX = t.l + p.relX;
+      if (Math.abs(t.y - p.y) > 2 || Math.abs(wantX - p.x) > 2) { if (p.state !== "walk") unlock("ride"); }
+      p.x = wantX; p.y = t.y;
+      if (p.x < t.l - 4 || p.x > t.r + 4) { p.surface = null; p.air = true; p.vy = 0; p.vx = 0; continue; }
+    } else {
+      const sr = screenRects[p.screen] || screenRects[0];
+      if (sr) p.y = sr.ground;
+    }
+
+    // hover purring
+    if (p.hover && !["meow", "roll", "belly", "sleep"].includes(p.state)) {
+      if (p.state !== "happy") { doState(p, "happy", now, 600); effect(p, "heart", 1500, now); }
+      p.until = now + 600; p.affection = clamp(p.affection + dt * .05, 0, 1);
+      if (now - p.hoverSince > 1200) unlock("hello");
+      continue;
+    }
+
+    // music
+    if (music && settings.dance && !["sleep", "meow", "roll", "belly", "air"].includes(p.state) && p.state !== "dance" && !p.state.startsWith("to") && p.state !== "stalk") {
+      doState(p, "dance", now, 999999); effect(p, "note", 999999, now); unlock("dance");
+    }
+    if ((!music || !settings.dance) && p.state === "dance") { p.effect = null; doState(p, "sit", now, 1500); }
+
+    switch (p.state) {
+      case "walk": case "walkToJump": case "travel": {
+        const dir = Math.sign(p.target - p.x);
+        p.face = dir || p.face;
+        const step = p.speed * dt;
+        if (p.state !== "travel") { const [lo, hi] = bounds(p); p.target = clamp(p.target, lo, hi); }
+        if (Math.abs(p.target - p.x) <= step || now > p.until) {
+          p.x = Math.abs(p.target - p.x) <= step ? p.target : p.x;
+          if (p.state === "walkToJump" && p.jumpWin) { jumpOnto(p, p.jumpWin, now); p.jumpWin = null; break; }
+          if (p.state === "travel") { const si = screenAt(p.x); if (si >= 0) p.screen = si; }
+          if (p.surface) { p.relX = p.x - winTop(p.surface).l; }
+          p.boredom = clamp(p.boredom - .3, 0, 1);
+          doState(p, "sit", now, rand(800, 2000));
+        } else {
+          p.x += dir * step;
+          if (p.surface) p.relX = p.x - winTop(p.surface).l;
+          if (p.state === "travel") {
+            const si = screenAt(p.x);
+            if (si >= 0 && si !== p.screen) { p.screen = si; unlock("travel"); }
+          }
+        }
+        break;
+      }
+      case "toFriend": {
+        const o = p.friend;
+        if (!o || o.air || o.drag || o.surface !== p.surface || o.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
+        const gap = o.x - p.x, dir = Math.sign(gap);
+        p.face = dir || p.face;
+        if (Math.abs(gap) < CELL * S * 0.7) {
+          // meet: say hi, then either chase, or settle next to each other
+          const mode = o.state === "sleep" || o.state === "loaf" ? "pile" : pick(["hi", "hi", "chase"]);
+          o.face = -p.face;
+          if (mode === "pile") { doState(p, "knead", now, 2400); p.next = "sleep"; effect(p, "heart", 1200, now); }
+          else if (mode === "chase" && settings.petsPlay) {
+            doState(p, "happy", now, 500); effect(p, "alert", 700, now);
+            const [lo, hi] = bounds(o);
+            o.target = o.x + (o.x > p.x ? 1 : -1) * 200; o.target = clamp(o.target, lo, hi);
+            o.speed = 140; o.state = "walk"; setAnim(o, "walk", now); o.until = now + 4000; o.boredom = 0;
+            p.chaseAfter = o; p.next = "chase";
+          } else {
+            doState(p, "happy", now, 1600); effect(p, "heart", 1600, now);
+            if (!["sleep", "meow", "roll", "belly"].includes(o.state)) { doState(o, "happy", now, 1600); effect(o, "heart", 1600, now); }
+            unlock("friends"); play("trill", { pitch: rand(.95, 1.15) });
+          }
+          p.boredom = 0;
+        } else if (now > p.until) doState(p, "sit", now, 1000);
+        else p.x += dir * p.speed * dt;
+        if (p.surface && p.state === "toFriend") p.relX = p.x - winTop(p.surface).l;
+        break;
+      }
+      case "chase": {
+        const o = p.chaseAfter;
+        if (!o || now > p.until || o.surface !== p.surface) { doState(p, "sit", now, 1200); unlock("friends"); break; }
+        const gap = o.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
+        if (Math.abs(gap) > CELL * S * .6) p.x += dir * 130 * dt;
+        else { doState(p, "happy", now, 1500); effect(p, "heart", 1500, now); doState(o, "happy", now, 1500); unlock("friends"); }
+        if (p.surface) p.relX = p.x - winTop(p.surface).l;
+        break;
+      }
+      case "toYarn": {
+        const y = toys.yarn;
+        if (!y || p.surface || y.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
+        const gap = y.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
+        if (Math.abs(gap) < CELL * S * .55) {
+          doState(p, "bat", now, animLength("bat") + 120); p.next = "toYarn";
+          setTimeout(() => { if (toys.yarn) { toys.yarn.vx = p.face * rand(120, 260); toys.yarn.bats++; if (toys.yarn.bats >= 3) unlock("yarn"); } }, 200);
+        } else if (now > p.until) doState(p, "sit", now, 1000);
+        else p.x += dir * p.speed * dt;
+        break;
+      }
+      case "toFish": {
+        const f = toys.fish;
+        if (!f) { doState(p, "sit", now, 1000); break; }
+        const gap = f.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
+        if (Math.abs(gap) < CELL * S * .5) { doState(p, "eat", now, 2600, "loaf"); }
+        else if (now > p.until) { toys.fish = null; doState(p, "sit", now, 1000); }
+        else p.x += dir * p.speed * dt;
+        break;
+      }
+      case "eat":
+        if (toys.fish) toys.fish.left = clamp((p.until - now) / 2600, 0, 1);
+        if (now > p.until) { toys.fish = null; p.energy = 1; p.affection = 1; doState(p, "happy", now, 1600); effect(p, "heart", 1600, now); }
+        break;
+      case "stalk": {
+        const f = toys.fly;
+        if (!f || f.leaving) { doState(p, "sit", now, 1000); break; }
+        const gap = f.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
+        if (Math.abs(gap) > 110) { setAnim(p, "walk", now); p.x += dir * 55 * dt; }
+        else if (f.y > p.y - 150) {
+          setAnim(p, "crouch", now);
+          if (!p.chirped) { p.chirped = true; play("chirp"); }
+          if (Math.random() < dt * 1.2) {
+            p.chirped = false;
+            // pounce! about a third of the time it works, same as the mod
+            p.air = true; p.vy = -560; p.vx = dir * 160; setAnim(p, "pounce", now); p.state = "air";
+            if (Math.random() < .36) { f.caught = true; f.leaving = true; setTimeout(() => { toys.fly = null; effect(p, "heart", 1500, performance.now()); unlock("fly"); }, 350); }
+            else { f.leaving = true; }
+          }
+        } else setAnim(p, "crouch", now);
+        if (now > p.until) doState(p, "sit", now, 1000);
+        break;
+      }
+      case "pounceWait":
+        if (now > p.until) {
+          const dir = Math.sign(mouse.x - p.x) || p.face; p.face = dir;
+          p.air = true; p.vy = -430; p.vx = dir * clamp(Math.abs(mouse.x - p.x) * 1.6, 60, 260); setAnim(p, "pounce", now); p.state = "air";
+          unlock("pounce");
+        }
+        break;
+      default:
+        if (now > p.until) {
+          const nx = p.next; p.next = null;
+          if (nx === "toYarn" && toys.yarn) { p.state = "toYarn"; setAnim(p, "walk", now); p.until = now + 8000; }
+          else if (nx === "chase") { p.state = "chase"; setAnim(p, "walk", now); p.until = now + 4000; }
+          else if (nx) startState(p, nx, now);
+          else chooseNext(p, now);
+        }
+    }
+    if (p.effect && now > p.effectUntil) p.effect = null;
+    if (p.state === "sleep" && p.effect !== "zzz" && settings.effects) effect(p, "zzz", 999999, now);
+  }
+
+  // little paw prints behind walking pets
+  for (const p of pets) {
+    if (p.air || p.drag || p.anim !== "walk") { p.lastPrint = null; continue; }
+    if (p.lastPrint == null) p.lastPrint = p.x;
+    if (Math.abs(p.x - p.lastPrint) > 6 * S) { p.lastPrint = p.x; prints.push({ x: p.x - p.face * 9 * S, y: p.y, t: now, odd: (p.odd = !p.odd), surface: p.surface, rel: p.surface ? p.x - p.face * 9 * S - winTop(p.surface).l : 0 }); }
+  }
+  while (prints.length && now - prints[0].t > 2600) prints.shift();
+  if (prints.length > 140) prints.splice(0, prints.length - 140);
+
+  // gifts now and then from a happy pet
+  if (settings.toys && pets.length && Math.random() < dt / 70 && toys.gifts.length < 2) {
+    const p = pick(pets);
+    if (!p.air && !p.surface && !p.drag && p.affection > .55) toys.gifts.push({ x: p.x - p.face * 26, y: (screenRects[p.screen] || screenRects[0]).ground, screen: p.screen });
+  }
+  // butterflies drop by on their own too
+  if (settings.toys && !toys.fly && Math.random() < dt / 90) letButterfly();
+
+  // yarn physics
+  if (toys.yarn) {
+    const y = toys.yarn, sr = screenRects[y.screen] || screenRects[0];
+    y.x += y.vx * dt; y.vx *= Math.pow(.35, dt);
+    if (y.x < sr.l + 16) { y.x = sr.l + 16; y.vx = Math.abs(y.vx); }
+    if (y.x > sr.r - 16) { y.x = sr.r - 16; y.vx = -Math.abs(y.vx); }
+    y.y = sr.ground;
+  }
+  // butterfly path
+  if (toys.fly) {
+    const f = toys.fly, sr = screenRects[f.screen] || screenRects[0];
+    f.t += dt;
+    if (f.leaving && !f.caught) { f.y -= 90 * dt; f.x += 60 * dt; if (f.y < -40) toys.fly = null; }
+    else if (!f.caught) {
+      f.x += 45 * dt; f.y = sr.ground - 70 + Math.sin(f.t * 2.2) * 40;
+      if (f.x > sr.r - 10) toys.fly = null;
+    }
+  }
+}
+
+function draw(now) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  const sz = CELL * S;
+
+  if (settings.effects) {
+    g.fillStyle = inkColor;
+    for (const pr of prints) {
+      let px = pr.x, py = pr.y;
+      if (pr.surface) { const t = winTop(pr.surface); if (!t) continue; px = t.l + pr.rel; py = t.y; }
+      g.globalAlpha = Math.max(0, 1 - (now - pr.t) / 2600) * .28;
+      const sx = Math.round(px), sy = Math.round(py - (pr.odd ? 2 : 4) * (S / 3));
+      g.fillRect(sx, sy, S * 1.3, S);
+      g.fillRect(sx - S, sy - S, S * .7, S * .7); g.fillRect(sx + S * 1.6, sy - S, S * .7, S * .7);
+    }
+    g.globalAlpha = 1;
+  }
+  for (const gift of toys.gifts) drawItem(g, "gift", 0, gift.x, gift.y, S, false);
+  if (toys.fish) {
+    g.save(); g.globalAlpha = .25 + .75 * toys.fish.left;
+    drawItem(g, "fish", 0, toys.fish.x, toys.fish.y, S, false); g.restore();
+  }
+  if (toys.yarn) drawItem(g, "yarn", Math.floor(Math.abs(toys.yarn.x) / 14) % 2, toys.yarn.x, toys.yarn.y, S, false);
+
+  const hat = currentHat();
+  for (const p of [...pets].sort((a, b) => (a.drag ? 1 : 0) - (b.drag ? 1 : 0))) {
+    const f = frameOf(p.anim, now - p.t0);
+    const flip = p.face < 0;
+    const x = Math.round(p.x - sz / 2), y = Math.round(p.y - sz);
+    if (settings.ghost) { g.save(); g.globalAlpha = .6; }
+    drawCell(g, p.anim, f, x, y, S, flip);
+    const anc = A[p.anim].anchors[f];
+    if (anc && hat && anc[2]) {
+      const ax = flip ? CELL - anc[0] : anc[0];
+      drawItem(g, hat, 0, x + ax * S, y + (anc[1] + 1) * S, S, flip);
+    }
+    if (p.effect) {
+      const ef = frameOf(p.effect, now);
+      const a = anc || [16, 8];
+      const ax = flip ? CELL - a[0] : a[0];
+      const bob = Math.sin(now / 260) * S;
+      const ex = p.effect === "zzz" ? x + (ax + 8 * (flip ? -1 : 1)) * S : x + ax * S;
+      drawItem(g, p.effect, ef, ex, y + (a[1] - 3) * S + bob, S, false);
+    }
+    if (settings.ghost) g.restore();
+  }
+  if (toys.fly) {
+    const f = toys.fly;
+    const fr = Math.floor(now / 120) % 2;
+    if (!f.caught) drawItem(g, "butterfly", fr, f.x, f.y, S, false);
+  }
+}
+
+/* ---------------- hats ---------------- */
+let wornHat = store.get("hat", "season");
+function seasonalHat() {
+  const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+  if (m === 10 && day >= 24) return "hat_witch";
+  if (m === 12) return "hat_santa";
+  if (m === 1 && day === 1) return "hat_party";
+  return null;
+}
+function currentHat() {
+  if (wornHat === "season") return settings.hats ? seasonalHat() : null;
+  if (wornHat === "none") return null;
+  return wornHat;
+}
+
+/* ---------------- pointer ---------------- */
+const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; stage.append(tip);
+const ctx = document.createElement("div"); ctx.className = "ctx"; ctx.hidden = true; ctx.setAttribute("role", "menu"); stage.append(ctx);
+
+function local(e) { const r = stageRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function petAt(x, y) {
+  if (settings.ghost) return null;
+  const sz = CELL * S;
+  for (let i = pets.length - 1; i >= 0; i--) {
+    const p = pets[i];
+    if (x > p.x - sz * .42 && x < p.x + sz * .42 && y > p.y - sz * .72 && y < p.y + 2) return p;
+  }
+  return null;
+}
+function itemAt(x, y) {
+  const r = 9 * S;
+  for (const gi of toys.gifts) if (Math.abs(x - gi.x) < r && y > gi.y - r * 1.4 && y < gi.y + 4) return ["gift", gi];
+  if (toys.yarn && Math.abs(x - toys.yarn.x) < r && y > toys.yarn.y - r * 1.4 && y < toys.yarn.y + 4) return ["yarn", toys.yarn];
+  return null;
+}
+
+let down = null, lastClick = { t: 0, p: null }, winDrag = null;
+
+stage.addEventListener("pointerdown", e => {
+  if (e.button === 2) return;
+  hideCtx();
+  const pt = local(e);
+  const bar = e.target.closest(".dwin-bar");
+  const p = petAt(pt.x, pt.y);
+  if (p) {
+    down = { p, x: pt.x, y: pt.y, moved: false, id: e.pointerId };
+    stage.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
+  const it = itemAt(pt.x, pt.y);
+  if (it) {
+    if (it[0] === "gift") { toys.gifts.splice(toys.gifts.indexOf(it[1]), 1); gifts++; store.set("gifts", gifts); unlock("gift"); toastText("A toy mouse! That's gift number " + gifts + "."); }
+    if (it[0] === "yarn") { it[1].vx = (Math.random() < .5 ? -1 : 1) * 320; for (const q of pets) if (!q.surface && !q.air && !q.drag && q.state !== "sleep") { q.state = "toYarn"; q.speed = 90; setAnim(q, "walk", performance.now()); q.until = performance.now() + 9000; } }
+    e.preventDefault();
+    return;
+  }
+  if (bar) {
+    const w = bar.closest(".dwin"), s = w.closest(".screen").getBoundingClientRect(), b = w.getBoundingClientRect();
+    winDrag = { w, dx: e.clientX - b.left, dy: e.clientY - b.top, s, id: e.pointerId };
+    stage.setPointerCapture(e.pointerId);
+    w.style.right = "auto";
+    e.preventDefault();
+  }
+});
+
+stage.addEventListener("pointermove", e => {
+  const pt = local(e);
+  const now = performance.now();
+  const dtm = Math.max(1, now - mouse.lt);
+  mouse.speed = Math.hypot(pt.x - mouse.lx, pt.y - mouse.ly) / dtm * 1000;
+  mouse.lx = pt.x; mouse.ly = pt.y; mouse.lt = now;
+  mouse.x = pt.x; mouse.y = pt.y;
+
+  if (winDrag) {
+    const { w, dx, dy, s } = winDrag;
+    const nx = clamp(e.clientX - s.left - dx, -40, s.width - 80);
+    const ny = clamp(e.clientY - s.top - dy, 0, s.height - 100);
+    w.style.left = nx + "px"; w.style.top = ny + "px";
+    return;
+  }
+  if (down) {
+    if (!down.moved && Math.hypot(pt.x - down.x, pt.y - down.y) > 6) {
+      down.moved = true; down.p.drag = true; down.p.surface = null; down.p.air = false; down.p.effect = null;
+      down.p.hover = false; purr(false); tip.hidden = true; unlock("scruff");
+    }
+    return;
+  }
+  // hover
+  const p = e.pointerType === "mouse" ? petAt(pt.x, pt.y) : null;
+  for (const q of pets) {
+    const h = q === p;
+    if (h && !q.hover) { q.hoverSince = now; }
+    q.hover = h && q.state !== "sleep";
+  }
+  if (p) {
+    stage.style.cursor = "pointer";
+    tip.hidden = false;
+    tip.textContent = p.name + " · day " + dayCount(p.born) + " · " + moodOf(p);
+    tip.style.left = clamp(pt.x + 14, 0, W - 180) + "px"; tip.style.top = (pt.y - 34) + "px";
+    purr(p.state !== "sleep");
+  } else {
+    stage.style.cursor = itemAt(pt.x, pt.y) ? "pointer" : "";
+    tip.hidden = true; purr(false);
+  }
+  // fast cursor near the taskbar: crouch, wiggle, pounce
+  if (settings.chaseCursor && mouse.speed > 1400) {
+    for (const q of pets) {
+      if (q.air || q.drag || q.cool > 0 || ["sleep", "pounceWait", "meow", "roll", "belly", "eat", "dance"].includes(q.state)) continue;
+      if (Math.abs(pt.x - q.x) < 260 && Math.abs(pt.y - q.y) < 140) {
+        doState(q, "pounceWait", now, 650, "crouch"); q.cool = 4;
+      }
+    }
+  }
+});
+
+function release(e) {
+  if (winDrag) { try { stage.releasePointerCapture(winDrag.id); } catch (_) {} winDrag = null; return; }
+  if (!down) return;
+  const p = down.p, now = performance.now();
+  try { stage.releasePointerCapture(down.id); } catch (_) {}
+  if (down.moved) {
+    p.drag = false; p.air = true; p.vy = 0; p.vx = 0;
+    const si = screenAt(p.x); if (si >= 0) p.screen = si; else { p.x = clamp(p.x, ...bounds(p)); }
+    setAnim(p, "dangle", now); p.state = "air";
+  } else if (now - lastClick.t < 320 && lastClick.p === p) {
+    doState(p, "roll", now, animLength("roll")); p.next = "belly"; p.effect = null;
+    setTimeout(() => { if (p.state === "belly" || p.anim === "belly") unlock("belly"); }, animLength("roll") + 300);
+    lastClick = { t: 0, p: null };
+  } else {
+    lastClick = { t: now, p };
+    if (p.state === "sleep") { startState(p, "wake", now); play("trill", { pitch: .95 }); }
+    else { doState(p, "meow", now, animLength("meow") + 250); meowSound(rand(.92, 1.1)); meows++; store.set("meows", meows); if (meows >= 10) unlock("chatty"); }
+  }
+  down = null;
+}
+stage.addEventListener("pointerup", release);
+stage.addEventListener("pointercancel", release);
+stage.addEventListener("pointerleave", () => { for (const q of pets) q.hover = false; tip.hidden = true; purr(false); });
+
+
+stage.addEventListener("contextmenu", e => {
+  const pt = local(e);
+  const p = petAt(pt.x, pt.y);
+  const it = itemAt(pt.x, pt.y);
+  if (!p && !(it && it[0] === "yarn")) return;
+  e.preventDefault();
+  if (it && it[0] === "yarn" && !p) { toys.yarn = null; return; }
+  showCtx(p, pt);
+});
+function showCtx(p, pt) {
+  const items = [
+    ["Pet", () => { const now = performance.now(); doState(p, "happy", now, 1800); effect(p, "heart", 1800, now); unlock("hello"); }],
+    ["Give a treat", () => giveTreat()],
+    [p.state === "sleep" ? "Wake up" : "Take a nap", () => startState(p, p.state === "sleep" ? "wake" : "knead", performance.now())],
+    ["Play with yarn", () => tossYarn()],
+    ["Let a butterfly in", () => letButterfly()],
+    ["Jump onto a window", () => { p.boredom = 1; startState(p, "jump", performance.now()); }],
+    null,
+    [settings.stayStill ? "Wander again" : "Stay here", () => { settings.stayStill = !settings.stayStill; saveSettings(); renderPanel(); }],
+    ["Rename", () => { const inp = document.querySelector('[data-pet-name="' + p.id + '"]'); if (inp) { inp.focus(); inp.select(); } }]
+  ];
+  ctx.innerHTML = "";
+  for (const it of items) {
+    if (!it) { ctx.append(document.createElement("hr")); continue; }
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = it[0];
+    b.addEventListener("click", () => { hideCtx(); it[1](); });
+    ctx.append(b);
+  }
+  ctx.hidden = false;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = clamp(pt.x, 4, W - w - 4) + "px";
+  ctx.style.top = clamp(pt.y - h, 4, H - h - 4) + "px";
+  ctx.querySelector("button").focus();
+}
+function hideCtx() { ctx.hidden = true; }
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideCtx(); });
+document.addEventListener("pointerdown", e => { if (!stage.contains(e.target)) hideCtx(); });
+
+function moodOf(p) {
+  if (p.state === "sleep") return "asleep";
+  if (p.energy < .25) return "sleepy";
+  if (p.boredom > .75) return "bored";
+  if (p.affection > .8) return "very happy";
+  return "content";
+}
+
+/* ---------------- toolbar ---------------- */
+document.getElementById("addPet").addEventListener("click", () => addPet());
+document.getElementById("treatBtn").addEventListener("click", giveTreat);
+document.getElementById("yarnBtn").addEventListener("click", tossYarn);
+document.getElementById("flyBtn").addEventListener("click", letButterfly);
+const musicBtn = document.getElementById("musicBtn");
+musicBtn.addEventListener("click", () => {
+  music = !music;
+  musicBtn.textContent = music ? "Pause" : "Play";
+  musicBtn.setAttribute("aria-pressed", music);
+  document.getElementById("winMusic").classList.toggle("playing", music);
+  musicSound(music);
+});
+
+function addPet(name) {
+  if (pets.length >= 6) { toastText("Six is plenty for one taskbar :)"); return; }
+  const used = new Set(pets.map(p => p.name));
+  const n = name || NAMES.find(x => !used.has(x)) || "Pet " + (pets.length + 1);
+  const p = makePet(n, null);
+  const sr = screenRects[0];
+  if (sr) { p.x = sr.l + 70; p.y = -40; p.air = true; p.vy = 0; p.state = "air"; setAnim(p, "dangle", performance.now()); }
+  pets.push(p);
+  savePets(); renderChips();
+  if (pets.length >= 4) unlock("crowd");
+}
+function removePet(p) {
+  pets = pets.filter(q => q !== p);
+  for (const q of pets) { if (q.friend === p) q.friend = null; if (q.chaseAfter === p) q.chaseAfter = null; }
+  savePets(); renderChips();
+}
+
+function renderChips() {
+  const box = document.getElementById("petChips");
+  box.innerHTML = "";
+  for (const p of pets) {
+    const c = document.createElement("span"); c.className = "pet-chip";
+    const cv = document.createElement("canvas"); cv.width = 32; cv.height = 32; paintIcon(cv, "sit", 0);
+    const inp = document.createElement("input"); inp.value = p.name; inp.maxLength = 12; inp.id = "pet-name-" + p.id;
+    inp.setAttribute("aria-label", "Pet name"); inp.dataset.petName = p.id;
+    inp.addEventListener("input", () => { p.name = inp.value.trim() || "Pet"; savePets(); });
+    const sm = document.createElement("small"); sm.textContent = "day " + dayCount(p.born);
+    const hs = document.createElement("span"); hs.className = "hearts"; hs.id = "hearts-" + p.id;
+    c.append(cv, inp, sm, hs);
+    if (pets.length > 1) {
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Say bye to " + p.name);
+      x.style.cssText = "border:0;background:none;color:var(--ink-soft);font:700 16px var(--font-body);cursor:pointer;padding:0 0 0 2px";
+      x.addEventListener("click", () => removePet(p));
+      c.append(x);
+    }
+    box.append(c);
+  }
+}
+
+/* ---------------- tricks gallery ---------------- */
+const TRICKS = [
+  ["walk", "Wander", "Strolls along, sometimes with zoomies"],
+  ["loaf", "Loaf", "Bread mode. Very serious."],
+  ["groom", "Groom", "Has to look good for you"],
+  ["scratch", "Scratch", "That spot behind the ear"],
+  ["knead", "Knead", "Making biscuits before a nap"],
+  ["sleep", "Nap", "More naps at night, Zzz included"],
+  ["stretch", "Stretch", "After every nap, then a yawn"],
+  ["sit_tail", "Tail flick", "Thinking about something"],
+  ["happy", "Purr", "Hover over it. Hearts happen."],
+  ["meow", "Meow", "Click it. It answers."],
+  ["belly", "Belly rub", "Double-click. Probably a trap."],
+  ["dangle", "Scruff", "Drag it around, it doesn't mind"],
+  ["crouch", "Pounce", "Whizz the cursor past it"],
+  ["bat", "Yarn", "Toss it a ball and watch"],
+  ["dance", "Dance", "Bobs along when music plays"],
+  ["wake", "Hello again", "Says hi when you come back"]
+];
+const trickCanvases = [];
+function buildTricks() {
+  const grid = document.getElementById("tricksGrid");
+  for (const [anim, name, desc] of TRICKS) {
+    const b = document.createElement("button"); b.className = "trick"; b.type = "button";
+    const cv = document.createElement("canvas"); cv.width = 32 * 4; cv.height = 32 * 4;
+    const nb = document.createElement("b"); nb.textContent = name;
+    const sp = document.createElement("span"); sp.textContent = desc;
+    b.append(cv, nb, sp);
+    b.addEventListener("click", () => doTrick(anim));
+    grid.append(b);
+    trickCanvases.push([cv, anim, Math.random() * 3000]);
+  }
+}
+function doTrick(anim) {
+  if (!pets.length) addPet();
+  const p = pets.find(q => !q.air && !q.drag) || pets[0];
+  const now = performance.now();
+  p.effect = null; p.next = null;
+  const map = { walk: "zoom", sleep: "knead", crouch: null, bat: null, dance: null, belly: "belly", wake: "wake" };
+  if (anim === "bat") { tossYarn(); }
+  else if (anim === "dance") { if (!music) musicBtn.click(); }
+  else if (anim === "crouch") { mouse.x = p.x + 140; doState(p, "pounceWait", now, 700, "crouch"); }
+  else if (anim === "dangle") { p.surface = null; p.y -= 110; p.air = true; p.vy = 0; p.state = "air"; setAnim(p, "dangle", now); }
+  else if (anim === "belly") { doState(p, "roll", now, animLength("roll")); p.next = "belly"; }
+  else if (anim === "meow") { doState(p, "meow", now, animLength("meow") + 250); meowSound(1); }
+  else if (anim === "happy") { doState(p, "happy", now, 2000); effect(p, "heart", 2000, now); }
+  else if (map[anim]) startState(p, map[anim], now);
+  else doState(p, anim, now, Math.max(2600, animLength(anim) + 200));
+  if (window.matchMedia("(max-width: 860px)").matches || window.scrollY > stage.offsetTop + 200) stage.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+
+/* ---------------- what's new buttons ---------------- */
+document.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => {
+  const what = b.dataset.try, now = performance.now();
+  if (what === "add") { addPet(); stage.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  const p = pets.find(q => !q.air && !q.drag && !q.surface) || pets[0];
+  if (!p) return;
+  p.effect = null; p.next = null;
+  if (what === "jump") { if (!settings.jumpWindows) { settings.jumpWindows = true; saveSettings(); renderPanel(); } p.boredom = 1; startState(p, "jump", now); }
+  if (what === "travel") {
+    if (screenRects.length < 2) { toastText("Make the window wider to see the second monitor."); return; }
+    if (settings.monitors !== "all") { settings.monitors = "all"; saveSettings(); renderPanel(); }
+    p.surface = null; startState(p, "travel", now);
+  }
+  stage.scrollIntoView({ behavior: "smooth", block: "center" });
+}));
+
+/* ---------------- import preview ---------------- */
+function renderImport(state) {
+  const body = document.getElementById("importBody");
+  const name = pets[0] ? pets[0].name : "Mango";
+  if (state === "done") {
+    body.innerHTML = '<div class="done-msg">Imported. Mango is home, and nothing else was touched.</div>' +
+      '<p style="color:var(--ink-soft);font-size:14.5px">You can run it again later, it only updates what changed. Taskbar Cat\'s own save is still there, untouched.</p>' +
+      '<div class="dialog-foot"><button class="btn small" id="impAgain">Show the preview again</button></div>';
+    body.querySelector("#impAgain").addEventListener("click", () => renderImport());
+    return;
+  }
+  body.innerHTML =
+    '<p style="font-size:14.5px;color:var(--ink-soft)">Found a Taskbar Cat save. Here is what would change:</p>' +
+    '<div class="table-scroll"><table class="cmp"><thead><tr><th>What</th><th>Taskbar Cat</th><th>Desktop Pets now</th><th></th></tr></thead><tbody>' +
+    '<tr><td>Name</td><td>Mango</td><td class="nm"></td><td><span class="tag keep">keeps yours</span></td></tr>' +
+    '<tr><td>Together since</td><td>day 214</td><td>day 3</td><td><span class="tag up">takes the older one</span></td></tr>' +
+    '<tr><td>Gifts collected</td><td>37</td><td class="gf"></td><td><span class="tag up">adds up</span></td></tr>' +
+    '<tr><td>Mood</td><td>happy, a bit bored</td><td>content</td><td><span class="tag up">updates</span></td></tr>' +
+    '<tr><td>Spot on taskbar</td><td>left of the clock</td><td>middle</td><td><span class="tag up">updates</span></td></tr>' +
+    '<tr><td>Other pets</td><td>none</td><td class="ot"></td><td><span class="tag">untouched</span></td></tr>' +
+    '</tbody></table></div>' +
+    '<div class="dialog-foot"><span class="note">Example save, for the demo</span><button class="btn small" id="impCancel">Not now</button><button class="btn small primary" id="impGo">Import</button></div>';
+  body.querySelector(".nm").textContent = name;
+  body.querySelector(".gf").textContent = String(gifts);
+  body.querySelector(".ot").textContent = pets.length > 1 ? (pets.length - 1) + " friend" + (pets.length > 2 ? "s" : "") : "none";
+  body.querySelector("#impGo").addEventListener("click", () => { unlock("import"); renderImport("done"); });
+  body.querySelector("#impCancel").addEventListener("click", () => toastText("No worries, the import will wait."));
+}
+
+/* ---------------- settings window ---------------- */
+const PANELS = {
+  play: [
+    ["activity", "select", "Activity level", "", [["lazy", "Lazy (naps a lot)"], ["normal", "Normal"], ["hyper", "Hyper (zoomies)"]]],
+    ["walkSpeed", "range", "Walk speed", "25 to 400 %", [25, 400, 25]],
+    ["petsPlay", "toggle", "Pets play together", "Saying hi, chasing, napping in a pile"],
+    ["chaseCursor", "toggle", "Pounce on a fast cursor", ""],
+    ["toys", "toggle", "Butterflies and gifts", "Yarn works either way"],
+    ["dance", "toggle", "Dance when music plays", ""],
+    ["sleepyNight", "toggle", "Sleepier at night", "11 pm to 7 am"],
+  ],
+  look: [
+    ["size", "select", "Pet size", "", [["auto", "Automatic"], ["1", "Small"], ["2", "Medium"], ["3", "Large"], ["4", "Huge"]]],
+    ["hat", "select", "Hat", "Seasonal follows the calendar", [["season", "Seasonal"], ["none", "No hat"], ["hat_witch", "Witch"], ["hat_santa", "Santa"], ["hat_party", "Party"]]],
+    ["hats", "toggle", "Seasonal hats", ""],
+    ["effects", "toggle", "Hearts and other effects", ""],
+    ["ghost", "toggle", "Ghost pets", "Clicks go straight through"]
+  ],
+  where: [
+    ["jumpWindows", "toggle", "Jump onto windows", "Title bars count as furniture"],
+    ["monitors", "select", "Monitors", "", [["all", "All monitors"], ["main", "Main monitor only"]]],
+    ["stayStill", "toggle", "Stay still", "Keep them in one place"],
+    ["mealtimes", "toggle", "Mealtimes", "Asks for a treat around 8:00 and 19:00"]
+  ],
+  sound: [
+    ["sounds", "toggle", "Sounds", "Off until you turn them on"],
+    ["volume", "range", "Volume", "", [0, 100, 5]],
+    ["soundSet", "sets", "", ""]
+  ]
+};
+let tab = "play";
+function renderPanel() {
+  const panel = document.getElementById("setPanel");
+  panel.innerHTML = "";
+  for (const [key, type, label, hint, opt] of PANELS[tab]) {
+    const row = document.createElement("div"); row.className = "set-row";
+    const id = "set-" + key;
+    const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+    if (hint) { const s = document.createElement("small"); s.textContent = hint; l.append(s); }
+    row.append(l);
+    let ctl;
+    if (type === "sets") { panel.append(renderSets()); continue; }
+    if (type === "toggle") {
+      const wrap = document.createElement("span"); wrap.className = "toggle";
+      ctl = document.createElement("input"); ctl.type = "checkbox"; ctl.id = id; ctl.checked = !!settings[key];
+      wrap.append(ctl, document.createElement("span"));
+      row.append(wrap);
+      ctl.addEventListener("change", () => changed(key, ctl.checked));
+    } else if (type === "select") {
+      ctl = document.createElement("select"); ctl.id = id;
+      for (const [v, t] of opt) { const o = document.createElement("option"); o.value = v; o.textContent = t; ctl.append(o); }
+      ctl.value = key === "hat" ? wornHat : settings[key];
+      row.append(ctl);
+      ctl.addEventListener("change", () => changed(key, ctl.value));
+    } else {
+      ctl = document.createElement("input"); ctl.type = "range"; ctl.id = id;
+      ctl.min = opt[0]; ctl.max = opt[1]; ctl.step = opt[2]; ctl.value = settings[key];
+      row.append(ctl);
+      ctl.addEventListener("input", () => changed(key, +ctl.value));
+    }
+    panel.append(row);
+  }
+}
+function renderSets() {
+  const box = document.createElement("div"); box.className = "sets";
+  box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", "Sound set");
+  for (const key of Object.keys(SETS)) {
+    const card = document.createElement("div"); card.className = "set-card" + (settings.soundSet === key ? " on" : "");
+    const head = document.createElement("label"); head.className = "set-card-head";
+    const r = document.createElement("input"); r.type = "radio"; r.name = "soundSet"; r.id = "set-sound-" + key; r.value = key; r.checked = settings.soundSet === key;
+    r.addEventListener("change", () => { changed("soundSet", key); renderPanel(); });
+    const t = document.createElement("span"); t.innerHTML = "<b></b><small></small>";
+    t.querySelector("b").textContent = SETS[key].label; t.querySelector("small").textContent = SETS[key].desc;
+    head.append(r, t);
+    const row = document.createElement("div"); row.className = "previews";
+    for (const [snd, lbl] of [["meow", "Meow"], ["trill", "Trill"], ["purr", "Purr"], ["chirp", "Chirp"]]) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "pv"; b.textContent = "\u25B6 " + lbl;
+      b.setAttribute("aria-label", "Listen: " + SETS[key].label + " " + lbl);
+      b.addEventListener("click", () => {
+        if (snd === "purr") { purr(false); purr(true, { force: true, set: key, ms: 2200 }); }
+        else play(snd, { force: true, set: key });
+        const p = pets.find(q => !q.air && !q.drag);
+        if (p) { const now = performance.now(); if (snd === "purr") { doState(p, "happy", now, 2200); effect(p, "heart", 2200, now); } else doState(p, "meow", now, animLength("meow") + 250); }
+        previewed.add(key + snd); if (previewed.size >= 12) unlock("dj");
+      });
+      row.append(b);
+    }
+    card.append(head, row);
+    box.append(card);
+  }
+  const note = document.createElement("p"); note.className = "sets-note";
+  note.textContent = "Previews play even with sounds off. In the mod, pets stay quiet during Do Not Disturb and fullscreen apps.";
+  box.append(note);
+  return box;
+}
+const previewed = new Set();
+let syncTimer = null;
+function changed(key, val) {
+  if (key === "hat") {
+    wornHat = val; store.set("hat", val);
+    if (val.startsWith("hat_")) { hatsTried.add(val); store.set("hatsTried", [...hatsTried]); if (hatsTried.size >= 3) unlock("hats"); }
+  } else settings[key] = val;
+  saveSettings();
+  if (key === "size") layout();
+  if (key === "sounds" && val) { audio(); meowSound(1.05); }
+  if (key === "sounds" && !val) { purr(false); }
+  if (key === "sounds") musicSound(music && val);
+  if (key === "monitors" && val === "main") for (const p of pets) if (p.screen !== 0) { p.screen = 0; p.surface = null; p.x = screenRects[0].l + 60; p.state = "sit"; }
+  if (key === "stayStill" && val) for (const p of pets) if (p.state === "walk" || p.state === "travel") doState(p, "sit", performance.now(), 2000);
+  tinkers++; store.set("tinkers", tinkers); if (tinkers >= 5) unlock("tinker");
+  const st = document.getElementById("syncText");
+  st.textContent = "Saving to Windhawk settings…";
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { st.textContent = "In sync with the Windhawk settings"; }, 700);
+}
+document.querySelectorAll(".set-tabs button").forEach(b => b.addEventListener("click", () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll(".set-tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  renderPanel();
+}));
+
+document.getElementById("achReset").addEventListener("click", () => {
+  got = {}; store.set("ach", got); meows = 0; store.set("meows", 0); tinkers = 0; store.set("tinkers", 0);
+  hatsTried.clear(); store.set("hatsTried", []);
+  buildAch(); paintAchIcons();
+});
+function paintAchIcons() { for (const id in achCanvases) paintIcon(achCanvases[id][0], achCanvases[id][1], 0); }
+
+/* ---------------- clock in the fake tray ---------------- */
+function clock() {
+  const d = new Date();
+  const t = d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+  const dd = d.toLocaleDateString("de-CH");
+  document.getElementById("clock1").innerHTML = t + "<br>" + dd;
+}
+
+/* ---------------- secret words ---------------- */
+let typed = "";
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input, select, textarea")) return;
+  if (e.key.length !== 1) return;
+  typed = (typed + e.key.toLowerCase()).slice(-16);
+  const now = performance.now();
+  if (typed.endsWith("meow")) {
+    typed = "";
+    pets.forEach((p, i) => setTimeout(() => { if (p.drag || p.air) return; doState(p, "meow", performance.now(), animLength("meow") + 250); meowSound(rand(.9, 1.15)); }, i * 260));
+    footMeow();
+    unlock("secret");
+    return;
+  }
+  for (const p of pets) {
+    const n = p.name.toLowerCase();
+    if (n.length > 2 && typed.endsWith(n)) {
+      typed = "";
+      if (p.state === "sleep") startState(p, "wake", now);
+      else { doState(p, "happy", now, 1800); effect(p, "alert", 900, now); play("trill"); }
+    }
+  }
+});
+
+document.getElementById("skyBtn").addEventListener("click", e => { e.stopPropagation(); setNight(!isNight, true); });
+document.getElementById("skyBtn").addEventListener("pointerdown", e => e.stopPropagation());
+
+/* ---------------- the cat on the footer ---------------- */
+const foot = { anim: "loaf", t0: 0, until: 0, effect: null };
+const footCv = document.getElementById("footCat");
+function footMeow() { const now = performance.now(); foot.anim = "meow"; foot.t0 = now; foot.until = now + animLength("meow") + 300; meowSound(1.05); }
+footCv.addEventListener("click", footMeow);
+footCv.addEventListener("pointerenter", () => { const now = performance.now(); foot.anim = "happy"; foot.t0 = now; foot.until = now + 2200; foot.effect = "heart"; purr(true); });
+footCv.addEventListener("pointerleave", () => purr(false));
+function drawFoot(now) {
+  const c = footCv.getContext("2d"); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 32, 32);
+  if (foot.until && now > foot.until) {
+    foot.until = 0; foot.effect = null;
+    foot.anim = pick(["loaf", "loaf", "groom", "sit_tail", "sleep"]); foot.t0 = now; foot.until = now + rand(4000, 9000);
+  }
+  if (!foot.until) { foot.until = now + 6000; }
+  drawCell(c, foot.anim, frameOf(foot.anim, now - foot.t0), 0, 0, 1, true);
+  const fx = foot.anim === "sleep" ? "zzz" : foot.effect;
+  if (fx && settings.effects) {
+    const a = A[foot.anim].anchors[0] || [16, 8];
+    drawItem(c, fx, frameOf(fx, now), (32 - a[0]) - (fx === "zzz" ? 7 : 0), a[1] - 2, 1, false);
+  }
+}
+
+function updateHearts() {
+  for (const p of pets) {
+    const el = document.getElementById("hearts-" + p.id);
+    if (el) { const n = Math.max(1, Math.round(p.affection * 5)); el.textContent = "\u2665".repeat(n); el.setAttribute("aria-label", n + " of 5 hearts"); }
+  }
+}
+
+/* ---------------- start ---------------- */
+function start() {
+  measure();
+  ready = true;
+  layout();
+  if (savedPets && savedPets.length) savedPets.slice(0, 6).forEach(s => pets.push(makePet(s.name, s.born)));
+  else { pets.push(makePet("Mango", firstVisit)); pets.push(makePet("Pixel", null)); }
+  layout();
+  for (const p of pets) { const sr = screenRects[0]; p.x = rand(sr.l + 60, sr.r - 60); p.y = sr.ground; }
+  // start relaxed: one sits, one wanders
+  const now = performance.now();
+  pets.forEach((p, i) => i ? startState(p, "walk", now) : doState(p, "sit_tail", now, 1800));
+  renderChips(); updateHearts(); buildTricks(); renderImport(); renderPanel(); paintAchIcons();
+  document.querySelectorAll("[data-icon]").forEach(cv => paintIcon(cv, cv.dataset.icon, 0));
+  paintIcon(document.getElementById("setIcon"), "happy", 0);
+  const h = new Date().getHours(); if (h >= 0 && h < 5) unlock("owl");
+  if (pets.length >= 4) unlock("crowd");
+  clock(); setInterval(clock, 30000);
+  setNight(isNight, false);
+  updateHearts(); setInterval(updateHearts, 1500);
+  animateCards();
+}
+function animateCards() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const loop = now => {
+    for (const [cv, anim, off] of trickCanvases) {
+      const c = cv.getContext("2d"); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
+      const a = A[anim];
+      const el = reduce ? 0 : (now + off) % (a.loop ? 1e9 : animLength(anim) + 1400);
+      const f = frameOf(anim, el);
+      drawCell(c, anim, f, 0, 0, 4, false);
+      if (anim === "sleep") drawItem(c, "zzz", frameOf("zzz", now), 26 * 4, 14 * 4, 4, false);
+      if (anim === "happy") drawItem(c, "heart", frameOf("heart", now), 21 * 4, 6 * 4, 4, false);
+      if (anim === "dance") drawItem(c, "note", 0, 26 * 4, 8 * 4, 4, false);
+      if (anim === "bat") drawItem(c, "yarn", 0, 28 * 4, 31 * 4, 4, false);
+    }
+    if (!reduce) requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+buildAch();
+window.addEventListener("resize", () => { if (ready) layout(); });
+if (window.ResizeObserver) new ResizeObserver(() => { if (ready) layout(); }).observe(stage);
+if (sheet.complete && sheet.naturalWidth) start(); else sheet.addEventListener("load", start);
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
