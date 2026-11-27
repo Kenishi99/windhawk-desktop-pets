@@ -163,7 +163,13 @@ a { color: var(--orange-deep); text-underline-offset: 3px; }
 .stage.night .tb-sky i { background: transparent; box-shadow: inset -6px -3px 0 0 var(--star); }
 .footer-cat { position: absolute; right: 8%; top: 0; transform: translateY(-100%); width: 96px; height: 96px; image-rendering: pixelated; cursor: pointer; }
 footer { position: relative; }
-.hearts { color: var(--pink); letter-spacing: 1px; font-size: 12px; }
+.chip-info { display: grid; gap: 1px; min-width: 0; }
+.chip-top { display: flex; align-items: baseline; gap: 8px; }
+.chip-who { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+.love { display: flex; align-items: center; gap: 6px; }
+.love small { font-size: 11.5px; color: var(--ink-soft); font-weight: 700; }
+.love-bar { width: 70px; height: 8px; border: 2px solid var(--ink); background: var(--chip); position: relative; }
+.love-bar i { position: absolute; inset: 0 auto 0 0; background: var(--pink); transition: width .4s; }
 .cloud { position: absolute; width: 90px; height: 26px; background: rgba(255,255,255,.7); border-radius: 30px; filter: blur(.3px); animation: drift 60s linear infinite; }
 .cloud::before { content: ""; position: absolute; width: 44px; height: 30px; left: 18px; top: -14px; background: inherit; border-radius: 50%; }
 @keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(110vw); } }
@@ -208,14 +214,39 @@ footer { position: relative; }
 .stage-tools .hint { color: var(--ink-soft); font-size: 14px; margin-left: auto; }
 .pet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pet-chip {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 99px; font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; font-size: 14px; font-weight: 700;
 }
 .pet-chip canvas { width: 28px; height: 28px; image-rendering: pixelated; }
 .pet-chip small { font-weight: 600; color: var(--ink-soft); }
 .pet-chip input { font: inherit; border: 0; background: transparent; color: var(--ink); width: 7ch; padding: 0; }
 .pet-chip input:focus { outline: 2px dashed var(--orange); }
 
+.tool-group { display: contents; }
+.coins { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.coin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe680 0 30%, #f5c542 31% 70%, #c99a1a 71%); box-shadow: 0 0 0 2px #3b2314; display: inline-block; flex: none; }
+.coins.big { font: 700 22px var(--font-display); gap: 8px; }
+.coins.big .coin { width: 20px; height: 20px; }
+.shop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; box-shadow: 0 16px 40px -20px var(--shadow); }
+.shop-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.shop-head b { font: 700 22px var(--font-display); display: block; }
+.shop-head small { color: var(--ink-soft); font-size: 13.5px; }
+.shop .set-tabs { padding: 0; }
+.shop-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.shop-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; padding: 10px; border-radius: 12px; background: var(--chip); align-items: center; }
+.shop-item canvas { width: 64px; height: 64px; image-rendering: pixelated; background: var(--card); border-radius: 10px; grid-row: span 2; }
+.shop-text b { font: 700 15px var(--font-display); display: block; }
+.shop-text span { font-size: 13px; color: var(--ink-soft); line-height: 1.35; display: block; }
+.shop-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.shop-foot small { color: var(--ink-soft); font-size: 12px; font-weight: 700; margin-right: auto; }
+.shop-foot .btn { gap: 6px; }
+.shop-foot .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.linkish { background: none; border: 0; padding: 0; font: 700 12.5px var(--font-body); color: var(--orange-deep); cursor: pointer; text-decoration: underline; }
+.wear-pick { font: 600 13px var(--font-body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.shop-note { font-size: 13px; color: var(--ink-soft); min-height: 1em; }
+.stage.toy-cursor, .stage.toy-cursor * { cursor: none !important; }
+.cheat-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.cheat-num { width: 90px; font: 600 14px var(--font-body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 .tip {
   position: absolute; z-index: 7; pointer-events: none; background: var(--card); color: var(--ink);
   font: 600 12px/1.3 var(--font-body); padding: 5px 9px; border-radius: 6px; white-space: nowrap;
@@ -305,6 +336,9 @@ section.block { padding-block: 72px 8px; }
 .toggle input:focus-visible + span { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
 .set-row select, .set-row input[type="range"] { font: 600 14px var(--font-body); accent-color: var(--orange); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 .set-row input[type="range"] { padding: 0; border: 0; background: none; width: 130px; }
+.set-row.sub { padding-left: 22px; position: relative; }
+.set-row.sub::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 50%; width: 10px; border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-bottom-left-radius: 6px; }
+.set-row.sub:has(input:disabled) { opacity: .45; }
 .sets { display: grid; gap: 8px; padding: 10px 0 12px; }
 .set-card { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
 .set-card.on { border-color: var(--orange); }
@@ -458,9 +492,21 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
       <button class="btn small" id="treatBtn">Give a treat</button>
       <button class="btn small" id="yarnBtn">Toss yarn</button>
       <button class="btn small" id="flyBtn">Let a butterfly in</button>
-      <span class="hint">Hover to pet, click, double-click, drag, right-click. Or whizz the cursor past them.</span>
+      <span id="treatExtras" class="tool-group"></span>
+      <span id="cursorToys" class="tool-group"></span>
+      <button class="btn small primary" id="shopBtn" aria-expanded="false" aria-controls="shopPanel">Pet shop <span class="coins"><i class="coin"></i><span data-coins>0</span></span></button>
+      <span class="hint">Hover or click the head to pet, boop the nose, click the tummy for belly rubs, tease the tail, drag or throw (careful), right-click for more.</span>
     </div>
     <div class="pet-chips" id="petChips"></div>
+    <div class="shop" id="shopPanel" hidden>
+      <div class="shop-head">
+        <div><b>Pet shop</b><small>Coins come in while your PC runs, and faster when you play with the pets.</small></div>
+        <span class="coins big"><i class="coin"></i><span data-coins>0</span></span>
+      </div>
+      <div class="set-tabs" role="tablist" id="shopTabs"></div>
+      <div class="shop-items" id="shopItems"></div>
+      <p class="shop-note" id="shopDeliveries" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 
@@ -537,7 +583,9 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
         <button role="tab" aria-selected="true" data-tab="play" id="tab-play">Play</button>
         <button role="tab" aria-selected="false" data-tab="look" id="tab-look">Looks</button>
         <button role="tab" aria-selected="false" data-tab="where" id="tab-where">Where</button>
+        <button role="tab" aria-selected="false" data-tab="love" id="tab-love">Love</button>
         <button role="tab" aria-selected="false" data-tab="sound" id="tab-sound">Sounds</button>
+        <button role="tab" aria-selected="false" data-tab="cheats" id="tab-cheats">Cheats</button>
       </div>
       <div class="set-panel" id="setPanel"></div>
       <div class="sync-note"><span class="sync-dot"></span><span id="syncText">In sync with the Windhawk settings</span></div>
@@ -550,6 +598,7 @@ footer .credit img { width: 36px; height: 36px; image-rendering: pixelated; }
         <li>Per pet: name, birthday, size, activity level, walk speed</li>
         <li>Where they may go: whole taskbar, around the tray, which monitors, onto windows</li>
         <li>What they react to: new windows, music, mealtimes, a fast cursor</li>
+        <li>An optional love meter that grows when you spend time with them. Whether rough handling lowers it, and whether hard landings leave bumps, is up to you.</li>
         <li>Three sound sets, from barely there to very real, with a preview for each sound. Off until you turn them on. Promise.</li>
       </ul>
     </div>
@@ -684,7 +733,7 @@ const store = {
 const settings = Object.assign({
   activity: "normal", walkSpeed: 100, size: "auto", petsPlay: true, jumpWindows: true, monitors: "all",
   chaseCursor: true, toys: true, dance: true, mealtimes: true, hats: true, sounds: false, volume: 50,
-  effects: true, ghost: false, stayStill: false, sleepyNight: true, soundSet: "soft"
+  effects: true, ghost: false, stayStill: false, sleepyNight: true, soundSet: "soft", loveMeter: true, loveDrop: true, bumps: true
 }, store.get("settings", {}));
 function saveSettings() { store.set("settings", settings); }
 
@@ -834,7 +883,19 @@ function musicSound(on) {
 const ACH = [
   ["hello", "Hello there", "Hover over a pet until it purrs", "heart"],
   ["chatty", "Chatterbox", "Make the pets meow 10 times", "meow"],
-  ["belly", "Belly trap", "Double-click for a belly rub. Careful.", "belly"],
+  ["belly", "Belly rubs", "Click the tummy, then keep rubbing", "belly"],
+  ["trap", "It's a trap", "Rub a belly until the paws grab you", "bat"],
+  ["boop", "Boop", "Boop a nose", "meow"],
+  ["tail", "Tail game", "Play with a tail (gently)", "sit_tail"],
+  ["enough", "That's enough now", "Pet a cat until it has had enough", "bat"],
+  ["listen", "Good listener", "Give a treat when a pet asks for one", "fish"],
+  ["delivered", "Special delivery", "Buy something in the pet shop", "gift"],
+  ["designer", "Interior designer", "Have five things on your desk, or move one around", "loaf"],
+  ["fits", "If it fits, it sits", "A pet climbs into a box", "sit"],
+  ["catnip", "Zoomies", "Give them catnip", "walk"],
+  ["tunnel", "Tunnel vision", "A pet runs through the tunnel", "walk"],
+  ["dressup", "Dress-up", "Put something from the wardrobe on a pet", "hat_party"],
+  ["bff", "Best friends", "Fill a love meter all the way to Best friends", "heart"],
   ["scruff", "Up you go", "Pick a pet up by the scruff", "dangle"],
   ["treat", "Mealtime", "Give a treat", "fish"],
   ["yarn", "Tangled", "Toss the yarn and let them bat it around", "yarn"],
@@ -898,14 +959,19 @@ function unlock(id) {
   txt.innerHTML = "<small>Achievement</small><b></b>";
   txt.querySelector("b").textContent = a[1];
   t.append(cv, txt);
-  document.getElementById("toasts").append(t);
+  pushToast(t);
   setTimeout(() => t.remove(), 3800);
   if (ACH.every(x => got[x[0]])) setTimeout(() => toastText("All of them! The pets are very impressed."), 1200);
+}
+function pushToast(t) {
+  const box = document.getElementById("toasts");
+  box.append(t);
+  while (box.children.length > 3) box.firstElementChild.remove();
 }
 function toastText(msg) {
   const t = document.createElement("div"); t.className = "toast";
   const b = document.createElement("b"); b.textContent = msg; t.append(b);
-  document.getElementById("toasts").append(t);
+  pushToast(t);
   setTimeout(() => t.remove(), 4200);
 }
 let meows = store.get("meows", 0);
@@ -956,6 +1022,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 // windows the pets can stand on
 const wins = [...document.querySelectorAll("[data-win]")];
 function winTop(w) {
+  if (w.plat) return platTop(w);
   if (w.offsetParent === null) return null;
   const r = stageRect(), b = w.getBoundingClientRect();
   return { l: b.left - r.left + 6, r: b.right - r.left - 6, y: b.top - r.top, screen: screens.indexOf(w.closest(".screen")) };
@@ -974,28 +1041,55 @@ function dayCount(since) {
   b.setHours(0, 0, 0, 0);
   return Math.max(1, Math.round((b - a) / 86400000) + 1);
 }
-function makePet(name, born) {
+
+// Every pet has its own character. It decides how fast it notices things,
+// what it likes doing and how it reacts to you.
+const TRAITS = ["curious", "playful", "sleepy", "bold", "chatty", "cuddly"];
+function rollTraits() {
+  const t = {};
+  for (const k of TRAITS) t[k] = clamp(rand(.1, .95), 0, 1);
+  return t;
+}
+function traitWords(t) {
+  const words = {
+    curious: ["nosy", "not too nosy"], playful: ["playful", "calm"], sleepy: ["a sleepyhead", "always awake"],
+    bold: ["brave", "a bit shy"], chatty: ["chatty", "quiet"], cuddly: ["cuddly", "independent"]
+  };
+  const sorted = TRAITS.map(k => [k, Math.abs(t[k] - .5)]).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  return sorted.map(([k]) => words[k][t[k] >= .5 ? 0 : 1]).join(", ");
+}
+
+function makePet(name, born, saved) {
+  saved = saved || {};
   const sr = screenRects[0] || { l: 40, r: 400, ground: 300 };
+  const traits = saved.traits || (name === "Mango" ? { curious: .65, playful: .5, sleepy: .7, bold: .55, chatty: .6, cuddly: .85 } : rollTraits());
   return {
-    id: nextId++, name: name, born: born || new Date().toISOString().slice(0, 10),
+    id: nextId++, name, born: born || new Date().toISOString().slice(0, 10), traits,
+    react: saved.react || Math.round(rand(220, 650) + traits.sleepy * 250 - traits.curious * 120),
+    pace: saved.pace || rand(.85, 1.2), voice: saved.voice || rand(.9, 1.15),
     x: rand(sr.l + 60, sr.r - 60), y: sr.ground, vy: 0, vx: 0, air: false,
     screen: 0, surface: null, relX: 0, face: Math.random() < .5 ? 1 : -1,
-    anim: "sit", t0: 0, state: "idle", until: 0, target: null, speed: 1,
-    energy: rand(.5, 1), boredom: rand(0, .5), affection: .5,
-    effect: null, effectUntil: 0, hover: false, hoverSince: 0, next: null, cool: 0
+    anim: "sit", t0: 0, state: "idle", until: 0, target: null, speed: 1, next: null,
+    // needs: 0 = fine, 1 = really wants it
+    hunger: rand(.1, .4), energy: rand(.5, 1), boredom: rand(0, .4), social: rand(0, .4), attention: rand(.2, .5),
+    love: saved.love != null ? saved.love : (name === "Mango" ? 30 : Math.round(rand(5, 15))),
+    hp: saved.hp != null ? saved.hp : 100,
+    effect: null, effectUntil: 0, hover: false, hoverSince: 0, petted: 0, cool: 0,
+    bubble: null, bubbleUntil: 0, nextBubble: 0, floats: [], showLoveUntil: 0, dizzyUntil: 0,
+    fearUntil: 0, napSpot: saved.napSpot || null, lookAt: 0, pending: null, noticeAt: 0,
+    rubs: 0, rubLimit: 0, lastAsk: 0, fromY: 0, thrown: false, resume: null
   };
 }
-function savePets() { store.set("pets", pets.map(p => ({ name: p.name, born: p.born }))); }
+function savePets() {
+  store.set("pets", pets.map(p => ({ name: p.name, born: p.born, love: Math.round(p.love * 10) / 10, hp: Math.round(p.hp), traits: p.traits, react: p.react, pace: p.pace, voice: p.voice })));
+}
+setInterval(() => { if (ready) savePets(); }, 5000);
 
 function setAnim(p, a, now) { if (p.anim !== a) { p.anim = a; p.t0 = now; } }
 function effect(p, e, ms, now) { if (!settings.effects) return; p.effect = e; p.effectUntil = now + ms; }
+function bubble(p, icon, ms, now) { if (!settings.effects) return; p.bubble = icon; p.bubbleUntil = now + ms; }
 function doState(p, state, now, ms, anim) {
   p.state = state; p.until = now + ms; setAnim(p, anim || state, now);
-}
-function surfaceY(p) {
-  if (p.surface) { const t = winTop(p.surface); return t ? t.y : null; }
-  const sr = screenRects[p.screen] || screenRects[0];
-  return sr ? sr.ground : H;
 }
 function bounds(p) {
   if (p.surface) { const t = winTop(p.surface); if (t) return [t.l + 8, t.r - 8]; }
@@ -1007,88 +1101,66 @@ function screenAt(x) {
   for (let i = 0; i < screenRects.length; i++) if (x >= screenRects[i].l - 12 && x <= screenRects[i].r + 12) return i;
   return -1;
 }
+function nearestScreen(x) {
+  let best = 0, d = 1e9;
+  screenRects.forEach((sr, i) => { const dd = x < sr.l ? sr.l - x : x > sr.r ? x - sr.r : 0; if (dd < d) { d = dd; best = i; } });
+  return best;
+}
+const walkSpd = p => (settings.walkSpeed / 100) * p.pace * (p.hp < 70 && settings.loveMeter && settings.bumps ? .55 : 1);
 
+/* ---------------- love ---------------- */
+const LEVELS = [[0, "Shy"], [20, "Curious"], [40, "Friends"], [60, "Close"], [80, "Best friends"]];
+function loveLevel(v) { let n = LEVELS[0][1]; for (const [min, name] of LEVELS) if (v >= min) n = name; return n; }
+function addLove(p, amount, now) {
+  if (amount < 0 && (!settings.loveMeter || !settings.loveDrop)) return;
+  const before = loveLevel(p.love);
+  p.love = clamp(p.love + amount, 5, 100);
+  if (!settings.loveMeter) return;
+  p.loveAcc = (p.loveAcc || 0) + amount;
+  if (Math.abs(p.loveAcc) >= 1) {
+    p.floats.push({ kind: p.loveAcc > 0 ? "heart" : "broken", t: now, dx: rand(-6, 6) });
+    p.loveAcc = 0;
+  }
+  p.showLoveUntil = now + 2500;
+  const after = loveLevel(p.love);
+  if (after !== before && amount > 0) {
+    toastText(p.name + " and you: " + after + "!");
+    if (after === "Best friends") unlock("bff");
+  }
+}
+function hurt(p, dmg, now) {
+  if (!settings.loveMeter || !settings.bumps || dmg <= 0) return;
+  p.hp = clamp(p.hp - dmg, 5, 100);
+  if (dmg > 6) p.dizzyUntil = now + 1800 + dmg * 60;
+  p.floats.push({ kind: "ouch", t: now, dx: 0 });
+  play("meow", { pitch: p.voice * .82 });
+}
+
+/* ---------------- day and night ---------------- */
 const activityMul = () => settings.activity === "lazy" ? .55 : settings.activity === "hyper" ? 1.7 : 1;
 let isNight = (() => { const h = new Date().getHours(); return h >= 20 || h < 7; })();
 function nightTime() { return isNight; }
 function setNight(on, byHand) {
   isNight = on;
   stage.classList.toggle("night", on);
+  const now = performance.now();
   if (on && byHand) {
     unlock("lights");
-    const now = performance.now();
-    const p = pets.find(q => !q.air && !q.drag && !["sleep", "dance"].includes(q.state));
-    if (p && settings.sleepyNight) { p.next = null; startState(p, "knead", now); }
+    // the sleepy ones notice first, the others follow later (or not at all)
+    pets.forEach(p => {
+      if (p.air || p.drag || p.state === "sleep") return;
+      if (settings.sleepyNight && Math.random() < .35 + p.traits.sleepy * .6) {
+        setTimeout(() => { if (!p.drag && !p.air && p.state !== "sleep") { p.next = null; p.energy = Math.min(p.energy, .25); startState(p, "rest", performance.now()); } }, p.react + rand(500, 4000) * (1.2 - p.traits.sleepy));
+      }
+    });
   }
   if (!on && byHand) {
-    const now = performance.now();
-    for (const p of pets) if (p.state === "sleep") { startState(p, "wake", now); }
+    pets.forEach(p => { if (p.state === "sleep") setTimeout(() => { if (p.state === "sleep") startState(p, "wake", performance.now()); }, p.react + rand(300, 3500)); });
   }
 }
+const mealHour = () => { const h = new Date().getHours(); return h === 7 || h === 8 || h === 18 || h === 19; };
 
-function chooseNext(p, now) {
-  if (settings.stayStill) { const st = pick(["sit", "loaf", "groom", "sit_tail", "sit"]); doState(p, st, now, rand(2500, 5000)); return; }
-  const act = activityMul();
-  let tired = 1 - p.energy;
-  if (settings.sleepyNight && nightTime()) tired += .25;
-  const opts = [
-    ["walk", 3.2 * act + p.boredom * 2],
-    ["zoom", settings.activity === "hyper" ? 1.4 : .35],
-    ["sit", 1.4],
-    ["sit_tail", .9],
-    ["loaf", .8 + tired],
-    ["groom", 1],
-    ["scratch", .5],
-    ["knead", tired > .6 ? 1.6 : .2],
-    ["stretch", .4],
-    ["jump", settings.jumpWindows ? (.9 + p.boredom) * act : 0],
-    ["travel", settings.monitors === "all" && screenRects.length > 1 && !p.surface ? .35 * act : 0],
-    ["friend", settings.petsPlay && pets.length > 1 ? 1.4 : 0]
-  ];
-  let sum = opts.reduce((s, o) => s + o[1], 0), r = Math.random() * sum, choice = "sit";
-  for (const o of opts) { r -= o[1]; if (r <= 0) { choice = o[0]; break; } }
-  startState(p, choice, now);
-}
-
-function startState(p, choice, now) {
-  const [lo, hi] = bounds(p);
-  const spd = settings.walkSpeed / 100;
-  switch (choice) {
-    case "walk": p.target = freeSpot(p, lo, hi); p.speed = 38 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; break;
-    case "zoom": p.target = freeSpot(p, lo, hi); p.speed = 120 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 6000; p.boredom = 0; break;
-    case "knead": doState(p, "knead", now, rand(2200, 3200)); p.next = "sleep"; break;
-    case "stretch": doState(p, "stretch", now, animLength("stretch") + 200); p.next = "yawn"; break;
-    case "yawn": doState(p, "yawn", now, animLength("yawn") + 300); break;
-    case "sleep": doState(p, "sleep", now, rand(9000, 16000)); effect(p, "zzz", 999999, now); unlock("nap"); p.next = "wake"; break;
-    case "wake": p.effect = null; doState(p, "wake", now, animLength("wake") + 100); p.energy = 1; p.next = "stretch"; break;
-    case "jump": {
-      const options = wins.map(winTop).filter(t => t && (t.screen === p.screen || p.surface) && Math.abs(((t.l + t.r) / 2) - p.x) < 520);
-      const t = options.length ? pick(options) : null;
-      if (!t || p.surface) { if (p.surface) { hopDown(p, now); } else startState(p, "walk", now); return; }
-      const w = wins.find(x => winTop(x) && winTop(x).l === t.l && winTop(x).y === t.y);
-      const tx = clamp(p.x, t.l + 30, t.r - 30);
-      const edge = tx; // walk under the spot, then jump
-      p.target = edge; p.speed = 60 * spd; p.state = "walkToJump"; p.jumpWin = w; setAnim(p, "walk", now); p.until = now + 12000;
-      break;
-    }
-    case "travel": {
-      const other = p.screen === 0 ? 1 : 0;
-      const sr = screenRects[other]; if (!sr) { startState(p, "walk", now); return; }
-      p.target = rand(sr.l + 40, sr.r - 40); p.speed = 70 * spd; p.state = "travel"; p.travelTo = other; setAnim(p, "walk", now); p.until = now + 30000;
-      break;
-    }
-    case "friend": {
-      const others = pets.filter(o => o !== p && !o.air && !o.drag && o.screen === p.screen && o.surface === p.surface && o.state !== "sleep");
-      if (!others.length) { startState(p, "walk", now); return; }
-      const o = pick(others);
-      p.friend = o; p.state = "toFriend"; p.speed = 60 * spd; setAnim(p, "walk", now); p.until = now + 12000;
-      break;
-    }
-    default: doState(p, choice, now, rand(2500, 6000));
-  }
-}
-
-// personal space: a spot on the same surface that is as far as possible from the others
+/* ---------------- deciding what to do next ---------------- */
 function sameFloor(a, b) { return a !== b && !b.air && !b.drag && a.surface === b.surface && (a.surface || a.screen === b.screen); }
 function freeSpot(p, lo, hi) {
   const others = pets.filter(o => sameFloor(p, o)).map(o => o.state === "walk" ? o.target : o.x);
@@ -1101,41 +1173,263 @@ function freeSpot(p, lo, hi) {
   }
   return best;
 }
+const friendship = {};
+const fkey = (a, b) => a.id < b.id ? a.id + "-" + b.id : b.id + "-" + a.id;
+function bond(a, b, amt) { const k = fkey(a, b); friendship[k] = clamp((friendship[k] || .1) + amt, 0, 1); }
+function bestFriend(p) {
+  let best = null, v = -1;
+  for (const o of pets) if (o !== p) { const f = friendship[fkey(p, o)] || .1; if (f > v) { v = f; best = o; } }
+  return best;
+}
+let lastMouseMove = -1e9;
+const cursorHere = now => mouse.inside && now - lastMouseMove < 9000;
+let winMoved = null;
+
+function chooseNext(p, now) {
+  const t = p.traits;
+  if (settings.stayStill) { doState(p, pick(["sit", "loaf", "groom", "sit_tail", "sit"]), now, rand(2500, 5000)); return; }
+  if (settings.loveMeter && settings.bumps && p.hp < 40) { doState(p, "loaf", now, rand(4000, 7000)); bubble(p, "plaster", 1600, now); return; }
+  const act = activityMul();
+  const tired = 1 - p.energy + (settings.sleepyNight && nightTime() ? .3 : 0) + t.sleepy * .2;
+  const others = pets.filter(o => sameFloor(p, o) && o.state !== "sleep");
+  const sleepers = pets.filter(o => sameFloor(p, o) && o.state === "sleep");
+  const j = () => rand(.7, 1.3);
+  const opts = [
+    ["rest", (tired > .65 ? tired * 2.4 : tired * .5) * j()],
+    ["ask", (p.hunger > .55 ? p.hunger * 2.6 + (settings.mealtimes && mealHour() ? 1 : 0) : 0) * j()],
+    ["play", p.boredom * 1.7 * (.4 + t.playful) * act * j()],
+    ["social", settings.petsPlay && (others.length || sleepers.length) ? p.social * 1.5 * j() : 0],
+    ["cuddle", cursorHere(now) && now > p.fearUntil ? p.attention * 1.6 * (.3 + t.cuddly) * (.4 + p.love / 100) * j() : 0],
+    ["explore", (.25 + t.curious * .7 + p.boredom * .3) * act * j()],
+    ["investigate", winMoved && now - winMoved.at < 7000 && winTop(winMoved.w) && winTop(winMoved.w).screen === p.screen ? t.curious * 2.2 * j() : 0],
+    ["groom", (.45 + (p.justAte ? 1.2 : 0)) * j()],
+    ["idle", .75 * j()]
+  ];
+  opts.sort((a, b) => b[1] - a[1]);
+  const choice = opts[0][0];
+  p.justAte = false;
+  if (p.nipUntil > now) { catnipTurn(p, now); return; }
+  const furnChance = { rest: .75, ask: 1, play: .5, idle: .45, explore: .35 }[choice];
+  if (furnChance && Math.random() < furnChance && useFurniture(p, choice, now)) return;
+  switch (choice) {
+    case "rest": startState(p, "rest", now); break;
+    case "ask": startState(p, "ask", now); break;
+    case "play": {
+      if (toys.yarn && toys.yarn.screen === p.screen && !p.surface) { goTo(p, "toYarn", now, 90); break; }
+      const awake = others.filter(o => !["eat", "ask"].includes(o.state));
+      const r = Math.random();
+      if (awake.length && settings.petsPlay && r < .35) { p.friend = pick(awake); p.playTag = true; goTo(p, "toFriend", now, 75); }
+      else if (r < .55) startState(p, "zoom", now);
+      else if (r < .75 && settings.jumpWindows) startState(p, "jump", now);
+      else if (r < .9) { doState(p, "sit_tail", now, rand(1500, 3000)); p.next = "scratch"; }
+      else startState(p, "walk", now);
+      p.boredom = Math.max(0, p.boredom - .35);
+      break;
+    }
+    case "social": {
+      if (sleepers.length && tired > .4) { p.friend = sleepers.sort((a, b) => (friendship[fkey(p, b)] || 0) - (friendship[fkey(p, a)] || 0))[0]; p.playTag = false; goTo(p, "toFriend", now, 55); }
+      else if (others.length) {
+        const bf = bestFriend(p);
+        p.friend = others.includes(bf) && Math.random() < .65 ? bf : pick(others); p.playTag = false; goTo(p, "toFriend", now, 55);
+      } else startState(p, "walk", now);
+      p.social = 0;
+      break;
+    }
+    case "cuddle": startState(p, "toCursor", now); break;
+    case "explore": {
+      const r = Math.random();
+      if (r < .35 && settings.jumpWindows) startState(p, "jump", now);
+      else if (r < .5 && settings.monitors === "all" && screenRects.length > 1 && !p.surface) startState(p, "travel", now);
+      else startState(p, "walk", now);
+      break;
+    }
+    case "investigate": startState(p, "investigate", now); break;
+    case "groom": doState(p, pick(["groom", "groom", "scratch"]), now, rand(2200, 4500)); break;
+    default: doState(p, pick(["sit", "sit_tail", "loaf", "sit"]), now, rand(2000, 5500) * (1 + t.sleepy * .6));
+  }
+}
+function goTo(p, state, now, speed) {
+  p.state = state; p.speed = speed * walkSpd(p); setAnim(p, "walk", now); p.until = now + 14000;
+}
+
+function startState(p, choice, now) {
+  const [lo, hi] = bounds(p);
+  const spd = walkSpd(p);
+  p.bubble = null;
+  switch (choice) {
+    case "walk": p.target = freeSpot(p, lo, hi); p.speed = 38 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; break;
+    case "zoom": p.target = freeSpot(p, lo, hi); p.speed = 125 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 6000; p.boredom = 0; p.energy -= .05; break;
+    case "rest": {
+      // go back to the favourite nap spot if it's on this floor, else nap right here
+      const ns = p.napSpot;
+      if (ns && ((ns.surface && ns.surface === (p.surface && p.surface.id)) || (!ns.surface && !p.surface && ns.screen === p.screen)) && Math.abs(ns.x - p.x) > 30) {
+        p.target = ns.x; p.speed = 40 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; p.next = "knead"; bubble(p, "zzz", 1500, now);
+      } else { doState(p, "knead", now, rand(2000, 3200)); p.next = "sleep"; }
+      break;
+    }
+    case "knead": doState(p, "knead", now, rand(2000, 3200)); p.next = "sleep"; break;
+    case "stretch": doState(p, "stretch", now, animLength("stretch") + 200); p.next = "yawn"; break;
+    case "yawn": doState(p, "yawn", now, animLength("yawn") + 300); break;
+    case "sleep":
+      doState(p, "sleep", now, rand(10000, 20000) * (.7 + p.traits.sleepy * .8)); effect(p, "zzz", 999999, now); unlock("nap"); p.next = "wake";
+      p.napSpot = { x: p.x, screen: p.screen, surface: p.surface ? p.surface.id : null };
+      break;
+    case "wake": p.effect = null; doState(p, "wake", now, animLength("wake") + 100); p.energy = 1; p.next = "stretch"; break;
+    case "ask": {
+      // hungry: go to where you are and ask, nicely, then a bit louder
+      const target = cursorHere(now) && screenAt(mouse.x) === p.screen && !p.surface ? clamp(mouse.x + rand(-40, 40), lo, hi) : p.x;
+      p.target = target; p.speed = 60 * spd; p.state = "toAsk"; setAnim(p, "walk", now); p.until = now + 10000;
+      bubble(p, "fish", 2500, now);
+      break;
+    }
+    case "toCursor": {
+      if (p.surface || screenAt(mouse.x) !== p.screen) { doState(p, "sit", now, 1500); break; }
+      const keep = CELL * S * (p.love < 20 ? 1.6 : .6);
+      p.target = clamp(mouse.x - Math.sign(mouse.x - p.x) * keep, lo, hi); p.speed = 55 * spd; p.state = "toCursor"; setAnim(p, "walk", now); p.until = now + 9000;
+      if (p.love >= 40) bubble(p, "heart", 2000, now);
+      break;
+    }
+    case "investigate": {
+      const t = winMoved && winTop(winMoved.w);
+      if (!t || p.surface) { startState(p, "walk", now); break; }
+      p.target = clamp((t.l + t.r) / 2 + rand(-40, 40), lo, hi); p.speed = 55 * spd; p.state = "investigate"; p.invWin = winMoved.w; setAnim(p, "walk", now); p.until = now + 9000;
+      effect(p, "alert", 800, now);
+      break;
+    }
+    case "jump": {
+      if (p.surface && (Math.random() < .6 || p.goal == null)) { p.goal = null; startState(p, "jumpDown", now); return; }
+      const reachable = surfaces().filter(w => { const t = winTop(w); return t && t.screen === p.screen && w !== p.surface && t.y < p.y - 30 && Math.abs((t.l + t.r) / 2 - p.x) < 600 && stepToward(p, w); });
+      const goal = p.goal || (reachable.length ? pick(reachable) : null);
+      p.goal = null;
+      if (!goal) { startState(p, "walk", now); return; }
+      const w = stepToward(p, goal);
+      if (!w) { startState(p, "walk", now); return; }
+      if (w !== goal) p.goal = goal;   // too high for one jump: first onto a lower window
+      planJump(p, w, now);
+      break;
+    }
+    case "jumpDown": {
+      // walk to the nearer edge, look down, then hop off
+      const t = p.surface && winTop(p.surface);
+      if (!t) { doState(p, "sit", now, 800); break; }
+      const dir = p.x - t.l < t.r - p.x ? -1 : 1;
+      p.target = dir < 0 ? t.l + 10 : t.r - 10; p.speed = 45 * spd; p.state = "walkToEdge"; p.edgeDir = dir; setAnim(p, "walk", now); p.until = now + 8000;
+      break;
+    }
+    case "lookDown": p.face = p.edgeDir; doState(p, "lookDown", now, rand(400, 900) * (1.3 - p.traits.bold * .6), "sit"); p.next = "hopOff"; break;
+    case "hopOff": {
+      p.surface = null; p.air = true; p.selfJump = true; p.fromY = p.y; p.vy = -rand(160, 240); p.vx = p.edgeDir * rand(90, 140); p.face = p.edgeDir;
+      setAnim(p, "pounce", now); p.state = "air";
+      break;
+    }
+    case "lookUp": {
+      const t = p.jumpWin && winTop(p.jumpWin);
+      if (!t) { doState(p, "sit", now, 800); break; }
+      p.face = Math.sign(p.jumpLand - p.x) || p.face;
+      doState(p, "lookUp", now, rand(400, 900) * (1.3 - p.traits.bold * .6), "sit"); p.next = "crouchJump";
+      break;
+    }
+    case "crouchJump": doState(p, "crouchJump", now, rand(500, 900), "crouch"); p.next = "launch"; break;
+    case "launch": {
+      const w = p.jumpWin; p.jumpWin = null;
+      const t = w && winTop(w);
+      // the window moved away while we were getting ready: never mind
+      if (!t || t.y > p.y - 20 || p.y - t.y > jumpReach() || Math.abs(p.jumpLand - p.x) > jumpReach()) { p.goal = null; doState(p, "sit_tail", now, 1200); break; }
+      jumpOnto(p, w, clamp(p.jumpLand, t.l + 14, t.r - 14), now);
+      break;
+    }
+    case "travel": {
+      const other = p.screen === 0 ? 1 : 0;
+      const sr = screenRects[other]; if (!sr) { startState(p, "walk", now); return; }
+      p.target = rand(sr.l + 50, sr.r - 50); p.speed = 70 * spd; p.state = "travel"; setAnim(p, "walk", now); p.until = now + 30000;
+      break;
+    }
+    case "friend": {
+      const others = pets.filter(o => sameFloor(p, o) && o.state !== "sleep");
+      if (!others.length) { startState(p, "walk", now); return; }
+      p.friend = pick(others); p.playTag = Math.random() < .4; goTo(p, "toFriend", now, 60);
+      break;
+    }
+    case "leaveBox": {
+      const f = p.inBox; p.inBox = null;
+      if (f && f.user === p) f.user = null;
+      p.surface = null; p.air = true; p.fromY = p.y - 30; p.vy = -320; p.vx = (Math.random() < .5 ? -1 : 1) * 110; p.face = Math.sign(p.vx);
+      setAnim(p, "pounce", now); p.state = "air";
+      break;
+    }
+    case "chaseRoller": {
+      const f = p.roller; p.roller = null;
+      if (f && furn.includes(f)) { p.furn = f; p.furnAct = "bat"; p.target = clamp(furnCenter(f), ...bounds(p)); p.speed = 95 * spd; p.state = "toFurn"; setAnim(p, "walk", now); p.until = now + 6000; }
+      else doState(p, "sit", now, 1000);
+      break;
+    }
+    default: doState(p, choice, now, rand(2500, 6000));
+  }
+}
+
 const RESTING = ["sit", "sit_tail", "loaf", "groom", "scratch", "stretch", "yawn", "knead"];
 function makeRoom(p, now) {
-  // two resting pets on top of each other: the younger one (higher id) shuffles over
-  if (!RESTING.includes(p.state) || p.next === "sleep" || settings.stayStill) return false;
+  // two resting pets on top of each other: the younger one shuffles over
+  if ((!RESTING.includes(p.state) && p.state !== "dance") || p.next === "sleep" || settings.stayStill) return false;
   const gap = CELL * S * .8;
   const crowd = pets.find(o => sameFloor(p, o) && o.id < p.id && Math.abs(o.x - p.x) < gap && o.state !== "walk");
   const sleeper = pets.find(o => sameFloor(p, o) && o.state === "sleep" && Math.abs(o.x - p.x) < gap * .9);
   if (!crowd && !sleeper) return false;
   const [lo, hi] = bounds(p);
-  p.target = freeSpot(p, lo, hi); p.speed = 45 * settings.walkSpeed / 100; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 9000;
+  p.target = freeSpot(p, lo, hi); p.speed = 45 * walkSpd(p); p.state = "walk"; setAnim(p, "walk", now); p.until = now + 9000;
   return true;
 }
-function hopDown(p, now) {
+const jumpReach = () => CELL * S * 3.2;
+// the next window to jump to on the way to goal: the goal itself if it's in reach, else a lower one in between
+function stepToward(p, goal) {
+  const g0 = winTop(goal); if (!g0) return null;
+  if (p.y - g0.y <= jumpReach()) return goal;
+  let best = null, bestY = 1e9;
+  for (const w of surfaces()) {
+    if (w === goal || w === p.surface) continue;
+    const t = winTop(w); if (!t || t.screen !== p.screen) continue;
+    const up = p.y - t.y, next = t.y - g0.y;
+    if (up > 30 && up <= jumpReach() && next > 0 && next <= jumpReach() && t.r > g0.l - 260 && t.l < g0.r + 260 && t.y < bestY) { best = w; bestY = t.y; }
+  }
+  return best;
+}
+function planJump(p, w, now) {
+  const t = winTop(w); const spd = walkSpd(p);
+  const dy = p.y - t.y;
+  // land a little inside the edge nearest to us, take off a bit to the side (cats jump at an angle)
+  let land = clamp(p.x, t.l + 18, t.r - 18);
+  let dir = Math.sign(land - p.x) || (Math.random() < .5 ? -1 : 1);
+  if (p.x > t.l && p.x < t.r) land = clamp(p.x + dir * 30, t.l + 18, t.r - 18);
+  const run = clamp(dy * .45, 28, 120);
   const [lo, hi] = bounds(p);
-  p.surface = null; p.air = true; p.vy = -260; p.vx = (Math.random() < .5 ? -1 : 1) * 90; p.face = Math.sign(p.vx);
+  let takeoff = clamp(land - dir * run, lo, hi);
+  if (Math.abs(takeoff - land) < 20) { dir = -dir; takeoff = clamp(land - dir * run, lo, hi); }
+  p.jumpWin = w; p.jumpLand = land;
+  p.target = takeoff; p.speed = 55 * spd; p.state = "walkToJump"; setAnim(p, "walk", now); p.until = now + 12000;
+}
+function hopDown(p, now) {
+  p.surface = null; p.air = true; p.selfJump = true; p.fromY = p.y; p.vy = -220; p.vx = (Math.random() < .5 ? -1 : 1) * 110; p.face = Math.sign(p.vx);
   setAnim(p, "pounce", now); p.state = "air";
 }
-function jumpOnto(p, w, now) {
+function jumpOnto(p, w, tx, now) {
   const t = winTop(w); if (!t) return;
-  const ty = t.y, tx = clamp(p.x + p.face * 30, t.l + 20, t.r - 20);
-  const dy = p.y - ty;
-  const vy = -Math.sqrt(2 * GRAV * (dy + 60));
-  const tUp = -vy / GRAV, tDown = Math.sqrt(2 * 60 / GRAV);
+  if (typeof tx !== "number") { now = tx; tx = clamp(p.x + p.face * 30, t.l + 20, t.r - 20); }
+  // a proper arc: peaks a little above the title bar, then comes down onto it
+  const dy = p.y - t.y, over = 10 * S + 6;
+  const vy = -Math.sqrt(2 * GRAV * (dy + over));
+  const tUp = -vy / GRAV, tDown = Math.sqrt(2 * over / GRAV);
   p.vx = (tx - p.x) / (tUp + tDown);
-  p.vy = vy; p.air = true; p.jumpTarget = w; p.face = p.vx >= 0 ? 1 : -1;
+  p.vy = vy; p.air = true; p.jumpTarget = w; p.selfJump = true; p.fromY = t.y; p.face = p.vx >= 0 ? 1 : -1;
   setAnim(p, "pounce", now); p.state = "air";
 }
 const GRAV = 1500;
 
 function landingSurface(p, prevY) {
-  // a window under the pet, between where it was and where it is now
   if (p.vy <= 0) return undefined;
-  for (const w of wins) {
+  for (const w of allLandings()) {
     const t = winTop(w); if (!t) continue;
-    if (p.x >= t.l && p.x <= t.r && prevY <= t.y + 1 && p.y >= t.y && (p.jumpTarget === w || Math.random() < 1)) return w;
+    // a thrown pet only grabs a window it lands on squarely, a jumping one aims for it
+    if (p.x >= t.l && p.x <= t.r && prevY <= t.y + 1 && p.y >= t.y && (p.jumpTarget === w || !p.thrown || Math.abs(p.vx) < 400)) return w;
   }
   const s = screenAt(p.x);
   if (s >= 0 && p.y >= screenRects[s].ground) return null;
@@ -1149,35 +1443,46 @@ let inkColor = "#3b2314";
 
 function yarnPlayers() {
   const y = toys.yarn; if (!y) return [];
-  return pets.filter(p => !p.air && !p.drag && !p.surface && p.state !== "sleep" && p.screen === y.screen)
-    .sort((a, b) => Math.abs(a.x - y.x) - Math.abs(b.x - y.x)).slice(0, 2);
+  return pets.filter(p => !p.air && !p.drag && !p.surface && p.state !== "sleep" && p.screen === y.screen && p.hp > 35)
+    .sort((a, b) => (Math.abs(a.x - y.x) - a.traits.playful * 200) - (Math.abs(b.x - y.x) - b.traits.playful * 200)).slice(0, 2);
+}
+function callToYarn(players) {
+  players.forEach((p, i) => setTimeout(() => {
+    if (!toys.yarn || p.drag || p.air) return;
+    goTo(p, "toYarn", performance.now(), 70 + p.traits.playful * 50); p.until = performance.now() + 12000;
+  }, p.react + i * rand(300, 900)));
 }
 function tossYarn() {
   const sr = screenRects[0]; if (!sr) return;
   toys.yarn = { x: rand(sr.l + 60, sr.r - 60), y: sr.ground, vx: rand(-120, 120), screen: 0, bats: 0 };
-  yarnPlayers().forEach(p => { p.state = "toYarn"; p.speed = 90 * settings.walkSpeed / 100; setAnim(p, "walk", performance.now()); p.until = performance.now() + 15000; });
+  callToYarn(yarnPlayers());
 }
 function letButterfly() {
   const sr = screenRects[0]; if (!sr) return;
-  toys.fly = { x: sr.l + 10, y: sr.ground - 90, t: 0, caught: false, screen: 0, leaving: false };
-  const hunters = pets.filter(p => !p.air && !p.drag && !p.surface && p.state !== "sleep");
-  if (hunters.length) { const h = pick(hunters); h.state = "stalk"; h.until = performance.now() + 15000; setAnim(h, "crouch", performance.now()); }
+  toys.fly = { x: sr.l + 10, y: sr.ground - 90, t: 0, caught: false, screen: 0, leaving: false, hunter: null };
 }
-function giveTreat() {
+function giveTreat(kind) {
   const sr = screenRects[0]; if (!sr) return;
-  const eater = pets.find(p => !p.air && !p.drag) || pets[0];
+  // the hungriest pet that's around gets it (and knows it)
+  const cands = pets.filter(p => !p.drag && p.state !== "sleep");
+  const eater = (cands.length ? cands : pets).slice().sort((a, b) => (b.hunger + (b.state === "ask" ? 1 : 0)) - (a.hunger + (a.state === "ask" ? 1 : 0)))[0];
   if (!eater) return;
-  if (eater.surface) { eater.surface = null; eater.air = true; eater.vy = -200; eater.vx = 0; setAnim(eater, "pounce", performance.now()); eater.state = "air"; }
-  const x = clamp(eater.x + eater.face * 60, sr.l + 30, sr.r - 30);
-  toys.fish = { x, y: (screenRects[eater.screen] || sr).ground, left: 1, eater, screen: eater.screen };
-  eater.state = "toFish"; eater.speed = 70; setAnim(eater, "walk", performance.now()); eater.until = performance.now() + 12000;
+  const now = performance.now();
+  if (eater.state === "sleep") startState(eater, "wake", now);
+  if (eater.state === "ask" || eater.state === "toAsk") { unlock("listen"); addLove(eater, 4, now); }
+  if (eater.surface) { eater.surface = null; eater.air = true; eater.fromY = eater.y; eater.vy = -200; eater.vx = 0; setAnim(eater, "pounce", now); eater.state = "air"; }
+  const esr = screenRects[eater.screen] || sr;
+  const x = clamp(eater.x + eater.face * 60, esr.l + 30, esr.r - 30);
+  toys.fish = { x, y: esr.ground, left: 1, eater, screen: eater.screen, kind: typeof kind === "string" ? kind : null };
+  eater.fishWait = true;
   unlock("treat");
 }
 
 /* ---------------- main loop ---------------- */
 let last = performance.now();
-let mouse = { x: -999, y: -999, inside: false, speed: 0, lx: 0, ly: 0, lt: 0 };
+let mouse = { x: -999, y: -999, inside: false, speed: 0, lx: 0, ly: 0, lt: 0, fastAt: -1e9 };
 let music = false;
+let musicSince = 0;
 
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1185,120 +1490,186 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+const BUSY = ["sleep", "meow", "roll", "belly", "trap", "eat", "pounceWait", "air", "swat", "ouch", "petted", "boop", "tailplay"];
+
+// what a pet notices: a fast cursor, music, a new window position. Each pet on its own clock.
+function perceive(p, now) {
+  if (p.drag || p.air) return;
+  const t = p.traits;
+  // cursor whizzing past
+  if (settings.chaseCursor && now - mouse.fastAt < 350 && now > p.noticeAt && !p.pending && !BUSY.includes(p.state) && p.cool <= 0) {
+    p.noticeAt = now + rand(250, 600);
+    const dx = mouse.x - p.x, dist = Math.hypot(dx, mouse.y - (p.y - 40));
+    const facing = Math.sign(dx) === p.face ? 1 : .45;
+    const chance = clamp((1 - dist / 420) * facing * (.35 + t.curious * .5) * (p.state === "loaf" ? .5 : 1), 0, .9);
+    if (Math.random() < chance) {
+      const busyHunters = pets.filter(o => o !== p && (o.state === "pounceWait" || (o.air && o.huntCursor))).length;
+      let kind;
+      if (now < p.fearUntil || t.bold < .3) kind = "startle";
+      else if (busyHunters && Math.random() < .7) kind = "watch";
+      else if (Math.random() < .25 + t.playful * .6 + t.bold * .2) kind = "hunt";
+      else kind = "watch";
+      p.pending = { kind, at: now + p.react * rand(.8, 1.7) };
+    }
+  }
+  if (p.pending && now >= p.pending.at) {
+    const k = p.pending.kind; p.pending = null;
+    if (BUSY.includes(p.state)) return;
+    p.face = Math.sign(mouse.x - p.x) || p.face;
+    if (k === "hunt") { doState(p, "pounceWait", now, rand(500, 1500) * (1.3 - t.bold * .5), "crouch"); p.cool = rand(3, 7); }
+    else if (k === "startle") { doState(p, "sit", now, 900, "sit"); effect(p, "alert", 900, now); p.next = "flee"; p.cool = 3; }
+    else { doState(p, "sit_tail", now, rand(1200, 2200)); p.cool = rand(2, 4); }
+  }
+  // look around now and then: at the cursor if it's close, or at a friend who moves
+  if (RESTING.includes(p.state) && now > p.lookAt) {
+    p.lookAt = now + rand(1500, 4000);
+    if (cursorHere(now) && Math.abs(mouse.x - p.x) < 320 && Math.random() < .4 + t.curious * .5) p.face = Math.sign(mouse.x - p.x) || p.face;
+    else {
+      const mover = pets.find(o => sameFloor(p, o) && o.anim === "walk" && Math.abs(o.x - p.x) < 300);
+      if (mover && Math.random() < .5) p.face = Math.sign(mover.x - p.x) || p.face;
+    }
+  }
+  // music: everybody joins in on their own time, the sleepy ones maybe not at all
+  if (music && settings.dance && p.state !== "dance" && !BUSY.includes(p.state) && !p.state.startsWith("to") && p.state !== "stalk" && p.state !== "investigate") {
+    if (!p.danceAt) p.danceAt = musicSince + p.react * 2 + rand(200, 3500) * (1 + t.sleepy);
+    if (now > p.danceAt && (t.playful > .25 || Math.random() < .002)) { doState(p, "dance", now, rand(8000, 20000)); effect(p, "note", 999999, now); unlock("dance"); }
+  }
+  if ((!music || !settings.dance) && p.state === "dance") { p.effect = null; doState(p, "sit", now, rand(800, 2400)); }
+  if (!music) p.danceAt = 0;
+  // treat on the floor: the one it's for goes after a moment
+  if (p.fishWait && toys.fish && toys.fish.eater === p && !BUSY.includes(p.state)) {
+    p.fishWait = false;
+    setTimeout(() => { if (toys.fish && !p.drag && !p.air) { goTo(p, "toFish", performance.now(), 75); bubble(p, "fish", 900, performance.now()); } }, p.react * .6);
+  }
+  // butterfly: whoever spots it first goes hunting
+  const f = toys.fly;
+  if (f && !f.hunter && !f.leaving && f.screen === p.screen && !p.surface && !BUSY.includes(p.state) && Math.abs(f.x - p.x) < 420 && Math.random() < .012 * (.3 + t.curious + t.playful)) {
+    f.hunter = p; setTimeout(() => { if (toys.fly === f && !p.drag && !p.air) { p.state = "stalk"; p.until = performance.now() + 16000; setAnim(p, "crouch", performance.now()); effect(p, "alert", 700, performance.now()); } else if (toys.fly === f) f.hunter = null; }, p.react);
+  }
+}
+
 function update(now, dt) {
-  // needs drift
   for (const p of pets) {
-    p.energy = clamp(p.energy - dt * 0.004 * activityMul(), 0, 1);
-    p.boredom = clamp(p.boredom + dt * 0.01, 0, 1);
+    const t = p.traits, act = activityMul();
+    const resting = p.state === "sleep" || p.state === "loaf";
+    p.energy = clamp(p.energy - dt * (resting ? -0.03 : 0.0035 * act * (.6 + t.sleepy)), 0, 1);
+    p.boredom = clamp(p.boredom + dt * 0.009 * (.4 + t.playful), 0, 1);
+    p.hunger = clamp(p.hunger + dt * 0.0035 * (settings.mealtimes && mealHour() ? 1.8 : 1), 0, 1);
+    p.social = clamp(p.social + dt * 0.006, 0, 1);
+    p.attention = clamp(p.attention + dt * 0.007 * (.3 + t.cuddly), 0, 1);
+    const cozy = p.state === "sleep" && (p.inBed || furn.some(f => f.type === "lamp" && f.screen === p.screen && Math.abs(furnCenter(f) - p.x) < 24 * S));
+    p.hp = clamp(p.hp + dt * (resting ? (cozy ? 5 : 1.6) : .45), 5, 100);
+    if (p.state !== "sleep" && p.state !== "knead" && p.inBed) { if (p.inBed.user === p) p.inBed.user = null; p.inBed = null; }
+    if (cheatsOn() && cheats.noHunger) p.hunger = 0;
+    if (cheatsOn() && cheats.happy) { p.fearUntil = 0; p.boredom = Math.min(p.boredom, .3); }
+    p.petted = Math.max(0, p.petted - dt * .5);
     if (p.cool > 0) p.cool -= dt;
+    if (p.bubble && now > p.bubbleUntil) p.bubble = null;
+    p.floats = p.floats.filter(fl => now - fl.t < 1400);
   }
 
   for (const p of pets) {
     if (p.drag) {
       p.x = mouse.x; p.y = mouse.y + CELL * S * 0.82; setAnim(p, "dangle", now);
+      p.heldFor = (p.heldFor || 0) + dt;
+      if (p.heldFor > 3.5 && !p.complained) { p.complained = true; play("meow", { pitch: p.voice * .9 }); if (p.love < 40) addLove(p, -1, now); }
       continue;
     }
-    if (p.air) {
-      const prevY = p.y;
-      p.vy += GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.vy > 0 && p.anim === "pounce" && frameOf("pounce", now - p.t0) < 2) setAnim(p, "pounce", p.t0);
-      const s = landingSurface(p, prevY);
-      if (s !== undefined) {
-        p.air = false; p.vx = 0; p.vy = 0; p.surface = s;
-        if (s) { p.y = winTop(s).y; p.relX = p.x - winTop(s).l; if (p.jumpTarget) unlock("hop"); }
-        else { const si = screenAt(p.x); p.screen = si >= 0 ? si : p.screen; p.y = screenRects[p.screen].ground; p.x = clamp(p.x, ...bounds(p)); }
-        p.jumpTarget = null;
-        doState(p, "sit", now, 900, "crouch");
-      } else if (p.y > H + 200) {
-        // fell into the void between monitors, put it back gently
-        p.air = false; p.surface = null; p.y = (screenRects[p.screen] || screenRects[0]).ground; p.x = clamp(p.x, ...bounds(p));
-      }
-      continue;
-    }
+    if (p.air) { flyStep(p, now, dt); continue; }
     // stick to the surface
     if (p.surface) {
-      const t = winTop(p.surface);
-      if (!t) { p.surface = null; p.air = true; p.vy = 0; continue; }
-      const wantX = t.l + p.relX;
-      if (Math.abs(t.y - p.y) > 2 || Math.abs(wantX - p.x) > 2) { if (p.state !== "walk") unlock("ride"); }
-      p.x = wantX; p.y = t.y;
-      if (p.x < t.l - 4 || p.x > t.r + 4) { p.surface = null; p.air = true; p.vy = 0; p.vx = 0; continue; }
+      const tw = winTop(p.surface);
+      if (!tw) { p.surface = null; p.air = true; p.vy = 0; p.fromY = p.y; continue; }
+      const wantX = tw.l + p.relX;
+      const moved = Math.abs(tw.y - p.y) + Math.abs(wantX - p.x);
+      if (moved > 2) { unlock("ride"); p.rideMoved = (p.rideMoved || 0) + moved; p.rideAt = now; }
+      else if (now - (p.rideAt || 0) > 800) p.rideMoved = 0;
+      // yanked hard: loses its footing. Moved a lot: decides it's had enough and hops down.
+      if (moved > 40) { p.surface = null; p.air = true; p.vy = 0; p.vx = clamp((wantX - p.x) * 6, -500, 500); p.fromY = p.y; p.state = "air"; setAnim(p, "dangle", now); continue; }
+      if (p.rideMoved > 260 && !["air", "lookDown", "walkToEdge"].includes(p.state) && p.state !== "hopping") { p.rideMoved = 0; p.x = wantX; p.y = tw.y; doState(p, "hopping", now, p.react + 600, "sit"); setTimeout(() => { if (p.surface && !p.air && !p.drag) hopDown(p, performance.now()); }, p.react); continue; }
+      p.x = wantX; p.y = tw.y + (p.inBox && p.surface.furn === p.inBox ? (p.boxHide ? 18 : 9) * S : 0);
+      if (p.x < tw.l - 4 || p.x > tw.r + 4) { p.surface = null; p.air = true; p.vy = 0; p.vx = 0; p.fromY = p.y; continue; }
     } else {
       const sr = screenRects[p.screen] || screenRects[0];
       if (sr) p.y = sr.ground;
     }
 
+    perceive(p, now);
     if (makeRoom(p, now)) continue;
-    // hover purring
-    if (p.hover && !["meow", "roll", "belly", "sleep"].includes(p.state)) {
+
+    // hovering: purr, but even the cuddliest pet has had enough at some point
+    if (p.hover && !["meow", "roll", "belly", "trap", "sleep", "swat", "ouch", "air", "tailplay", "boop"].includes(p.state)) {
       if (p.state !== "happy") { doState(p, "happy", now, 600); effect(p, "heart", 1500, now); }
-      p.until = now + 600; p.affection = clamp(p.affection + dt * .05, 0, 1);
+      p.until = now + 600; p.petted += dt * 1.5;
+      addLove(p, dt * .6, now); p.attention = Math.max(0, p.attention - dt * .1);
       if (now - p.hoverSince > 1200) unlock("hello");
+      if (p.petted > 8 + p.traits.cuddly * 18 + p.love / 8) { enough(p, now); }
       continue;
     }
 
-    // music
-    if (music && settings.dance && !["sleep", "meow", "roll", "belly", "air"].includes(p.state) && p.state !== "dance" && !p.state.startsWith("to") && p.state !== "stalk") {
-      doState(p, "dance", now, 999999); effect(p, "note", 999999, now); unlock("dance");
-    }
-    if ((!music || !settings.dance) && p.state === "dance") { p.effect = null; doState(p, "sit", now, 1500); }
-
     switch (p.state) {
-      case "walk": case "walkToJump": case "travel": {
+      case "walk": case "walkToJump": case "walkToEdge": case "travel": case "toAsk": case "toCursor": case "investigate": case "toFurn": {
         const dir = Math.sign(p.target - p.x);
         p.face = dir || p.face;
         const step = p.speed * dt;
+        if (p.state === "toFurn" && p.furn && ROLLERS.includes(p.furn.type)) p.target = furnCenter(p.furn);
         if (p.state !== "travel") { const [lo, hi] = bounds(p); p.target = clamp(p.target, lo, hi); }
+        // a sleeping friend in the way: hop over it instead of walking through
+        const blocker = pets.find(o => sameFloor(p, o) && (o.state === "sleep" || o.state === "loaf") && Math.sign(o.x - p.x) === dir && Math.abs(o.x - p.x) < CELL * S * .75 && Math.abs(p.target - p.x) > Math.abs(o.x - p.x) + CELL * S * .4);
+        if (blocker && p.state !== "travel" && !p.surface) {
+          p.resume = { state: p.state, target: p.target, speed: p.speed, until: p.until, next: p.next, jumpWin: p.jumpWin };
+          p.air = true; p.selfJump = true; p.fromY = p.y; p.vy = -430; p.vx = dir * 210; setAnim(p, "pounce", now); p.state = "air";
+          break;
+        }
         if (Math.abs(p.target - p.x) <= step || now > p.until) {
           p.x = Math.abs(p.target - p.x) <= step ? p.target : p.x;
-          if (p.state === "walkToJump" && p.jumpWin) { jumpOnto(p, p.jumpWin, now); p.jumpWin = null; break; }
-          if (p.state === "travel") { const si = screenAt(p.x); if (si >= 0) p.screen = si; }
-          if (p.surface) { p.relX = p.x - winTop(p.surface).l; }
-          p.boredom = clamp(p.boredom - .3, 0, 1);
-          doState(p, "sit", now, rand(800, 2000));
+          if (p.surface) p.relX = p.x - winTop(p.surface).l;
+          arrive(p, now);
         } else {
           p.x += dir * step;
           if (p.surface) p.relX = p.x - winTop(p.surface).l;
-          if (p.state === "travel") {
-            const si = screenAt(p.x);
-            if (si >= 0 && si !== p.screen) { p.screen = si; unlock("travel"); }
-          }
+          if (p.state === "travel") { const si = screenAt(p.x); if (si >= 0 && si !== p.screen) { p.screen = si; unlock("travel"); } }
         }
         break;
       }
+      case "ask":
+        // sits there looking at you, asks again every few seconds, gives up after a while
+        p.face = cursorHere(now) ? (Math.sign(mouse.x - p.x) || p.face) : p.face;
+        if (now > p.nextAsk) {
+          p.nextAsk = now + rand(3000, 6000) * (1.4 - p.traits.chatty);
+          bubble(p, "fish", 2200, now);
+          setAnim(p, "meow", now); p.t0 = now; play("meow", { pitch: p.voice });
+          setTimeout(() => { if (p.state === "ask") setAnim(p, "sit", performance.now()); }, animLength("meow") + 200);
+        }
+        if (now > p.until) { doState(p, "loaf", now, 4000); p.hunger = Math.max(.4, p.hunger - .2); }
+        break;
+      case "cuddleWait":
+        p.face = cursorHere(now) ? (Math.sign(mouse.x - p.x) || p.face) : p.face;
+        if (now > p.nextAsk && p.love >= 40) { p.nextAsk = now + rand(2500, 5000); bubble(p, "heart", 1800, now); if (Math.random() < p.traits.chatty) play("trill", { pitch: p.voice }); }
+        if (now > p.until) { p.attention *= .5; doState(p, "loaf", now, 3000); }
+        break;
       case "toFriend": {
         const o = p.friend;
-        if (!o || o.air || o.drag || o.surface !== p.surface || o.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
+        if (!o || o.air || o.drag || !sameFloor(p, o)) { doState(p, "sit", now, 1000); break; }
         const gap = o.x - p.x, dir = Math.sign(gap);
         p.face = dir || p.face;
-        if (Math.abs(gap) < CELL * S * 0.95) {
-          // meet: say hi, then either chase, or settle next to each other
-          const mode = o.state === "sleep" || o.state === "loaf" ? "pile" : pick(["hi", "hi", "chase"]);
-          o.face = -p.face;
-          if (mode === "pile") { doState(p, "knead", now, 2400); p.next = "sleep"; effect(p, "heart", 1200, now); }
-          else if (mode === "chase" && settings.petsPlay) {
-            doState(p, "happy", now, 500); effect(p, "alert", 700, now);
-            const [lo, hi] = bounds(o);
-            o.target = o.x + (o.x > p.x ? 1 : -1) * 200; o.target = clamp(o.target, lo, hi);
-            o.speed = 140; o.state = "walk"; setAnim(o, "walk", now); o.until = now + 4000; o.boredom = 0;
-            p.chaseAfter = o; p.next = "chase";
-          } else {
-            doState(p, "happy", now, 1600); effect(p, "heart", 1600, now);
-            if (!["sleep", "meow", "roll", "belly"].includes(o.state)) { doState(o, "happy", now, 1600); effect(o, "heart", 1600, now); }
-            unlock("friends"); play("trill", { pitch: rand(.95, 1.15) });
-          }
-          p.boredom = 0;
-        } else if (now > p.until) doState(p, "sit", now, 1000);
+        if (Math.abs(gap) < CELL * S * 0.95) meet(p, o, now);
+        else if (now > p.until) doState(p, "sit", now, 1000);
         else p.x += dir * p.speed * dt;
         if (p.surface && p.state === "toFriend") p.relX = p.x - winTop(p.surface).l;
         break;
       }
       case "chase": {
         const o = p.chaseAfter;
-        if (!o || now > p.until || o.surface !== p.surface) { doState(p, "sit", now, 1200); unlock("friends"); break; }
+        if (!o || now > p.until || !sameFloor(p, o)) { doState(p, "sit", now, 1200); break; }
         const gap = o.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
-        if (Math.abs(gap) > CELL * S * .95) p.x += dir * 130 * dt;
-        else { doState(p, "happy", now, 1500); effect(p, "heart", 1500, now); doState(o, "happy", now, 1500); unlock("friends"); }
+        if (Math.abs(gap) > CELL * S * .95) p.x += dir * 135 * walkSpd(p) * dt;
+        else {
+          // tag, you're it: sometimes the chase turns around
+          doState(p, "happy", now, 900); effect(p, "heart", 1000, now); bond(p, o, .1); unlock("friends");
+          if (Math.random() < .5 && o.traits.playful > .4 && !BUSY.includes(o.state)) { o.chaseAfter = p; o.next = "chase"; doState(o, "crouch", now, o.react); const [lo, hi] = bounds(p); p.target = clamp(p.x - Math.sign(gap) * 220, lo, hi); p.speed = 140; p.next = null; p.state = "walk"; setAnim(p, "walk", now + 900); p.until = now + 4000; }
+          else if (!BUSY.includes(o.state)) { doState(o, "happy", now, 1200); }
+        }
         if (p.surface) p.relX = p.x - winTop(p.surface).l;
         break;
       }
@@ -1307,10 +1678,10 @@ function update(now, dt) {
         if (!y || p.surface || y.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
         const gap = y.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
         const buddy = pets.find(o => o !== p && o.state === "bat" && Math.abs(o.x - p.x) < CELL * S * .9);
-        if (buddy && Math.abs(gap) < CELL * S * 1.2) { doState(p, "crouch", now, 900); p.next = "toYarn"; }
+        if (buddy && Math.abs(gap) < CELL * S * 1.2) { doState(p, "crouch", now, 700 + p.react); p.next = "toYarn"; }
         else if (Math.abs(gap) < CELL * S * .55) {
-          doState(p, "bat", now, animLength("bat") + 120); p.next = "toYarn";
-          setTimeout(() => { if (toys.yarn) { toys.yarn.vx = p.face * rand(120, 260); toys.yarn.bats++; if (toys.yarn.bats >= 3) unlock("yarn"); } }, 200);
+          doState(p, "bat", now, animLength("bat") + 120 + rand(0, 400)); p.next = Math.random() < .85 ? "toYarn" : null;
+          setTimeout(() => { if (toys.yarn) { toys.yarn.vx = p.face * rand(120, 300); toys.yarn.bats++; addLove(p, .3, performance.now()); p.boredom = Math.max(0, p.boredom - .15); if (toys.yarn.bats === 3) { unlock("yarn"); earn(1); } } }, 200);
         } else if (now > p.until) doState(p, "sit", now, 1000);
         else p.x += dir * p.speed * dt;
         break;
@@ -1319,48 +1690,67 @@ function update(now, dt) {
         const f = toys.fish;
         if (!f) { doState(p, "sit", now, 1000); break; }
         const gap = f.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
-        if (Math.abs(gap) < CELL * S * .5) { doState(p, "eat", now, 2600, "loaf"); }
+        if (Math.abs(gap) < CELL * S * .5) doState(p, "eat", now, 2600, "loaf");
         else if (now > p.until) { toys.fish = null; doState(p, "sit", now, 1000); }
         else p.x += dir * p.speed * dt;
         break;
       }
       case "eat":
         if (toys.fish) toys.fish.left = clamp((p.until - now) / 2600, 0, 1);
-        if (now > p.until) { toys.fish = null; p.energy = 1; p.affection = 1; doState(p, "happy", now, 1600); effect(p, "heart", 1600, now); }
+        if (now > p.until) {
+          const special = toys.fish && toys.fish.kind;
+          toys.fish = null; p.hunger = 0; p.energy = Math.min(1, p.energy + .2); p.hp = Math.min(100, p.hp + (special === "salmon" ? 60 : 25)); p.justAte = true;
+          addLove(p, special ? 10 : 6, now);
+          if (special === "cream") { p.boredom = 0; p.attention = 0; p.fearUntil = 0; for (let i = 0; i < 4; i++) p.floats.push({ kind: "heart", t: now + i * 80, dx: rand(-12, 12) }); } doState(p, "happy", now, 1600); effect(p, "heart", 1600, now);
+          if (Math.random() < p.traits.chatty) play("trill", { pitch: p.voice });
+        }
         break;
       case "stalk": {
         const f = toys.fly;
-        if (!f || f.leaving) { doState(p, "sit", now, 1000); break; }
+        if (!f || f.leaving) { doState(p, "sit_tail", now, 1400); break; }
         const gap = f.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
-        if (Math.abs(gap) > 110) { setAnim(p, "walk", now); p.x += dir * 55 * dt; }
+        if (Math.abs(gap) > 110) { setAnim(p, "walk", now); p.x += dir * 55 * walkSpd(p) * dt; }
         else if (f.y > p.y - 150) {
           setAnim(p, "crouch", now);
-          if (!p.chirped) { p.chirped = true; play("chirp"); }
-          if (Math.random() < dt * 1.2) {
+          if (!p.chirped) { p.chirped = true; play("chirp", { pitch: p.voice }); }
+          if (Math.random() < dt * (.6 + p.traits.bold)) {
             p.chirped = false;
-            // pounce! about a third of the time it works, same as the mod
-            p.air = true; p.vy = -560; p.vx = dir * 160; setAnim(p, "pounce", now); p.state = "air";
-            if (Math.random() < .36) { f.caught = true; f.leaving = true; setTimeout(() => { toys.fly = null; effect(p, "heart", 1500, performance.now()); unlock("fly"); }, 350); }
-            else { f.leaving = true; }
+            p.air = true; p.fromY = p.y; p.vy = -560; p.vx = dir * 160; setAnim(p, "pounce", now); p.state = "air";
+            // about a third of the time it works, same as the mod
+            if (Math.random() < .36) { f.caught = true; f.leaving = true; setTimeout(() => { toys.fly = null; effect(p, "heart", 1500, performance.now()); addLove(p, 1, performance.now()); earn(2); unlock("fly"); }, 350); }
+            else f.leaving = true;
           }
         } else setAnim(p, "crouch", now);
-        if (now > p.until) doState(p, "sit", now, 1000);
+        if (now > p.until) { doState(p, "sit", now, 1000); if (f) f.hunter = null; }
         break;
       }
       case "pounceWait":
+        // wiggle, wiggle... then go for where the cursor is now (or where it's heading)
         if (now > p.until) {
-          const dir = Math.sign(mouse.x - p.x) || p.face; p.face = dir;
-          p.air = true; p.vy = -430; p.vx = dir * clamp(Math.abs(mouse.x - p.x) * 1.6, 60, 260); setAnim(p, "pounce", now); p.state = "air";
+          const lead = clamp((mouse.x - mouse.lx2) * 3, -120, 120) || 0;
+          const aim = mouse.x + lead;
+          const dir = Math.sign(aim - p.x) || p.face; p.face = dir;
+          p.air = true; p.huntCursor = true; p.fromY = p.y; p.vy = -380 - p.traits.bold * 140; p.vx = dir * clamp(Math.abs(aim - p.x) * 1.5, 60, 280); setAnim(p, "pounce", now); p.state = "air";
           unlock("pounce");
         }
+        break;
+      case "trap":
+        if (now > p.until) { p.state = "belly"; setAnim(p, "belly", now); p.until = now + 2000; }
+        break;
+      case "belly":
+        // on its back: every click is a belly rub, until it's had enough (or it was a trap)
+        if (now > p.until) { p.rubs = 0; doState(p, "sit", now, 700, "wake"); }
         break;
       default:
         if (now > p.until) {
           const nx = p.next; p.next = null;
-          if (nx === "toYarn" && toys.yarn) { p.state = "toYarn"; setAnim(p, "walk", now); p.until = now + 8000; }
-          else if (nx === "chase") { p.state = "chase"; setAnim(p, "walk", now); p.until = now + 4000; }
+          if (nx === "toYarn" && toys.yarn) goTo(p, "toYarn", now, 80);
+          else if (nx === "chase" && p.chaseAfter) { p.state = "chase"; setAnim(p, "walk", now); p.until = now + 4500; }
+          else if (nx === "flee") { const [lo, hi] = bounds(p); p.target = clamp(p.x - Math.sign(mouse.x - p.x) * rand(120, 220), lo, hi); p.speed = 110 * walkSpd(p); p.state = "walk"; setAnim(p, "walk", now); p.until = now + 4000; }
+          else if (p.resumeAfter) { const r = p.resumeAfter; p.resumeAfter = null; p.state = r.state; p.target = r.target; p.speed = r.speed; p.until = now + 8000; p.jumpWin = r.jumpWin; setAnim(p, "walk", now); }
           else if (nx) startState(p, nx, now);
           else chooseNext(p, now);
+          if (p.inBox && p.state !== "sit" && p.state !== "loaf" && p.state !== "air" && !p.next) { startState(p, "leaveBox", now); }
         }
     }
     if (p.effect && now > p.effectUntil) p.effect = null;
@@ -1376,15 +1766,17 @@ function update(now, dt) {
   while (prints.length && now - prints[0].t > 2600) prints.shift();
   if (prints.length > 140) prints.splice(0, prints.length - 140);
 
-  // gifts now and then from a happy pet
-  if (settings.toys && pets.length && Math.random() < dt / 70 && toys.gifts.length < 2) {
+  // a pet that loves you leaves gifts now and then
+  if (settings.toys && pets.length && Math.random() < dt / 60 && toys.gifts.length < 2) {
     const p = pick(pets);
-    if (!p.air && !p.surface && !p.drag && p.affection > .55) toys.gifts.push({ x: p.x - p.face * 26, y: (screenRects[p.screen] || screenRects[0]).ground, screen: p.screen });
+    if (!p.air && !p.surface && !p.drag && p.love > 25 && Math.random() < p.love / 100) toys.gifts.push({ x: p.x - p.face * 26, y: (screenRects[p.screen] || screenRects[0]).ground, screen: p.screen });
   }
-  // butterflies drop by on their own too
-  if (settings.toys && !toys.fly && Math.random() < dt / 90) letButterfly();
+  const feeder = furn.some(f => f.type === "feeder");
+  if (settings.toys && !toys.fly && Math.random() < dt / (feeder ? 25 : 90)) letButterfly();
+  updateDeliveries(now, dt); updateRollers(dt);
+  for (const f of furn.slice()) if (f.temp && now > f.temp && !pets.some(p => p.inBox === f)) removeFurn(f);
+  for (const f of furn) if (f.type === "mouse" && Math.random() < dt / 9) { const r = rollerOf(f); r.vx = (Math.random() < .5 ? -1 : 1) * rand(200, 380); }
 
-  // yarn physics
   if (toys.yarn) {
     const y = toys.yarn, sr = screenRects[y.screen] || screenRects[0];
     y.x += y.vx * dt; y.vx *= Math.pow(.35, dt);
@@ -1392,7 +1784,6 @@ function update(now, dt) {
     if (y.x > sr.r - 16) { y.x = sr.r - 16; y.vx = -Math.abs(y.vx); }
     y.y = sr.ground;
   }
-  // butterfly path
   if (toys.fly) {
     const f = toys.fly, sr = screenRects[f.screen] || screenRects[0];
     f.t += dt;
@@ -1402,6 +1793,132 @@ function update(now, dt) {
       if (f.x > sr.r - 10) toys.fly = null;
     }
   }
+}
+
+function arrive(p, now) {
+  const st = p.state;
+  p.boredom = clamp(p.boredom - .2, 0, 1);
+  if (st === "walkToJump" && p.jumpWin) { startState(p, "lookUp", now); return; }
+  if (st === "walkToEdge") { startState(p, "lookDown", now); return; }
+  if (st === "toFurn") { arriveFurniture(p, now); return; }
+  if (st === "travel") { const si = screenAt(p.x); if (si >= 0) p.screen = si; }
+  if (st === "toAsk") { p.state = "ask"; setAnim(p, "sit", now); p.until = now + rand(14000, 22000); p.nextAsk = now + 300; return; }
+  if (st === "toCursor") {
+    p.state = "cuddleWait"; setAnim(p, p.love >= 60 ? "loaf" : "sit", now); p.until = now + rand(6000, 12000); p.nextAsk = now + 400;
+    p.face = Math.sign(mouse.x - p.x) || p.face; return;
+  }
+  if (st === "investigate") {
+    // looks up at the window, sometimes decides to check it out from the top
+    doState(p, "sit", now, rand(900, 1800)); effect(p, "alert", 900, now);
+    if (settings.jumpWindows && Math.random() < .4 + p.traits.bold * .4 && p.invWin) { p.jumpWin = p.invWin; p.state = "walkToJump"; p.until = now + 600; p.target = p.x; }
+    return;
+  }
+  const nx = p.next;
+  if (nx === "knead") { p.next = null; startState(p, "knead", now); return; }
+  doState(p, "sit", now, rand(800, 2000));
+}
+
+function meet(p, o, now) {
+  o.face = -p.face;
+  bond(p, o, .06);
+  if (o.state === "sleep" || o.state === "loaf") {
+    // nap together
+    doState(p, "knead", now, 2400); p.next = "sleep"; effect(p, "heart", 1200, now); bond(p, o, .1);
+  } else if (p.playTag && settings.petsPlay && !BUSY.includes(o.state)) {
+    doState(p, "crouch", now, 500 + rand(0, 400)); effect(p, "alert", 700, now);
+    // the other one notices a moment later and runs
+    setTimeout(() => {
+      if (o.drag || o.air || BUSY.includes(o.state)) return;
+      const [lo, hi] = bounds(o);
+      o.target = clamp(o.x + (o.x > p.x ? 1 : -1) * rand(160, 260), lo, hi);
+      o.speed = 145 * walkSpd(o); o.state = "walk"; setAnim(o, "walk", performance.now()); o.until = performance.now() + 4000; o.boredom = 0;
+    }, o.react);
+    p.chaseAfter = o; p.next = "chase";
+  } else {
+    // say hi: the greeting, and a moment later the answer
+    doState(p, "happy", now, 1600); effect(p, "heart", 1600, now); play("trill", { pitch: p.voice });
+    setTimeout(() => {
+      if (BUSY.includes(o.state) || o.drag || o.air) return;
+      const n = performance.now(); o.face = Math.sign(p.x - o.x) || o.face;
+      doState(o, Math.random() < .5 ? "happy" : "groom", n, 1500); effect(o, "heart", 1300, n);
+      if (Math.random() < o.traits.chatty) play("trill", { pitch: o.voice });
+    }, o.react + rand(100, 500));
+    unlock("friends");
+  }
+  p.boredom = 0; p.social = 0;
+}
+
+function enough(p, now) {
+  // overpetted: a little swat at your hand, then off it goes for a bit
+  p.petted = 0; p.hover = false;
+  doState(p, "swat", now, animLength("bat") + 300, "bat"); effect(p, "alert", 700, now);
+  p.next = "flee"; p.cool = 5; p.attention = 0;
+  unlock("enough");
+}
+
+// flying, falling, being thrown
+function flyStep(p, now, dt) {
+  const prevY = p.y;
+  p.vy += GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  if (p.anim === "pounce") p.fixFrame = p.vy < -120 ? 0 : 1;
+  // bounce off the screen edges
+  const si = nearestScreen(p.x), sr = screenRects[si];
+  if (sr) {
+    const m = CELL * S * .3;
+    if ((p.x < sr.l + m && p.vx < 0) || (p.x > sr.r - m && p.vx > 0)) {
+      const crossing = settings.monitors === "all" && screenRects.length > 1 && ((si === 0 && p.vx > 0) || (si === 1 && p.vx < 0));
+      if (!crossing) {
+        const hit = Math.abs(p.vx);
+        p.x = clamp(p.x, sr.l + m, sr.r - m); p.vx = -p.vx * .4;
+        if (p.thrown && hit > 700) hurt(p, (hit - 700) / 40, now);
+      }
+    }
+    if (p.y < sr.top - 120 && p.vy < 0) { p.y = sr.top - 120; p.vy = 0; }
+  }
+  const s = landingSurface(p, prevY);
+  if (s !== undefined) land(p, s, now);
+  else if (p.y > H + 50 || (screenAt(p.x) < 0 && p.y > (screenRects[si] || {}).ground)) {
+    // fell into the gap between the monitors: scramble onto the nearest one
+    p.x = clamp(p.x, ...[(screenRects[si].l + CELL * S * .5), (screenRects[si].r - CELL * S * .5)]); p.screen = si;
+    land(p, null, now);
+  }
+}
+function land(p, s, now) {
+  const impact = p.vy, fell = p.y - (p.fromY || p.y);
+  p.air = false; p.vx = 0; p.vy = 0; p.surface = s; p.huntCursor = false;
+  if (s) { const t = winTop(s); p.y = t.y; p.relX = p.x - t.l; if (p.jumpTarget === s) unlock("hop"); }
+  else { const si = screenAt(p.x); p.screen = si >= 0 ? si : nearestScreen(p.x); p.y = screenRects[p.screen].ground; p.x = clamp(p.x, ...bounds(p)); }
+  p.jumpTarget = null;
+  const wasThrown = p.thrown; p.thrown = false;
+  p.fixFrame = null;
+  if (p.selfJump && !wasThrown) {
+    p.selfJump = false;
+    const drop = Math.max(0, impact - 300);
+    if (p.resume) { const r = p.resume; p.resume = null; p.state = r.state; p.target = r.target; p.speed = r.speed; p.until = r.until; p.next = r.next; p.jumpWin = r.jumpWin; doState(p, "landing", now, 180, "crouch"); p.next = null; p.resumeAfter = r; return; }
+    doState(p, "landing", now, 220 + drop * .35, "crouch");
+    if (s && p.goal) p.next = "jump";
+    return;
+  }
+  p.selfJump = false;
+  // a soft landing is fine, cats are good at that. A hard one hurts a bit.
+  let dmg = Math.max(0, (impact - 820) / 22) + (wasThrown ? 3 : 0);
+  if (s && s.soft) { dmg = 0; p.thrown = false; effect(p, "heart", 900, now); if (wasThrown) { doState(p, "loaf", now, 1500); return; } }
+  if (wasThrown || dmg > 4) {
+    if (wasThrown) addLove(p, -(2 + dmg * .25), now);
+    else if (dmg > 4) addLove(p, -dmg * .15, now);
+    hurt(p, dmg, now);
+    p.fearUntil = now + (wasThrown ? 22000 : 8000) * (1.3 - p.love / 100);
+    doState(p, "ouch", now, settings.loveMeter && settings.bumps && dmg > 6 ? 2400 : 900, dmg > 6 ? "loaf" : "crouch");
+    if (settings.loveMeter && settings.bumps && dmg > 6) p.next = "flee";
+    p.resume = null;
+    return;
+  }
+  if (p.resume) {
+    const r = p.resume; p.resume = null;
+    p.state = r.state; p.target = r.target; p.speed = r.speed; p.until = r.until; p.next = r.next; p.jumpWin = r.jumpWin; setAnim(p, "walk", now);
+    return;
+  }
+  doState(p, "sit", now, 700 + rand(0, 500), "crouch");
 }
 
 function draw(now) {
@@ -1422,40 +1939,95 @@ function draw(now) {
     }
     g.globalAlpha = 1;
   }
+  for (const f of furn) if (f.type === "lamp") { const sr = screenRects[f.screen]; if (sr) drawFurn(g, "lamp", f.x, sr.ground, S, "glow", now); }
+  drawWorldItems(now, "back");
   for (const gift of toys.gifts) drawItem(g, "gift", 0, gift.x, gift.y, S, false);
-  if (toys.fish) {
-    g.save(); g.globalAlpha = .25 + .75 * toys.fish.left;
-    drawItem(g, "fish", 0, toys.fish.x, toys.fish.y, S, false); g.restore();
-  }
+  if (toys.fish) { g.save(); g.globalAlpha = .25 + .75 * toys.fish.left; drawItem(g, "fish", 0, toys.fish.x, toys.fish.y, S, false); g.restore(); }
   if (toys.yarn) drawItem(g, "yarn", Math.floor(Math.abs(toys.yarn.x) / 14) % 2, toys.yarn.x, toys.yarn.y, S, false);
 
   const hat = currentHat();
   for (const p of [...pets].sort((a, b) => (a.drag ? 1 : 0) - (b.drag ? 1 : 0))) {
-    const f = frameOf(p.anim, now - p.t0);
+    const f = p.fixFrame != null && p.anim === "pounce" ? p.fixFrame : frameOf(p.anim, now - p.t0);
     const flip = p.face < 0;
-    const x = Math.round(p.x - sz / 2), y = Math.round(p.y - sz);
+    // a hurt pet limps: a small bob while walking
+    const limp = p.anim === "walk" && settings.loveMeter && settings.bumps && p.hp < 70 ? Math.round(Math.abs(Math.sin(now / 140)) * S) : 0;
+    const x = Math.round(p.x - sz / 2), y = Math.round(p.y - sz) + limp;
     if (settings.ghost) { g.save(); g.globalAlpha = .6; }
+    const clipBox = p.inBox && p.boxHide && screenRects[p.screen];
+    if (clipBox) { g.save(); g.beginPath(); g.rect(0, 0, W, screenRects[p.screen].ground); g.clip(); }
     drawCell(g, p.anim, f, x, y, S, flip);
+    if (clipBox) g.restore();
     const anc = A[p.anim].anchors[f];
-    if (anc && hat && anc[2]) {
-      const ax = flip ? CELL - anc[0] : anc[0];
-      drawItem(g, hat, 0, x + ax * S, y + (anc[1] + 1) * S, S, flip);
-    }
+    const a = anc || [16, 8];
+    const ax = x + (flip ? CELL - a[0] : a[0]) * S, ay = y + a[1] * S;
+    if (anc && hat && anc[2]) drawItem(g, hat, 0, ax, ay + S, S, flip);
+    drawWear(p, ax, ay, flip, anc, now);
+    if (settings.loveMeter && settings.bumps && p.hp < 70 && anc && anc[2] && !hat) plaster(ax + (flip ? 2 : -2) * S, ay + 2 * S);
+    if (now < p.dizzyUntil && settings.effects) stars(ax, ay - 2 * S, now);
     if (p.effect) {
       const ef = frameOf(p.effect, now);
-      const a = anc || [16, 8];
-      const ax = flip ? CELL - a[0] : a[0];
       const bob = Math.sin(now / 260) * S;
-      const ex = p.effect === "zzz" ? x + (ax + 8 * (flip ? -1 : 1)) * S : x + ax * S;
-      drawItem(g, p.effect, ef, ex, y + (a[1] - 3) * S + bob, S, false);
+      const ex = p.effect === "zzz" ? ax + 8 * (flip ? -1 : 1) * S : ax;
+      drawItem(g, p.effect, ef, ex, ay - 3 * S + bob, S, false);
     }
+    if (p.bubble && !p.effect) thought(p.bubble, ax + 10 * S * (flip ? -1 : 1), ay - 2 * S, now);
+    if (settings.loveMeter && (now < p.showLoveUntil || p.hover)) loveBar(p, x + sz / 2, y + 2 * S);
+    for (const fl of p.floats) floatIcon(fl, ax + fl.dx, ay - 4 * S, now);
     if (settings.ghost) g.restore();
   }
-  if (toys.fly) {
-    const f = toys.fly;
-    const fr = Math.floor(now / 120) % 2;
-    if (!f.caught) drawItem(g, "butterfly", fr, f.x, f.y, S, false);
+  for (const f of furn) if (f.type === "tunnel") { const sr = screenRects[f.screen]; if (sr && pets.some(p => !p.air && !p.surface && p.screen === f.screen && Math.abs(p.x - furnCenter(f)) < ITEMS.tunnel.w * S / 2 - 4)) drawFurn(g, "tunnel", f.x, sr.ground, S, "front", now); }
+  drawWorldItems(now, "front");
+  if (toys.fly && !toys.fly.caught) drawItem(g, "butterfly", Math.floor(now / 120) % 2, toys.fly.x, toys.fly.y, S, false);
+}
+
+// tiny pixel drawings that aren't on the sheet
+const PX = {
+  heart: ["0110110", "1221221", "1222221", "0122210", "0012100", "0001000"],
+  broken: ["0110110", "1221021", "1220221", "0122010", "0012100", "0001000"],
+  plaster: ["11111", "13331", "13431", "11111"],
+  star: ["010", "151", "010"]
+};
+const PXC = { "1": "#3b2314", "2": "#e8475b", "3": "#fde6c4", "4": "#f4a0a8", "5": "#f5d442" };
+function pix(name, cx, by, s, alpha) {
+  const rows = PX[name], w = rows[0].length, h = rows.length;
+  const x0 = Math.round(cx - w * s / 2), y0 = Math.round(by - h * s);
+  g.save(); if (alpha != null) g.globalAlpha *= alpha;
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = rows[r][c]; if (ch === "0") continue;
+    g.fillStyle = PXC[ch]; g.fillRect(x0 + c * s, y0 + r * s, s, s);
   }
+  g.restore();
+}
+function plaster(cx, by) { pix("plaster", cx, by, Math.max(1, S - 1)); }
+function stars(cx, cy, now) {
+  for (let i = 0; i < 3; i++) {
+    const a = now / 260 + i * 2.1;
+    pix("star", cx + Math.cos(a) * 7 * S, cy + Math.sin(a) * 2 * S, Math.max(1, S - 1));
+  }
+}
+function thought(icon, cx, by, now) {
+  const s = Math.max(1, S - 1), w = 14 * s, h = 12 * s;
+  const x0 = Math.round(cx - w / 2), y0 = Math.round(by - h - 4 * s + Math.sin(now / 400) * s);
+  g.fillStyle = "#3b2314"; g.fillRect(x0 + s, y0, w - 2 * s, h); g.fillRect(x0, y0 + s, w, h - 2 * s);
+  g.fillStyle = "#ffffff"; g.fillRect(x0 + 2 * s, y0 + s, w - 4 * s, h - 2 * s); g.fillRect(x0 + s, y0 + 2 * s, w - 2 * s, h - 4 * s);
+  g.fillStyle = "#3b2314"; g.fillRect(x0 + 2 * s, y0 + h + s, 3 * s, 3 * s); g.fillRect(x0, y0 + h + 4 * s, 2 * s, 2 * s);
+  g.fillStyle = "#ffffff"; g.fillRect(x0 + 3 * s, y0 + h + 2 * s, s, s);
+  const mid = x0 + w / 2, bottom = y0 + h - 2 * s;
+  if (icon === "heart" || icon === "broken" || icon === "plaster") pix(icon, mid, bottom, s);
+  else if (boxes[icon]) { const b = boxes[icon][0]; const k = Math.max(1, Math.floor(Math.min((w - 4 * s) / b.w, (h - 4 * s) / b.h))); drawItem(g, icon, 0, mid, bottom, k, false); }
+}
+function loveBar(p, cx, by) {
+  const s = Math.max(1, S - 2) || 1, n = 5, full = p.love / 20;
+  const step = 8 * s, x0 = cx - (n * step) / 2 + step / 2;
+  for (let i = 0; i < n; i++) {
+    const fill = clamp(full - i, 0, 1);
+    pix("heart", x0 + i * step, by, s, fill > 0 ? .35 + .65 * fill : .25);
+  }
+}
+function floatIcon(fl, cx, by, now) {
+  const k = (now - fl.t) / 1400, s = Math.max(1, S - 1);
+  if (fl.kind === "ouch") { g.save(); g.globalAlpha = 1 - k; g.fillStyle = "#e8475b"; g.font = "700 " + (6 * s) + "px " + getComputedStyle(document.body).getPropertyValue("--font-display"); g.textAlign = "center"; g.fillText("ouch", cx, by - k * 18 * s); g.restore(); return; }
+  pix(fl.kind, cx, by - k * 16 * s, s, 1 - k);
 }
 
 /* ---------------- hats ---------------- */
@@ -1483,9 +2055,25 @@ function petAt(x, y) {
   const sz = CELL * S;
   for (let i = pets.length - 1; i >= 0; i--) {
     const p = pets[i];
-    if (x > p.x - sz * .42 && x < p.x + sz * .42 && y > p.y - sz * .72 && y < p.y + 2) return p;
+    if (x > p.x - sz * .45 && x < p.x + sz * .45 && y > p.y - sz * .8 && y < p.y + 2) return p;
   }
   return null;
+}
+// which part of the pet is under the cursor: head, face, back, belly or tail
+function zoneAt(p, x, y) {
+  if (p.state === "belly" || p.anim === "belly") return "belly";
+  const sz = CELL * S, f = frameOf(p.anim, performance.now() - p.t0);
+  const anc = A[p.anim].anchors[f];
+  // into sprite pixels, facing right
+  let sx = (x - (p.x - sz / 2)) / S, sy = (y - (p.y - sz)) / S;
+  if (p.face < 0) sx = CELL - sx;
+  if (anc && anc[2]) {
+    const [hx, hy] = anc;
+    if (sy < hy + 8 && Math.abs(sx - hx) < 7) return sx > hx + 2.5 && sy > hy + 3 ? "face" : "head";
+    if (sx < hx - 13) return "tail";
+    if (sy > 23 && sx > hx - 13 && sx < hx + 3) return "belly";
+  }
+  return "back";
 }
 function itemAt(x, y) {
   const r = 9 * S;
@@ -1494,7 +2082,8 @@ function itemAt(x, y) {
   return null;
 }
 
-let down = null, lastClick = { t: 0, p: null }, winDrag = null;
+let down = null, lastClick = { t: 0, p: null }, winDrag = null, furnDrag = null;
+const dragTrail = [];
 
 stage.addEventListener("pointerdown", e => {
   if (e.button === 2) return;
@@ -1503,15 +2092,22 @@ stage.addEventListener("pointerdown", e => {
   const bar = e.target.closest(".dwin-bar");
   const p = petAt(pt.x, pt.y);
   if (p) {
-    down = { p, x: pt.x, y: pt.y, moved: false, id: e.pointerId };
+    down = { p, x: pt.x, y: pt.y, moved: false, id: e.pointerId, zone: zoneAt(p, pt.x, pt.y) };
     stage.setPointerCapture(e.pointerId);
     e.preventDefault();
     return;
   }
+  const dv = deliveryAt(pt.x, pt.y);
+  if (dv) { openDelivery(dv); e.preventDefault(); return; }
+  const fu = furnAt(pt.x, pt.y);
+  if (fu) {
+    furnDrag = { f: fu, x0: pt.x, moved: false, id: e.pointerId, xr0: fu.xr };
+    stage.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   const it = itemAt(pt.x, pt.y);
   if (it) {
-    if (it[0] === "gift") { toys.gifts.splice(toys.gifts.indexOf(it[1]), 1); gifts++; store.set("gifts", gifts); unlock("gift"); toastText("A toy mouse! That's gift number " + gifts + "."); }
-    if (it[0] === "yarn") { it[1].vx = (Math.random() < .5 ? -1 : 1) * 320; yarnPlayers().forEach(q => { q.state = "toYarn"; q.speed = 90; setAnim(q, "walk", performance.now()); q.until = performance.now() + 9000; }); }
+    if (it[0] === "gift") { toys.gifts.splice(toys.gifts.indexOf(it[1]), 1); gifts++; store.set("gifts", gifts); unlock("gift"); earn(3); toastText("A toy mouse! That's gift number " + gifts + "."); }
+    if (it[0] === "yarn") { it[1].vx = (Math.random() < .5 ? -1 : 1) * 320; callToYarn(yarnPlayers()); }
     e.preventDefault();
     return;
   }
@@ -1529,9 +2125,22 @@ stage.addEventListener("pointermove", e => {
   const now = performance.now();
   const dtm = Math.max(1, now - mouse.lt);
   mouse.speed = Math.hypot(pt.x - mouse.lx, pt.y - mouse.ly) / dtm * 1000;
-  mouse.lx = pt.x; mouse.ly = pt.y; mouse.lt = now;
-  mouse.x = pt.x; mouse.y = pt.y;
+  mouse.lx2 = mouse.x; mouse.lx = pt.x; mouse.ly = pt.y; mouse.lt = now;
+  mouse.x = pt.x; mouse.y = pt.y; mouse.inside = true; lastMouseMove = now;
+  if (mouse.speed > 1300 && Math.abs(pt.y - ((screenRects[0] || { ground: H }).ground)) < 200) mouse.fastAt = now;
 
+  if (furnDrag) {
+    const fd = furnDrag;
+    if (Math.abs(pt.x - fd.x0) > 5) fd.moved = true;
+    if (fd.moved) {
+      const si = screenAt(pt.x), scr = si >= 0 ? si : fd.f.screen;
+      if (fd.f.type !== "disco" && settings.monitors === "all") fd.f.screen = scr;
+      const sr = screenRects[fd.f.screen];
+      fd.f.xr = clamp((pt.x - sr.l - ITEMS[fd.f.type].w * S / 2) / (sr.r - sr.l), 0, .97);
+      for (const q of pets) if (q.surface && q.surface.plat && q.surface.furn === fd.f) { /* riders ride along */ }
+    }
+    return;
+  }
   if (winDrag) {
     const { w, dx, dy, s } = winDrag;
     const nx = clamp(e.clientX - s.left - dx, -40, s.width - 80);
@@ -1540,69 +2149,168 @@ stage.addEventListener("pointermove", e => {
     return;
   }
   if (down) {
+    dragTrail.push({ x: pt.x, y: pt.y, t: now });
+    while (dragTrail.length && now - dragTrail[0].t > 90) dragTrail.shift();
     if (!down.moved && Math.hypot(pt.x - down.x, pt.y - down.y) > 6) {
-      down.moved = true; down.p.drag = true; down.p.surface = null; down.p.air = false; down.p.effect = null;
-      down.p.hover = false; purr(false); tip.hidden = true; unlock("scruff");
+      down.moved = true; const q = down.p;
+      q.drag = true; q.surface = null; q.air = false; q.effect = null; q.bubble = null; q.heldFor = 0; q.complained = false;
+      q.hover = false; purr(false); tip.hidden = true; unlock("scruff");
     }
     return;
   }
-  // hover
   const p = e.pointerType === "mouse" ? petAt(pt.x, pt.y) : null;
   for (const q of pets) {
-    const h = q === p;
-    if (h && !q.hover) { q.hoverSince = now; }
-    q.hover = h && q.state !== "sleep";
+    const h = q === p && q.state !== "sleep" && now > q.fearUntil;
+    if (h && !q.hover) q.hoverSince = now;
+    q.hover = h;
+    // a wary pet backs off from a hand that comes too close
+    if (q === p && now < q.fearUntil && !BUSY.includes(q.state) && q.state !== "walk") { q.next = "flee"; doState(q, "sit", now, q.react * .5); effect(q, "alert", 800, now); }
   }
   if (p) {
     stage.style.cursor = "pointer";
     tip.hidden = false;
     tip.textContent = p.name + " · day " + dayCount(p.born) + " · " + moodOf(p);
-    tip.style.left = clamp(pt.x + 14, 0, W - 180) + "px"; tip.style.top = (pt.y - 34) + "px";
-    purr(p.state !== "sleep");
+    tip.style.left = clamp(pt.x + 14, 0, W - 220) + "px"; tip.style.top = (pt.y - 34) + "px";
+    purr(p.hover);
   } else {
     stage.style.cursor = itemAt(pt.x, pt.y) ? "pointer" : "";
     tip.hidden = true; purr(false);
   }
-  // fast cursor near the taskbar: crouch, wiggle, pounce
-  if (settings.chaseCursor && mouse.speed > 1400) {
-    for (const q of pets) {
-      if (q.air || q.drag || q.cool > 0 || ["sleep", "pounceWait", "meow", "roll", "belly", "eat", "dance"].includes(q.state)) continue;
-      if (Math.abs(pt.x - q.x) < 260 && Math.abs(pt.y - q.y) < 140) {
-        doState(q, "pounceWait", now, 650, "crouch"); q.cool = 4;
-      }
-    }
-  }
 });
 
-function release(e) {
-  if (winDrag) { try { stage.releasePointerCapture(winDrag.id); } catch (_) {} winDrag = null; return; }
+function release() {
+  if (furnDrag) {
+    const fd = furnDrag; furnDrag = null;
+    try { stage.releasePointerCapture(fd.id); } catch (_) {}
+    if (!fd.moved) {
+      const f = fd.f, now = performance.now();
+      if (f.type === "bowl") { if (!f.full) { f.full = true; toastText("Bowl filled."); } }
+      else if (ROLLERS.includes(f.type)) { rollerOf(f).vx = (Math.random() < .5 ? -1 : 1) * 340; if (f.type === "ball") jingle(); callRoller(f); }
+      else if (f.type === "nip") { pets.filter(q => q.screen === f.screen && !BUSY.includes(q.state)).forEach(q => setTimeout(() => { if (!BUSY.includes(q.state)) { q.furn = f; q.furnAct = "sniff"; q.target = clamp(furnCenter(f), ...bounds(q)); goTo(q, "toFurn", performance.now(), 80); } }, q.react)); }
+    } else { saveShop(); unlock("designer"); }
+    return;
+  }
+  if (winDrag) {
+    try { stage.releasePointerCapture(winDrag.id); } catch (_) {}
+    winMoved = { w: winDrag.w, at: performance.now() };
+    winDrag = null; return;
+  }
   if (!down) return;
   const p = down.p, now = performance.now();
   try { stage.releasePointerCapture(down.id); } catch (_) {}
   if (down.moved) {
-    p.drag = false; p.air = true; p.vy = 0; p.vx = 0;
-    const si = screenAt(p.x); if (si >= 0) p.screen = si; else { p.x = clamp(p.x, ...bounds(p)); }
-    setAnim(p, "dangle", now); p.state = "air";
-  } else if (now - lastClick.t < 320 && lastClick.p === p) {
-    doState(p, "roll", now, animLength("roll")); p.next = "belly"; p.effect = null;
-    setTimeout(() => { if (p.state === "belly" || p.anim === "belly") unlock("belly"); }, animLength("roll") + 300);
-    lastClick = { t: 0, p: null };
+    // let go: drop it, or throw it if the hand was moving fast
+    let vx = 0, vy = 0;
+    if (dragTrail.length > 1) { const a = dragTrail[0], b = dragTrail[dragTrail.length - 1], dtt = Math.max(16, b.t - a.t) / 1000; vx = (b.x - a.x) / dtt; vy = (b.y - a.y) / dtt; }
+    dragTrail.length = 0;
+    p.drag = false; p.air = true; p.fromY = p.y;
+    p.vx = clamp(vx, -1800, 1800); p.vy = clamp(vy, -1600, 1600);
+    p.thrown = Math.hypot(p.vx, p.vy) > 750;
+    if (!p.thrown) { p.vx *= .3; p.vy = Math.max(0, p.vy * .3); }
+    const si = screenAt(p.x); if (si >= 0) p.screen = si;
+    setAnim(p, p.thrown ? "pounce" : "dangle", now); p.state = "air";
   } else {
-    lastClick = { t: now, p };
-    if (p.state === "sleep") { startState(p, "wake", now); play("trill", { pitch: .95 }); }
-    else { doState(p, "meow", now, animLength("meow") + 250); meowSound(rand(.92, 1.1)); meows++; store.set("meows", meows); if (meows >= 10) unlock("chatty"); }
+    clickPet(p, down.zone, now);
   }
   down = null;
 }
 stage.addEventListener("pointerup", release);
 stage.addEventListener("pointercancel", release);
-stage.addEventListener("pointerleave", () => { for (const q of pets) q.hover = false; tip.hidden = true; purr(false); });
+stage.addEventListener("pointerleave", () => { mouse.inside = false; for (const q of pets) q.hover = false; tip.hidden = true; purr(false); });
 
+// clicks do different things depending on where they land.
+// Quick clicks build a combo; it resets after about 1.5 seconds without a click.
+function combo(p, zone, now) {
+  if (p.comboZone !== zone || now - (p.comboAt || 0) > 1500) p.combo = 0;
+  p.comboZone = zone; p.comboAt = now; p.combo++;
+  return p.combo;
+}
+function startBelly(p, now) {
+  p.rubLimit = Math.round(6 + p.traits.cuddly * 10 + p.love / 8 + rand(0, 5)); p.rubs = 0;
+  doState(p, "roll", now, animLength("roll")); p.next = null; effect(p, "heart", 700, now);
+  setTimeout(() => { if (p.state === "roll") { p.state = "belly"; setAnim(p, "belly", performance.now()); p.until = performance.now() + 2600; } }, animLength("roll"));
+}
+function clickPet(p, zone, now) {
+  const dbl = now - lastClick.t < 330 && lastClick.p === p;
+  lastClick = { t: now, p };
+  if (p.air || p.state === "swat") return;
+  if (p.state === "sleep") {
+    // the first click only makes it stir, the second or third wakes it up
+    p.stir = (now - (p.stirAt || 0) < 4000 ? p.stir || 0 : 0) + 1; p.stirAt = now;
+    if (p.stir >= 2 + (p.traits.sleepy > .6 ? 1 : 0)) { p.stir = 0; startState(p, "wake", now); play("trill", { pitch: p.voice * .95 }); }
+    else { p.t0 = now - 450; p.until += 1500; }
+    return;
+  }
+  if (now < p.fearUntil && p.love < 30) { p.next = "flee"; doState(p, "sit", now, 300); effect(p, "alert", 700, now); return; }
+  p.bubble = null;
+  if (zone === "belly" || (dbl && zone === "back")) {
+    if (p.state === "belly") {
+      // belly rubs: every click counts and keeps it on its back
+      p.rubs++; p.until = now + 1700; p.t0 = now - 300;
+      addLove(p, .5 + p.traits.cuddly * .4, now); effect(p, "heart", 900, now);
+      if (p.rubs === 3) { unlock("belly"); earn(2); }
+      purr(true); setTimeout(() => { if (!pets.some(q => q.hover)) purr(false); }, 700);
+      if (p.rubs >= p.rubLimit && Math.random() < .3 + p.traits.playful * .6) {
+        // the trap: grabs your hand with its paws and bunny-kicks. Just playing, no hard feelings.
+        p.rubs = 0; p.rubLimit = Math.round(rand(5, 12));
+        setAnim(p, "bat", now); p.state = "trap"; p.until = now + animLength("bat") * 2 + 300; effect(p, "alert", 600, now);
+        play("chirp", { pitch: p.voice });
+        unlock("trap");
+      }
+      return;
+    }
+    if (p.state === "trap") return;
+    startBelly(p, now);
+    return;
+  }
+  if (zone === "head") {
+    const n = combo(p, "head", now);
+    doState(p, "petted", now, 1200, "happy"); effect(p, "heart", 1100, now);
+    p.petted += .8; addLove(p, .6, now); p.attention = Math.max(0, p.attention - .1);
+    purr(true); setTimeout(() => { if (!pets.some(q => q.hover)) purr(false); }, 900);
+    unlock("hello");
+    if (n === 5) {
+      // lots of quick head scritches: a burst of hearts and a happy trill
+      for (let i = 0; i < 5; i++) p.floats.push({ kind: "heart", t: now + i * 60, dx: rand(-14, 14) });
+      earn(1);
+      play("trill", { pitch: p.voice * 1.05 }); addLove(p, 2, now);
+    }
+    if (p.petted > 10 + p.traits.cuddly * 18 + p.love / 8) enough(p, now);
+    return;
+  }
+  if (zone === "face") {
+    doState(p, "boop", now, animLength("meow") + 250, "meow"); effect(p, "alert", 500, now);
+    if (Math.random() < .5) play("trill", { pitch: p.voice * 1.05 }); else meowSound(p.voice);
+    meows++; store.set("meows", meows); if (meows >= 10) unlock("chatty");
+    addLove(p, .2, now); unlock("boop");
+    return;
+  }
+  if (zone === "tail") {
+    // first it's a game: the tail swishes and it paws at your cursor. Keep going and it gets annoyed.
+    const n = combo(p, "tail", now);
+    if (n <= 3) {
+      doState(p, "tailplay", now, 1100, n % 2 ? "sit_tail" : "bat"); p.face = n === 1 ? -p.face : p.face;
+      addLove(p, .2, now); p.boredom = Math.max(0, p.boredom - .1);
+      if (n === 2) unlock("tail");
+    } else if (n <= 5) {
+      doState(p, "sit", now, 1100, "sit_tail"); p.face = Math.sign(mouse.x - p.x) || p.face; effect(p, "alert", 800, now);
+      if (n === 5) meowSound(p.voice * .88);
+    } else {
+      p.combo = 0; effect(p, "alert", 900, now); p.next = "flee"; doState(p, "sit", now, 300);
+    }
+    return;
+  }
+  // back: a long stroke, it arches its back happily
+  doState(p, "petted", now, 1200, Math.random() < .5 ? "stretch" : "happy"); effect(p, "heart", 800, now); addLove(p, .4, now);
+  if (Math.random() < p.traits.chatty * .5) { meowSound(p.voice); meows++; store.set("meows", meows); if (meows >= 10) unlock("chatty"); }
+}
 
 stage.addEventListener("contextmenu", e => {
   const pt = local(e);
   const p = petAt(pt.x, pt.y);
   const it = itemAt(pt.x, pt.y);
+  const fu = !p && furnAt(pt.x, pt.y);
+  if (fu) { e.preventDefault(); showFurnMenu(fu, pt); return; }
   if (!p && !(it && it[0] === "yarn")) return;
   e.preventDefault();
   if (it && it[0] === "yarn" && !p) { toys.yarn = null; return; }
@@ -1610,12 +2318,12 @@ stage.addEventListener("contextmenu", e => {
 });
 function showCtx(p, pt) {
   const items = [
-    ["Pet", () => { const now = performance.now(); doState(p, "happy", now, 1800); effect(p, "heart", 1800, now); unlock("hello"); }],
+    ["Pet", () => clickPet(p, "head", performance.now())],
     ["Give a treat", () => giveTreat()],
     [p.state === "sleep" ? "Wake up" : "Take a nap", () => startState(p, p.state === "sleep" ? "wake" : "knead", performance.now())],
     ["Play with yarn", () => tossYarn()],
     ["Let a butterfly in", () => letButterfly()],
-    ["Jump onto a window", () => { p.boredom = 1; startState(p, "jump", performance.now()); }],
+    ["Jump onto a window", () => { startState(p, "jump", performance.now()); }],
     null,
     [settings.stayStill ? "Wander again" : "Stay here", () => { settings.stayStill = !settings.stayStill; saveSettings(); renderPanel(); }],
     ["Rename", () => { const inp = document.querySelector('[data-pet-name="' + p.id + '"]'); if (inp) { inp.focus(); inp.select(); } }]
@@ -1634,18 +2342,663 @@ function showCtx(p, pt) {
   ctx.querySelector("button").focus();
 }
 function hideCtx() { ctx.hidden = true; }
+function showFurnMenu(f, pt) {
+  ctx.innerHTML = "";
+  const add = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.textContent = t; b.addEventListener("click", () => { hideCtx(); fn(); }); ctx.append(b); };
+  if (f.type === "bowl") add(f.full ? "Bowl is full" : "Fill the bowl", () => { f.full = true; });
+  add(f.temp ? "Throw the box away" : "Put away", () => { removeFurn(f); if (!f.temp) shop.inv[f.type] = (shop.inv[f.type] || 0) + 1; saveShop(); renderShop(); });
+  ctx.hidden = false;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = clamp(pt.x, 4, W - w - 4) + "px"; ctx.style.top = clamp(pt.y - h, 4, H - h - 4) + "px";
+  ctx.querySelector("button").focus();
+}
+function callRoller(f) {
+  const players = pets.filter(q => q.screen === f.screen && !q.surface && !BUSY.includes(q.state) && q.hp > 35)
+    .sort((a, b) => b.traits.playful - a.traits.playful).slice(0, 2);
+  players.forEach((q, i) => setTimeout(() => { if (BUSY.includes(q.state) || q.drag) return; q.roller = f; startState(q, "chaseRoller", performance.now()); }, q.react + i * 500));
+}
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideCtx(); });
 document.addEventListener("pointerdown", e => { if (!stage.contains(e.target)) hideCtx(); });
 
 function moodOf(p) {
-  if (p.state === "sleep") return "asleep";
-  if (p.energy < .25) return "sleepy";
-  if (p.boredom > .75) return "bored";
-  if (p.affection > .8) return "very happy";
-  return "content";
+  const now = performance.now();
+  let m;
+  if (p.state === "sleep") m = "asleep";
+  else if (settings.loveMeter && settings.bumps && p.hp < 50) m = "a bit bruised";
+  else if (now < p.fearUntil) m = "wary of you";
+  else if (p.hunger > .6) m = "hungry";
+  else if (p.energy < .25) m = "sleepy";
+  else if (p.boredom > .7) m = "wants to play";
+  else if (p.attention > .7) m = "wants cuddles";
+  else m = p.love > 60 ? "very happy" : "content";
+  return m + (settings.loveMeter ? " · " + loveLevel(p.love) : "");
+}
+
+/* ---------------- shop, coins and deliveries ---------------- */
+// Coins come in slowly while the page is open, and faster when you spend time with the pets.
+// Everything bought arrives by parachute a few seconds later.
+const shop = Object.assign({ coins: 40, owned: {}, placed: [], deliveries: [] }, store.get("shop", {}));
+shop.deliveries = [];
+const savedPlaced = Array.isArray(shop.placed) ? shop.placed : [];
+function saveShop() {
+  store.set("shop", { coins: shop.coins, owned: shop.owned, inv: shop.inv, treats: shop.treats, lastHello: shop.lastHello,
+    placed: furn.filter(f => !f.temp).map(f => ({ type: f.type, x: f.xr, screen: f.screen })) });
+}
+
+// every item draws itself from little rectangles, in "sprite pixels" from its bottom-left corner
+const ITEMS = {
+  box: { name: "Cardboard box", price: 20, kind: "Furniture", w: 24, h: 15, desc: "The best thing you can buy for a cat. If it fits, it sits." },
+  bed: { name: "Cosy bed", price: 60, kind: "Furniture", w: 28, h: 9, desc: "Their new favourite nap spot. They heal faster in it." },
+  post: { name: "Scratching post", price: 45, kind: "Furniture", w: 14, h: 34, desc: "Saves your (pixel) sofa. Great for bored pets." },
+  bowl: { name: "Food bowl", price: 35, kind: "Furniture", w: 16, h: 7, desc: "Click it to fill it. Hungry pets help themselves." },
+  tree: { name: "Cat tree", price: 150, kind: "Furniture", w: 40, h: 58, desc: "Two platforms to climb and nap on. A tiny apartment." },
+  cushion: { name: "Soft cushion", price: 30, kind: "Furniture", w: 24, h: 6, desc: "Loafing spot. Anyone who lands on it lands softly." },
+  plant: { name: "Cat grass", price: 25, kind: "Furniture", w: 12, h: 16, desc: "Something healthy to nibble on." },
+  tank: { name: "Fish tank", price: 200, kind: "Fun", w: 30, h: 22, desc: "Hours of entertainment. For the cats, not the fish." },
+  fountain: { name: "Water fountain", price: 70, kind: "Furniture", w: 16, h: 14, desc: "Running water. Much more interesting than a bowl." },
+  rug: { name: "Round rug", price: 40, kind: "Furniture", w: 34, h: 2, desc: "Soft spot for loafing. Ties the taskbar together." },
+  lamp: { name: "Warm lamp", price: 90, kind: "Furniture", w: 14, h: 30, desc: "A warm circle of light. Naps under it are the best naps." },
+  tank: { name: "Fish tank", price: 200, kind: "Furniture", w: 30, h: 22, desc: "Hours of entertainment. For the cats, not the fish." },
+  disco: { name: "Disco ball", price: 120, kind: "Furniture", w: 10, h: 10, desc: "Lights for the dance floor when music plays." },
+  yarn2: { name: "Blue yarn", price: 15, kind: "Toys", w: 8, h: 8, desc: "A second ball of yarn, in blue. Click it to roll it." },
+  mouse: { name: "Wind-up mouse", price: 35, kind: "Toys", w: 12, h: 6, desc: "Zips off on its own every now and then. Outrageous." },
+  ball: { name: "Bell ball", price: 25, kind: "Toys", w: 7, h: 7, desc: "Rolls and jingles. The playful ones love it." },
+  nip: { name: "Catnip pillow", price: 60, kind: "Toys", w: 14, h: 6, desc: "One sniff and it's zoomies, rolling and hearts." },
+  tunnel: { name: "Play tunnel", price: 80, kind: "Toys", w: 36, h: 13, desc: "In one end, out the other, at full speed." },
+  feeder: { name: "Butterfly feeder", price: 100, kind: "Toys", w: 10, h: 26, desc: "More butterflies come to visit. A lot more." },
+  laser: { name: "Laser pointer", price: 80, kind: "Toys", w: 0, h: 0, desc: "Turns your cursor into a red dot. Endless chasing." },
+  feather: { name: "Feather wand", price: 50, kind: "Toys", w: 0, h: 0, desc: "Your cursor becomes a feather they jump for." },
+  bell: { name: "Collar with bell", price: 45, kind: "Wardrobe", w: 0, h: 0, desc: "Jingles a little when they walk." },
+  bow: { name: "Bow collar", price: 45, kind: "Wardrobe", w: 0, h: 0, desc: "Very fancy. Very pink." },
+  bandana: { name: "Bandana", price: 55, kind: "Wardrobe", w: 0, h: 0, desc: "For the adventurous types." },
+  glasses: { name: "Round glasses", price: 75, kind: "Wardrobe", w: 0, h: 0, desc: "Makes anyone look like they read a lot." },
+  crown: { name: "Tiny crown", price: 400, kind: "Wardrobe", w: 0, h: 0, desc: "They already think they rule. Now it's official." },
+  salmon: { name: "Salmon bites (5)", price: 30, kind: "Treats", w: 0, h: 0, desc: "Five special treats. More love, and bumps heal much faster." },
+  cream: { name: "Cream cup (3)", price: 40, kind: "Treats", w: 0, h: 0, desc: "Three cups of cream. Instant best mood." }
+};
+const SHOP_TABS = ["Furniture", "Toys", "Wardrobe", "Treats"];
+const WEAR = ["bell", "bow", "bandana", "glasses", "crown"];
+const CURSOR_TOYS = ["laser", "feather"];
+const ROLLERS = ["mouse", "ball", "yarn2"];
+const C = { k: "#3b2314", card: "#c8925a", card2: "#a8743f", tape: "#e9d3a0", purple: "#7a4fb5", pink: "#f4a0a8", rope: "#e0c08a", rope2: "#c8a060",
+  blue: "#5b9bd5", food: "#8a5a32", green: "#6bbf59", green2: "#4f9a43", pot: "#c8641a", glass: "#bfe6f2", water: "#7cc3e0", orange: "#f28c28",
+  grey: "#9a9aa6", silver: "#d9dce6", red: "#e8475b", yellow: "#f5d442", white: "#ffffff", cream: "#fde6c4" };
+
+function R(g2, ox, oy, s, x, y, w, h, col) { g2.fillStyle = col; g2.fillRect(Math.round(ox + x * s), Math.round(oy - (y + h) * s), Math.ceil(w * s), Math.ceil(h * s)); }
+function RO(g2, ox, oy, s, x, y, w, h, col) { R(g2, ox, oy, s, x - 1, y - 1, w + 2, h + 2, C.k); R(g2, ox, oy, s, x, y, w, h, col); }
+
+// draws an item with its bottom-left at (ox, oy); part "back" or "front" (only the box has a front)
+function drawFurn(g2, type, ox, oy, s, part, now, state) {
+  state = state || {};
+  const r = (x, y, w, h, c) => R(g2, ox, oy, s, x, y, w, h, c), ro = (x, y, w, h, c) => RO(g2, ox, oy, s, x, y, w, h, c);
+  switch (type) {
+    case "box":
+      if (part === "front") { ro(1, 1, 22, 8, C.card); r(1, 5, 22, 2, C.tape); r(1, 1, 22, 1, C.card2); return; }
+      ro(1, 1, 22, 13, C.card2); r(2, 9, 20, 4, "#8a5c30");
+      ro(-2, 11, 6, 3, C.card); ro(20, 11, 6, 3, C.card);
+      ro(1, 1, 22, 8, C.card); r(1, 5, 22, 2, C.tape); r(1, 1, 22, 1, C.card2);
+      return;
+    case "bed":
+      ro(1, 1, 26, 7, C.purple); r(4, 4, 20, 4, C.pink); r(3, 1, 22, 1, "#5e3a8f"); r(6, 6, 6, 1, "#f8c0c6");
+      return;
+    case "post":
+      ro(0, 1, 14, 3, C.card2); ro(4, 4, 6, 27, C.rope);
+      for (let i = 0; i < 9; i++) r(4, 6 + i * 3, 6, 1, C.rope2);
+      ro(1, 31, 12, 3, C.card); r(9, 22, 1, 6, C.red); ro(8, 19, 3, 3, C.red);
+      return;
+    case "bowl":
+      if (state.full) { r(3, 5, 10, 2, C.food); r(5, 6, 2, 1, "#a8743f"); r(9, 6, 2, 1, "#a8743f"); }
+      ro(1, 1, 14, 4, C.blue); r(3, 5, 10, 1, C.k); r(1, 3, 14, 1, "#7fb3e3"); r(6, 2, 4, 1, C.white);
+      return;
+    case "tree":
+      ro(0, 1, 40, 3, C.card2);
+      ro(6, 4, 5, 24, C.rope); ro(28, 4, 5, 49, C.rope);
+      for (let i = 0; i < 8; i++) r(6, 6 + i * 3, 5, 1, C.rope2);
+      for (let i = 0; i < 16; i++) r(28, 6 + i * 3, 5, 1, C.rope2);
+      ro(0, 28, 20, 3, C.purple); r(0, 30, 20, 1, "#9b78d1");
+      ro(20, 53, 20, 3, C.purple); r(20, 55, 20, 1, "#9b78d1");
+      r(37, 44, 1, 9, C.k); ro(36, 41, 3, 3, C.pink);
+      return;
+    case "cushion":
+      ro(1, 1, 22, 5, C.green); r(3, 4, 18, 1, "#8fd37f"); r(1, 1, 22, 1, C.green2); r(0, 2, 1, 2, C.green2); r(23, 2, 1, 2, C.green2);
+      return;
+    case "plant": {
+      const sway = Math.round(Math.sin(now / 700) * .6);
+      for (const [x, h] of [[3, 9], [5, 12], [7, 10], [9, 8], [4, 7]]) r(x + sway, 8, 1, h - 2, x % 2 ? C.green : C.green2);
+      ro(2, 1, 8, 7, C.pot); r(1, 7, 10, 2, C.pot); r(1, 8, 10, 1, "#e07a2e");
+      return;
+    }
+    case "tank": {
+      ro(1, 1, 28, 20, C.glass); r(1, 1, 28, 15, C.water); r(1, 15, 28, 1, "#a6dcef");
+      r(3, 1, 3, 3, C.green2); r(4, 4, 1, 4, C.green); r(22, 1, 2, 5, C.green); r(24, 1, 3, 2, "#c9b48a"); r(8, 1, 12, 1, "#c9b48a");
+      for (let i = 0; i < 2; i++) {
+        const t = now / (1600 + i * 500) + i * 2, fx = 14 + Math.sin(t) * 9, fy = 5 + i * 5 + Math.sin(t * 2) * 1;
+        const dir = Math.cos(t) >= 0 ? 1 : -1;
+        r(fx, fy, 3, 2, i ? C.yellow : C.orange); r(fx - dir * 1 + (dir < 0 ? 3 : 0), fy, 1, 2, i ? C.yellow : C.orange);
+      }
+      if (Math.floor(now / 400) % 3 === 0) r(18, 12 + (now / 200) % 3, 1, 1, C.white);
+      r(0, 21, 30, 1, C.k);
+      return;
+    }
+    case "disco": {
+      // hangs from the top of the screen: drawn elsewhere, this is the shop icon
+      ro(1, 1, 8, 8, C.silver);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j + Math.floor(now / 300)) % 2) r(1 + i * 2, 1 + j * 2, 1, 1, C.grey);
+      return;
+    }
+    case "mouse": drawItem(g2, "gift", 0, ox + 6 * s, oy, s, state.flip); r(state.flip ? 10 : 0, 3, 2, 1, C.silver); return;
+    case "yarn2": ro(1, 1, 6, 6, C.blue); r(2, 5, 3, 1, "#8fc0ee"); r(3, 2, 1, 3, "#3d78b3"); r(7, 1, 3, 1, C.blue); return;
+    case "fountain": {
+      ro(1, 1, 14, 6, C.white); r(1, 5, 14, 1, "#cfe8f2"); ro(6, 7, 4, 4, C.silver);
+      const k = Math.floor(now / 150) % 3;
+      r(7, 11, 2, 2 + k, C.water); r(5 - k * .5, 7, 1, 2, C.water); r(10 + k * .5, 7, 1, 2, C.water);
+      return;
+    }
+    case "rug": ro(0, 0, 34, 2, "#e07a8a"); r(3, 1, 28, 1, "#f4a0a8"); r(8, 1, 18, 1, C.cream); return;
+    case "lamp": {
+      ro(3, 1, 8, 2, C.k); ro(6, 3, 2, 20, C.grey); ro(1, 23, 12, 6, C.yellow); r(1, 23, 12, 1, "#e0b830");
+      if (part === "glow") { g2.save(); g2.globalAlpha = .16 + .03 * Math.sin(now / 500); g2.fillStyle = "#ffd36b"; g2.beginPath(); g2.ellipse(ox + 7 * s, oy - 2 * s, 22 * s, 10 * s, 0, 0, 7); g2.fill(); g2.restore(); }
+      return;
+    }
+    case "nip": ro(1, 1, 12, 4, "#86cf75"); r(3, 4, 2, 1, C.green2); r(8, 2, 2, 1, C.green2); r(5, 3, 1, 1, C.white); return;
+    case "tunnel":
+      if (part === "front") { ro(4, 0, 28, 11, "#5b9bd5"); for (let i = 0; i < 6; i++) r(6 + i * 5, 0, 1, 11, "#3d78b3"); return; }
+      ro(0, 0, 6, 13, "#3d78b3"); r(1, 1, 4, 11, C.k); ro(30, 0, 6, 13, "#3d78b3"); r(31, 1, 4, 11, C.k);
+      ro(4, 0, 28, 11, "#5b9bd5"); for (let i = 0; i < 6; i++) r(6 + i * 5, 0, 1, 11, "#3d78b3");
+      return;
+    case "feeder": ro(4, 1, 2, 18, C.k); ro(0, 19, 10, 3, C.pink); r(2, 22, 6, 2, C.red); r(3, 24, 4, 2, C.yellow); return;
+    case "bell": ro(1, 4, 12, 2, C.red); ro(6, 1, 3, 3, C.yellow); return;
+    case "bow": ro(1, 4, 12, 2, C.pink); ro(4, 1, 3, 3, C.pink); ro(8, 1, 3, 3, C.pink); r(7, 2, 1, 1, C.k); return;
+    case "bandana": ro(1, 5, 12, 2, C.red); for (let i = 0; i < 4; i++) r(4 + i, 1 + i, 7 - i * 2 > 0 ? 7 - i * 2 : 1, 1, C.red); r(3, 6, 1, 1, C.white); r(9, 6, 1, 1, C.white); return;
+    case "glasses": ro(1, 2, 4, 4, "#cfe8f2"); ro(8, 2, 4, 4, "#cfe8f2"); r(5, 4, 3, 1, C.k); return;
+    case "crown": ro(1, 1, 12, 4, C.yellow); r(1, 5, 2, 2, C.yellow); r(6, 5, 2, 3, C.yellow); r(11, 5, 2, 2, C.yellow); r(6, 2, 2, 2, C.red); r(1, 5, 12, 0, C.k); return;
+    case "salmon": ro(1, 1, 12, 6, "#f4a07a"); r(3, 3, 8, 1, C.white); r(3, 5, 8, 1, C.white); return;
+    case "cream": ro(2, 1, 10, 7, C.white); r(2, 7, 10, 2, C.cream); r(3, 8, 3, 1, C.white); ro(1, 8, 12, 1, C.blue); return;
+    case "ball": {
+      ro(0, 0, 7, 7, C.red); r(1, 5, 2, 1, "#ff8a98"); r(2, 1, 3, 2, C.yellow); r(3, 1, 1, 1, C.k);
+      return;
+    }
+    case "catnip": ro(1, 1, 8, 7, "#d8c79a"); r(1, 6, 8, 1, "#b09a64"); r(3, 3, 4, 2, C.green); r(4, 9, 2, 1, C.green2); return;
+    case "laser": ro(1, 3, 10, 3, C.grey); r(9, 4, 2, 1, C.red); r(3, 4, 2, 1, C.k); return;
+    case "feather": for (let i = 0; i < 8; i++) r(2 + i, 2 + i, 2, 1, i < 3 ? C.k : C.pink); r(4, 6, 3, 2, C.pink); r(7, 8, 2, 2, C.pink); return;
+    case "delivery": {
+      if (state.chute) { r(-4, 22, 24, 3, C.pink); r(-6, 20, 4, 3, C.pink); r(18, 20, 4, 3, C.pink); r(-4, 25, 24, 1, C.k); for (const x of [-3, 7, 18]) r(x, 12, 1, 9, C.k); }
+      ro(1, 1, 14, 11, C.card); r(1, 6, 14, 2, C.tape); r(7, 1, 2, 11, C.tape); r(1, 1, 14, 1, C.card2);
+      return;
+    }
+  }
+}
+function itemIcon(cv, type) {
+  const c = cv.getContext("2d"); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
+  const it = ITEMS[type] || { w: 16, h: 14 };
+  const w = Math.max(it.w || 12, 12), h = Math.max(it.h || 10, 10);
+  const s = Math.max(1, Math.floor(Math.min((cv.width - 6) / (w + 2), (cv.height - 6) / (h + 2))));
+  const ox = Math.round((cv.width - w * s) / 2), oy = Math.round(cv.height - (cv.height - h * s) / 2);
+  drawFurn(c, type, ox, oy, s, "back", performance.now(), { full: true });
+  if (type === "box") drawFurn(c, type, ox, oy, s, "front", performance.now());
+}
+
+/* placed furniture */
+let furn = [];
+let plats = [];
+let furnSeq = 1;
+function placeItem(type, x, screen) {
+  const f = { id: "f" + furnSeq++, type, xr: x, screen: screen || 0, full: type === "bowl", user: null };
+  Object.defineProperty(f, "x", { get() { const sr = screenRects[this.screen]; if (!sr) return -999; return clamp(sr.l + this.xr * (sr.r - sr.l), sr.l + 4, sr.r - ITEMS[this.type].w * S - 4); } });
+  furn.push(f);
+  if (type === "tree") {
+    plats.push({ plat: true, furn: f, id: "plat-" + f.id + "-a", dx: 0, w: 20, h: 31 });
+    plats.push({ plat: true, furn: f, id: "plat-" + f.id + "-b", dx: 20, w: 20, h: 56 });
+  }
+  if (type === "cushion") plats.push({ plat: true, furn: f, id: "plat-" + f.id, dx: 1, w: 22, h: 4, soft: true, low: true });
+  if (type === "box") plats.push({ plat: true, furn: f, id: "plat-" + f.id, dx: 1, w: 22, h: 14, low: true });
+  if (furn.length >= 5) unlock("designer");
+  return f;
+}
+// a spot on the taskbar where the new thing doesn't overlap what's already there
+function freeXr(type, screen) {
+  const sr = screenRects[screen]; if (!sr) return rand(.15, .8);
+  const span = sr.r - sr.l, w = (ITEMS[type].w * S + 16) / span;
+  const taken = furn.filter(f => f.screen === screen && f.type !== "disco").map(f => [f.xr, f.xr + (ITEMS[f.type].w * S + 16) / span]);
+  let best = rand(.1, .8), bestGap = -1;
+  for (let i = 0; i < 40; i++) {
+    const a = rand(.03, .95 - w), b = a + w;
+    let gap = 1;
+    for (const [x0, x1] of taken) gap = Math.min(gap, b < x0 ? x0 - b : a > x1 ? a - x1 : -Math.min(b, x1) + Math.max(a, x0));
+    if (gap > bestGap) { bestGap = gap; best = a; }
+  }
+  return best;
+}
+function removeFurn(f) {
+  furn = furn.filter(x => x !== f);
+  plats = plats.filter(pl => pl.furn !== f);
+  for (const p of pets) if (p.surface && p.surface.plat && p.surface.furn === f) { p.surface = null; p.air = true; p.vy = 0; p.fromY = p.y; }
+  for (const p of pets) if (p.furn === f) p.furn = null;
+}
+function surfaces() { return wins.concat(plats.filter(pl => !pl.low)); }
+function allLandings() { return wins.concat(plats); }
+function platTop(pl) {
+  const f = pl.furn, sr = screenRects[f.screen];
+  if (!sr || !furn.includes(f)) return null;
+  return { l: f.x + pl.dx * S + 4, r: f.x + (pl.dx + pl.w) * S - 4, y: sr.ground - pl.h * S, screen: f.screen };
+}
+function furnCenter(f) { return f.x + ITEMS[f.type].w * S / 2; }
+function furnOf(type, p) {
+  return furn.filter(f => f.type === type && f.screen === p.screen && !p.surface && (!f.user || f.user === p))
+    .sort((a, b) => Math.abs(furnCenter(a) - p.x) - Math.abs(furnCenter(b) - p.x))[0];
+}
+
+// rolling toys (toy mouse, bell ball): small physics, pets bat them around
+const rollers = [];
+function rollerOf(f) { let r = rollers.find(x => x.f === f); if (!r) { r = { f, vx: 0 }; rollers.push(r); } return r; }
+
+// a pet picks something from the furniture that fits what it wants right now
+function useFurniture(p, want, now) {
+  if (!furn.length || p.surface) return false;
+  const go = (f, act) => {
+    if (!f) return false;
+    p.furn = f; p.furnAct = act; f.user = p;
+    const cx = furnCenter(f);
+    const side = act === "scratch" || act === "eat" || act === "watch" || act === "nibble" ? (p.x < cx ? -1 : 1) * (ITEMS[f.type].w * S / 2 + CELL * S * .25) : 0;
+    p.target = clamp(cx + side, ...bounds(p)); p.speed = 55 * walkSpd(p); p.state = "toFurn"; setAnim(p, "walk", now); p.until = now + 12000;
+    return true;
+  };
+  if (want === "rest") return go(furnOf("bed", p), "nap") || (Math.random() < .7 && go(furnOf("lamp", p), "nap")) || (Math.random() < .5 && go(furnOf("cushion", p), "loaf")) || (Math.random() < .4 && go(furnOf("box", p), "box"));
+  if (want === "ask") { const b = furn.find(f => f.type === "bowl" && f.full && f.screen === p.screen && !f.user); return go(b, "eat"); }
+  if (want === "play") {
+    const r = Math.random();
+    if (r < .3) return go(furnOf("post", p), "scratch");
+    if (r < .45) { const n = furnOf("nip", p); if (n && !(n.cool > now)) { n.cool = now + 45000; return go(n, "sniff"); } }
+    if (r < .6) { const t = furnOf("tunnel", p); if (t) return go(t, "tunnel"); }
+    const toy = furn.filter(f => ROLLERS.includes(f.type) && f.screen === p.screen && !f.user)[0];
+    if (toy) return go(toy, "bat");
+    return false;
+  }
+  if (want === "idle") {
+    const r = Math.random();
+    if (r < .4) return go(furnOf("box", p), "box");
+    if (r < .6) return go(furnOf("tank", p), "watch");
+    if (r < .75) return go(furnOf("plant", p), "nibble");
+    if (r < .85) return go(furnOf("cushion", p), "loaf") || go(furnOf("rug", p), "loaf");
+    if (r < .95) return go(furnOf("fountain", p), "nibble");
+    return go(furnOf("rug", p), "loaf");
+  }
+  if (want === "explore") {
+    const t = furn.find(f => f.type === "tree" && f.screen === p.screen);
+    if (t && settings.jumpWindows && Math.random() < .5) {
+      const high = plats.filter(x => x.furn === t).sort((a, b) => a.h - b.h);
+      p.goal = high[high.length - 1];
+      const w = stepToward(p, p.goal); if (!w) { p.goal = null; return false; }
+      if (w === p.goal) p.goal = null;
+      planJump(p, w, now);
+      return true;
+    }
+  }
+  return false;
+}
+function arriveFurniture(p, now) {
+  const f = p.furn; if (!f || !furn.includes(f)) { doState(p, "sit", now, 1000); return; }
+  const done = () => { if (f.user === p) f.user = null; };
+  p.face = Math.sign(furnCenter(f) - p.x) || p.face;
+  switch (p.furnAct) {
+    case "nap": doState(p, "knead", now, rand(1500, 2500)); p.next = "sleep"; p.inBed = f; addLove(p, .5, now); break;
+    case "loaf": doState(p, "loaf", now, rand(5000, 9000)); p.onSoft = f; setTimeout(done, 9000); break;
+    case "box": {
+      // into the box: hop up and sit inside
+      const pl = plats.find(x => x.furn === f);
+      p.inBox = f; p.boxHide = Math.random() < .4; p.x = furnCenter(f); p.surface = pl; const t = platTop(pl); p.relX = p.x - t.l;
+      doState(p, Math.random() < .5 ? "loaf" : "sit", now, rand(5000, 10000)); unlock("fits"); addLove(p, .5, now);
+      p.next = "leaveBox";
+      break;
+    }
+    case "scratch": doState(p, "scratch", now, rand(2500, 4000)); p.boredom = Math.max(0, p.boredom - .5); addLove(p, .3, now); setTimeout(done, 4000); break;
+    case "eat": if (f.full) { f.full = false; doState(p, "eat", now, 2600, "loaf"); p.bowlEat = true; } else doState(p, "sit", now, 1500); setTimeout(done, 2800); break;
+    case "sniff": done(); p.nipUntil = now + 15000; effect(p, "heart", 1200, now); doState(p, "happy", now, 900); unlock("catnip"); break;
+    case "tunnel": {
+      // through the tunnel at full speed, out the other side
+      done(); const cx = furnCenter(f), half = ITEMS.tunnel.w * S / 2;
+      const out = p.x < cx ? cx + half + CELL * S * .3 : cx - half - CELL * S * .3;
+      p.target = clamp(out, ...bounds(p)); p.speed = 170 * walkSpd(p); p.state = "walk"; setAnim(p, "walk", now); p.until = now + 4000; p.boredom = 0; addLove(p, .3, now);
+      unlock("tunnel");
+      break;
+    }
+    case "nibble": doState(p, "loaf", now, rand(2500, 4000)); p.hunger = Math.max(0, p.hunger - .1); effect(p, "heart", 900, now); setTimeout(done, 4000); break;
+    case "watch": doState(p, "sit_tail", now, rand(4000, 8000)); effect(p, "alert", 900, now); p.boredom = Math.max(0, p.boredom - .3); setTimeout(done, 8000); break;
+    case "bat": {
+      doState(p, "bat", now, animLength("bat") + 200); done();
+      const r = rollerOf(f); r.vx = p.face * rand(160, 320); if (f.type === "ball") jingle();
+      p.boredom = Math.max(0, p.boredom - .2); addLove(p, .3, now);
+      if (Math.random() < .6) { p.next = "chaseRoller"; p.roller = f; }
+      break;
+    }
+    default: doState(p, "sit", now, 1000);
+  }
+}
+function jingle() {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime;
+  for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g2 = c.createGain(); o.type = "sine"; o.frequency.value = 2600 + i * 420; g2.gain.setValueAtTime(vol() * .15, t + i * .05); g2.gain.exponentialRampToValueAtTime(.001, t + i * .05 + .25); o.connect(g2).connect(c.destination); o.start(t + i * .05); o.stop(t + i * .05 + .3); }
+}
+
+/* catnip, laser, feather, disco */
+let laserOn = false, featherOn = false;
+function useCatnip() {
+  const now = performance.now();
+  pets.forEach(p => setTimeout(() => {
+    if (p.drag || p.air) return;
+    if (p.state === "sleep") startState(p, "wake", performance.now());
+    p.nipUntil = performance.now() + 20000;
+    effect(p, "heart", 1500, performance.now());
+  }, p.react + rand(0, 1500)));
+  nipLeaves = { t: now };
+  unlock("catnip");
+}
+let nipLeaves = null;
+function catnipTurn(p, now) {
+  // under catnip: zoomies, rolling around, hearts everywhere
+  const r = Math.random();
+  if (r < .35) startState(p, "zoom", now);
+  else if (r < .6) startBelly(p, now);
+  else if (r < .8) { doState(p, "happy", now, 1400); effect(p, "heart", 1400, now); }
+  else { doState(p, "dance", now, 1800); }
+  addLove(p, .5, now);
+}
+
+/* deliveries */
+function buy(type) {
+  const it = ITEMS[type];
+  const free = cheatsOn() && (cheats.unlimited || cheats.free);
+  if (!free && shop.coins < it.price) return;
+  if (!free) shop.coins -= it.price;
+  if (buyExtra(type)) return;
+  if (type === "catnip") { saveShop(); renderShop(); toastText("Catnip! Watch them go."); useCatnip(); return; }
+  if (CURSOR_TOYS.includes(type)) { shop.owned[type] = 1; saveShop(); renderShop(); renderCursorToys(); toastText(it.name + " is ready. Find it next to the shop button."); unlock("delivered"); return; }
+  const sr = screenRects[0];
+  const delay = cheatsOn() && cheats.instant ? 300 : rand(3500, 7000);
+  const d = { type, xr: freeXr(type, 0), screen: 0, y: -60, landed: false, at: performance.now() + delay, opened: false };
+  shop.deliveries.push(d);
+  saveShop(); renderShop();
+  toastText(it.name + " is on its way!");
+}
+function updateDeliveries(now, dt) {
+  for (const d of shop.deliveries) {
+    if (now < d.at || d.landed) continue;
+    const sr = screenRects[d.screen]; if (!sr) continue;
+    d.y += 120 * dt;
+    if (d.y >= sr.ground) { d.y = sr.ground; d.landed = true; d.landAt = now;
+      // the curious ones come to have a look
+      pets.forEach(p => { if (!BUSY.includes(p.state) && !p.surface && p.screen === d.screen && Math.random() < .3 + p.traits.curious * .7) setTimeout(() => { if (!BUSY.includes(p.state) && !p.surface) { p.target = clamp(sr.l + d.xr * (sr.r - sr.l) + rand(-60, 60), ...bounds(p)); goTo(p, "investigate", performance.now(), 70); p.invWin = null; } }, p.react + rand(0, 800)); });
+    }
+  }
+}
+function openDelivery(d) {
+  shop.deliveries = shop.deliveries.filter(x => x !== d);
+  const f = placeItem(d.type, d.xr, d.screen);
+  if (d.type !== "box") {
+    // the empty box stays for a while (only the newest one), pets love it
+    for (const old of furn.filter(x => x.temp && !pets.some(q => q.inBox === x))) removeFurn(old);
+    const eb = placeItem("box", freeXr("box", d.screen), d.screen); eb.temp = performance.now() + 120000;
+  }
+  const now = performance.now();
+  for (let i = 0; i < 6; i++) pops.push({ x: furnCenter(f) + rand(-30, 30), y: (screenRects[f.screen] || {}).ground - rand(10, 50), t: now + i * 40 });
+  saveShop(); renderShop(); unlock("delivered");
+}
+const pops = [];
+
+function drawWorldItems(now, part) {
+  const s = S;
+  if (part === "back") {
+    // disco lights first, so they sit behind everything
+    if (furn.some(f => f.type === "disco") && music) {
+      for (const sr of screenRects) for (let i = 0; i < 9; i++) {
+        const a = now / 900 + i * .7;
+        g.save(); g.globalAlpha = .18; g.fillStyle = ["#f4a0a8", "#f5d442", "#7cc3e0", "#9b78d1", "#6bbf59"][i % 5];
+        g.fillRect(sr.l + ((Math.sin(a) + 1) / 2) * (sr.r - sr.l - 20), sr.top + ((Math.cos(a * 1.3) + 1) / 2) * (sr.ground - sr.top - 30), 6 * s, 6 * s); g.restore();
+      }
+    }
+    for (const f of furn) {
+      const sr = screenRects[f.screen]; if (!sr) continue;
+      if (f.type === "disco") {
+        const cx = sr.l + f.xr * (sr.r - sr.l);
+        g.fillStyle = C.k; g.fillRect(cx, sr.top, 1 * s / 2 + 1, 26 * s / 3);
+        drawFurn(g, "disco", cx - 5 * s, sr.top + 26 * s / 3 + 10 * s, s, "back", now);
+        continue;
+      }
+      if (ROLLERS.includes(f.type)) { const r = rollerOf(f); drawFurn(g, f.type, f.x, sr.ground, s, "back", now, { flip: r.vx < 0 }); continue; }
+      drawFurn(g, f.type, f.x, sr.ground, s, "back", now, { full: f.full });
+    }
+    for (const d of shop.deliveries) {
+      const sr = screenRects[d.screen]; if (!sr || now < d.at) continue;
+      const x = sr.l + d.xr * (sr.r - sr.l), bob = d.landed ? 0 : Math.sin(now / 300) * 3;
+      drawFurn(g, "delivery", x + bob, d.y, s, "back", now, { chute: !d.landed });
+      if (d.landed && Math.floor((now - d.landAt) / 500) % 2 === 0) drawItem(g, "alert", 0, x + 8 * s, d.y - 14 * s, s, false);
+    }
+  } else {
+    for (const f of furn) if (f.type === "box") {
+      const sr = screenRects[f.screen]; if (!sr) continue;
+      const inside = pets.find(p => p.inBox === f);
+      // hiding: the whole box goes in front, only ears and eyes peek out
+      if (inside) drawFurn(g, "box", f.x, sr.ground, s, inside.boxHide ? "back" : "front", now);
+    }
+    for (const pp of pops) { const k = (now - pp.t) / 900; if (k < 0 || k > 1) continue; pix("heart", pp.x, pp.y - k * 30, Math.max(1, s - 1), 1 - k); }
+    if (nipLeaves && now - nipLeaves.t < 2000) for (let i = 0; i < 14; i++) { const k = (now - nipLeaves.t) / 2000; const sr = screenRects[0]; g.fillStyle = C.green; g.globalAlpha = 1 - k; g.fillRect(sr.l + ((i * 97) % 100) / 100 * (sr.r - sr.l), sr.top + k * (sr.ground - sr.top) * (.6 + (i % 4) / 10), 2 * s, s); g.globalAlpha = 1; }
+    if (mouse.inside && laserOn) { g.fillStyle = "rgba(232,71,91,.35)"; g.beginPath(); g.arc(mouse.x, mouse.y, 7, 0, 7); g.fill(); g.fillStyle = "#ff2a3d"; g.beginPath(); g.arc(mouse.x, mouse.y, 3.2, 0, 7); g.fill(); }
+    if (mouse.inside && featherOn) drawFurn(g, "feather", mouse.x - 2 * s, mouse.y + 10 * s, s, "back", now);
+  }
+  while (pops.length && now - pops[0].t > 1000) pops.shift();
+}
+function updateRollers(dt) {
+  for (const r of rollers) {
+    if (!furn.includes(r.f)) continue;
+    const sr = screenRects[r.f.screen]; if (!sr) continue;
+    if (Math.abs(r.vx) < 2) { r.vx = 0; continue; }
+    const span = sr.r - sr.l;
+    r.f.xr = clamp(r.f.xr + (r.vx * dt) / span, 0, 1);
+    r.vx *= Math.pow(.3, dt);
+    if (r.f.xr <= .01 || r.f.xr >= .97) r.vx = -r.vx * .6;
+  }
+}
+function furnAt(x, y) {
+  for (let i = furn.length - 1; i >= 0; i--) {
+    const f = furn[i], sr = screenRects[f.screen]; if (!sr) continue;
+    const it = ITEMS[f.type];
+    if (f.type === "disco") { const cx = sr.l + f.xr * (sr.r - sr.l); if (Math.abs(x - cx) < 7 * S && y > sr.top && y < sr.top + 26 * S) return f; continue; }
+    if (x >= f.x - 2 && x <= f.x + it.w * S + 2 && y >= sr.ground - it.h * S - 2 && y <= sr.ground + 2) return f;
+  }
+  return null;
+}
+function deliveryAt(x, y) {
+  for (const d of shop.deliveries) {
+    if (!d.landed) continue;
+    const sr = screenRects[d.screen], dx = sr.l + d.xr * (sr.r - sr.l);
+    if (x >= dx - 4 && x <= dx + 16 * S && y >= d.y - 13 * S && y <= d.y + 2) return d;
+  }
+  return null;
+}
+
+/* coins */
+function earn(n, why) {
+  if (!n) return;
+  shop.coins = Math.round((shop.coins + n) * 10) / 10;
+  renderCoins();
+  if (!earn.saveT) earn.saveT = setTimeout(() => { earn.saveT = null; saveShop(); }, 1500);
+}
+setInterval(() => { if (!document.hidden && ready) earn(1, "time"); }, 120000);
+function coinsText() { return cheatsOn() && cheats.unlimited ? "∞" : String(Math.floor(shop.coins)); }
+function renderCoins() { document.querySelectorAll("[data-coins]").forEach(el => { el.textContent = coinsText(); }); updateBuyButtons(); }
+
+/* shop panel */
+let shopTab = "Furniture";
+function renderShop() {
+  const box = document.getElementById("shopItems"); if (!box) return;
+  box.innerHTML = "";
+  for (const [type, it] of Object.entries(ITEMS)) {
+    if (it.kind !== shopTab) continue;
+    const card = document.createElement("div"); card.className = "shop-item";
+    const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; itemIcon(cv, type);
+    const t = document.createElement("div"); t.className = "shop-text";
+    t.innerHTML = "<b></b><span></span>";
+    t.querySelector("b").textContent = it.name; t.querySelector("span").textContent = it.desc;
+    const owned = (CURSOR_TOYS.includes(type) || it.kind === "Wardrobe") ? !!(shop.owned[type] || (it.kind === "Wardrobe" && cheatsOn() && cheats.wardrobe)) : false;
+    const placed = furn.filter(f => f.type === type).length;
+    const btn = document.createElement("button"); btn.className = "btn small buy"; btn.type = "button"; btn.dataset.price = it.price; btn.dataset.type = type;
+    btn.innerHTML = '<i class="coin"></i><span></span>';
+    btn.querySelector("span").textContent = owned ? "Yours" : it.price;
+    btn.disabled = owned;
+    btn.addEventListener("click", () => buy(type));
+    const foot = document.createElement("div"); foot.className = "shop-foot";
+    if (placed) { const m = document.createElement("small"); m.textContent = placed + " on your desk"; foot.append(m); }
+    if (shop.inv[type]) {
+      const pl = document.createElement("button"); pl.type = "button"; pl.className = "linkish";
+      pl.textContent = "Put one out (" + shop.inv[type] + " stored)";
+      pl.addEventListener("click", () => { shop.inv[type]--; placeItem(type, freeXr(type, 0), 0); saveShop(); renderShop(); });
+      foot.append(pl);
+    }
+    if (it.kind === "Wardrobe" && owned) {
+      const sel = document.createElement("select"); sel.className = "wear-pick"; sel.id = "wear-" + type; sel.setAttribute("aria-label", "Who wears the " + it.name);
+      const none = document.createElement("option"); none.value = ""; none.textContent = "Nobody"; sel.append(none);
+      for (const q of pets) { const o = document.createElement("option"); o.value = q.id; o.textContent = q.name; sel.append(o); }
+      const wearer = pets.find(q => q.wear && q.wear[wearSlot(type)] === type);
+      sel.value = wearer ? wearer.id : "";
+      sel.addEventListener("change", () => {
+        const q = pets.find(x => String(x.id) === sel.value);
+        if (q) putOn(q, type); else { for (const x of pets) if (x.wear && x.wear[wearSlot(type)] === type) x.wear[wearSlot(type)] = null; savePets(); }
+        renderShop();
+      });
+      foot.append(sel);
+    }
+    if (it.kind === "Treats" && shop.treats[type]) { const m = document.createElement("small"); m.textContent = shop.treats[type] + " left"; foot.append(m); }
+    if (!(it.kind === "Wardrobe" && owned)) foot.append(btn);
+    card.append(cv, t, foot); box.append(card);
+  }
+  updateBuyButtons();
+  const del = document.getElementById("shopDeliveries");
+  const on = shop.deliveries.length;
+  del.textContent = on ? on + (on === 1 ? " parcel" : " parcels") + " on the way. Click the box when it lands." : "";
+}
+function updateBuyButtons() {
+  const free = cheatsOn() && (cheats.unlimited || cheats.free);
+  document.querySelectorAll(".buy").forEach(b => {
+    if ((CURSOR_TOYS.includes(b.dataset.type) || ITEMS[b.dataset.type].kind === "Wardrobe") && shop.owned[b.dataset.type]) return;
+    const short = !free && shop.coins < +b.dataset.price;
+    b.disabled = short;
+    b.title = short ? "You need " + Math.ceil(+b.dataset.price - shop.coins) + " more coins" : "";
+  });
+}
+function renderCursorToys() {
+  const box = document.getElementById("cursorToys"); box.innerHTML = "";
+  for (const type of CURSOR_TOYS) {
+    if (!shop.owned[type]) continue;
+    const b = document.createElement("button"); b.className = "btn small"; b.type = "button";
+    const on = type === "laser" ? laserOn : featherOn;
+    b.setAttribute("aria-pressed", on); b.textContent = ITEMS[type].name;
+    b.addEventListener("click", () => {
+      if (type === "laser") { laserOn = !laserOn; if (laserOn) featherOn = false; } else { featherOn = !featherOn; if (featherOn) laserOn = false; }
+      stage.classList.toggle("toy-cursor", laserOn || featherOn);
+      renderCursorToys();
+    });
+    box.append(b);
+  }
+}
+
+/* ---------------- cheats ---------------- */
+const cheats = Object.assign({ on: false, unlimited: false, instant: false, noHurt: false, frozenNeeds: false }, store.get("cheats", {}));
+function cheatsOn() { return !!cheats.on; }
+function saveCheats() { store.set("cheats", cheats); }
+
+/* wardrobe, treats, storage */
+shop.inv = shop.inv || {};
+shop.treats = shop.treats || { salmon: 0, cream: 0 };
+function buyExtra(type) {
+  // returns true when handled here
+  const it = ITEMS[type];
+  if (it.kind === "Wardrobe") { shop.owned[type] = 1; saveShop(); renderShop(); toastText(it.name + " unlocked. Pick who wears it in the shop."); unlock("delivered"); return true; }
+  if (it.kind === "Treats") { shop.treats[type] += type === "salmon" ? 5 : 3; saveShop(); renderShop(); renderTreatButtons(); toastText(it.name + " in the cupboard."); return true; }
+  return false;
+}
+function renderTreatButtons() {
+  const box = document.getElementById("treatExtras"); if (!box) return; box.innerHTML = "";
+  for (const k of ["salmon", "cream"]) {
+    if (!shop.treats[k]) continue;
+    const b = document.createElement("button"); b.className = "btn small"; b.type = "button";
+    b.textContent = (k === "salmon" ? "Salmon bites" : "Cream") + " (" + shop.treats[k] + ")";
+    b.addEventListener("click", () => { shop.treats[k]--; saveShop(); renderTreatButtons(); giveTreat(k); });
+    box.append(b);
+  }
+}
+function drawWear(p, ax, ay, flip, anc, now) {
+  const w = p.wear; if (!w || !anc || !anc[2]) return;
+  const s = Math.max(1, S - 1), dir = flip ? -1 : 1;
+  // neck sits a bit below and behind the top of the head, glasses at eye height in front
+  if (w.neck) drawFurn(g, w.neck, ax - 7 * s - dir * 2 * S, ay + 13 * S, s, "back", now);
+  if (w.face) drawFurn(g, "glasses", ax - 6 * s + dir * 2 * S, ay + 7 * S, s, "back", now);
+  if (w.head && !currentHat()) drawFurn(g, "crown", ax - 7 * s, ay + 1 * S, s, "back", now);
+}
+function wearSlot(type) { return type === "glasses" ? "face" : type === "crown" ? "head" : "neck"; }
+function putOn(p, type) {
+  p.wear = p.wear || {};
+  const slot = wearSlot(type);
+  // only one of each item: take it off whoever has it
+  for (const q of pets) if (q.wear && q.wear[slot] === type) q.wear[slot] = null;
+  if (p) p.wear[slot] = type;
+  savePets(); unlock("dressup");
+}
+
+function renderCheats(panel) {
+  const row = (labelText, hint, control, id, sub) => {
+    const r = document.createElement("div"); r.className = "set-row" + (sub ? " sub" : "");
+    const l = document.createElement("label"); if (id) l.htmlFor = id; l.textContent = labelText;
+    if (hint) { const sm = document.createElement("small"); sm.textContent = hint; l.append(sm); }
+    r.append(l, control); panel.append(r); return r;
+  };
+  const toggle = (key, id, onChange) => {
+    const wrap = document.createElement("span"); wrap.className = "toggle";
+    const c = document.createElement("input"); c.type = "checkbox"; c.id = id; c.checked = !!cheats[key];
+    c.addEventListener("change", () => { cheats[key] = c.checked; saveCheats(); if (onChange) onChange(c.checked); renderCoins(); renderShop(); });
+    wrap.append(c, document.createElement("span")); return wrap;
+  };
+  row("Enable cheats", "Switch them off again anytime. Nothing you bought or earned gets lost.", toggle("on", "cheat-on", on => { if (on) unlock("cheater"); renderPanel(); }), "cheat-on");
+  if (!cheats.on) return;
+  const btns = (...list) => { const b = document.createElement("span"); b.className = "cheat-btns"; for (const [t, fn] of list) { const x = document.createElement("button"); x.type = "button"; x.className = "pv"; x.textContent = t; x.addEventListener("click", fn); b.append(x); } return b; };
+  row("Add coins", "", btns(["+100", () => earn(100)], ["+1000", () => earn(1000)]), null, true);
+  const setWrap = document.createElement("span"); setWrap.className = "cheat-btns";
+  const num = document.createElement("input"); num.type = "number"; num.min = 0; num.max = 999999; num.id = "cheat-coins"; num.value = Math.floor(shop.coins); num.className = "cheat-num";
+  const setB = document.createElement("button"); setB.type = "button"; setB.className = "pv"; setB.textContent = "Set";
+  setB.addEventListener("click", () => { shop.coins = clamp(+num.value || 0, 0, 999999); saveShop(); renderCoins(); });
+  setWrap.append(num, setB);
+  row("Coins", "", setWrap, "cheat-coins", true);
+  row("Unlimited coins", "", toggle("unlimited", "cheat-unl"), "cheat-unl", true);
+  row("Everything free", "Buying doesn't cost anything", toggle("free", "cheat-free"), "cheat-free", true);
+  row("Instant delivery", "", toggle("instant", "cheat-inst"), "cheat-inst", true);
+  row("Never hungry", "", toggle("noHunger", "cheat-hunger"), "cheat-hunger", true);
+  row("Always happy", "No bad moods, no grudges", toggle("happy", "cheat-happy"), "cheat-happy", true);
+  row("All wardrobe items", "", toggle("wardrobe", "cheat-ward"), "cheat-ward", true);
+  row("Bumps", "", btns(["Heal everyone", () => { for (const q of pets) { q.hp = 100; q.dizzyUntil = 0; } updateHearts(); toastText("All better."); }]), null, true);
+  row("Love", "", btns(["Max for everyone", () => { const n = performance.now(); for (const q of pets) { q.love = 100; q.showLoveUntil = n + 2500; } savePets(); updateHearts(); renderPanel(); }], ["Reset", () => { for (const q of pets) q.love = 5; savePets(); updateHearts(); renderPanel(); }]), null, true);
+  for (const q of pets) {
+    const r = document.createElement("input"); r.type = "range"; r.min = 5; r.max = 100; r.step = 1; r.value = Math.round(q.love); r.id = "cheat-love-" + q.id;
+    r.addEventListener("input", () => { q.love = +r.value; q.showLoveUntil = performance.now() + 2500; updateHearts(); });
+    r.addEventListener("change", savePets);
+    row(q.name + "'s love", "", r, r.id, true);
+  }
 }
 
 /* ---------------- toolbar ---------------- */
+function renderShopTabs() {
+  const box = document.getElementById("shopTabs"); box.innerHTML = "";
+  for (const t of SHOP_TABS) {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.id = "shop-tab-" + t.toLowerCase();
+    b.textContent = t; b.setAttribute("aria-selected", t === shopTab);
+    b.addEventListener("click", () => { shopTab = t; renderShopTabs(); renderShop(); });
+    box.append(b);
+  }
+}
+document.getElementById("shopBtn").addEventListener("click", () => {
+  const panel = document.getElementById("shopPanel");
+  panel.hidden = !panel.hidden;
+  document.getElementById("shopBtn").setAttribute("aria-expanded", !panel.hidden);
+  if (!panel.hidden) { renderShop(); panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+});
 document.getElementById("addPet").addEventListener("click", () => addPet());
 document.getElementById("treatBtn").addEventListener("click", giveTreat);
 document.getElementById("yarnBtn").addEventListener("click", tossYarn);
@@ -1686,8 +3039,13 @@ function renderChips() {
     inp.setAttribute("aria-label", "Pet name"); inp.dataset.petName = p.id;
     inp.addEventListener("input", () => { p.name = inp.value.trim() || "Pet"; savePets(); });
     const sm = document.createElement("small"); sm.textContent = "day " + dayCount(p.born);
-    const hs = document.createElement("span"); hs.className = "hearts"; hs.id = "hearts-" + p.id;
-    c.append(cv, inp, sm, hs);
+    const info = document.createElement("span"); info.className = "chip-info";
+    const top = document.createElement("span"); top.className = "chip-top"; top.append(inp, sm);
+    const who = document.createElement("small"); who.className = "chip-who"; who.textContent = traitWords(p.traits);
+    const lv = document.createElement("span"); lv.className = "love"; lv.id = "love-" + p.id;
+    lv.innerHTML = '<span class="love-bar"><i></i></span><small></small>';
+    info.append(top, who, lv);
+    c.append(cv, info);
     if (pets.length > 1) {
       const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Say bye to " + p.name);
       x.style.cssText = "border:0;background:none;color:var(--ink-soft);font:700 16px var(--font-body);cursor:pointer;padding:0 0 0 2px";
@@ -1709,8 +3067,8 @@ const TRICKS = [
   ["stretch", "Stretch", "After every nap, then a yawn"],
   ["sit_tail", "Tail flick", "Thinking about something"],
   ["happy", "Purr", "Hover over it. Hearts happen."],
-  ["meow", "Meow", "Click it. It answers."],
-  ["belly", "Belly rub", "Double-click. Probably a trap."],
+  ["meow", "Boop", "Click the nose. It answers."],
+  ["belly", "Belly rub", "Click the tummy and keep going. Probably a trap."],
   ["dangle", "Scruff", "Drag it around, it doesn't mind"],
   ["crouch", "Pounce", "Whizz the cursor past it"],
   ["bat", "Yarn", "Toss it a ball and watch"],
@@ -1741,7 +3099,7 @@ function doTrick(anim) {
   else if (anim === "dance") { if (!music) musicBtn.click(); }
   else if (anim === "crouch") { mouse.x = p.x + 140; doState(p, "pounceWait", now, 700, "crouch"); }
   else if (anim === "dangle") { p.surface = null; p.y -= 110; p.air = true; p.vy = 0; p.state = "air"; setAnim(p, "dangle", now); }
-  else if (anim === "belly") { doState(p, "roll", now, animLength("roll")); p.next = "belly"; }
+  else if (anim === "belly") { startBelly(p, now); }
   else if (anim === "meow") { doState(p, "meow", now, animLength("meow") + 250); meowSound(1); }
   else if (anim === "happy") { doState(p, "happy", now, 2000); effect(p, "heart", 2000, now); }
   else if (map[anim]) startState(p, map[anim], now);
@@ -1819,6 +3177,11 @@ const PANELS = {
     ["stayStill", "toggle", "Stay still", "Keep them in one place"],
     ["mealtimes", "toggle", "Mealtimes", "Asks for a treat around 8:00 and 19:00"]
   ],
+  love: [
+    ["loveMeter", "toggle", "Love meter", "Grows when you pet, feed and play with them"],
+    ["loveDrop", "toggle", "Rough handling lowers love", "Throwing them around or dropping them from high up", null, "loveMeter"],
+    ["bumps", "toggle", "Bumps and bruises", "Hard landings hurt a little: dizzy stars, a plaster, a limp. They always heal.", null, "loveMeter"]
+  ],
   sound: [
     ["sounds", "toggle", "Sounds", "Off until you turn them on"],
     ["volume", "range", "Volume", "", [0, 100, 5]],
@@ -1829,8 +3192,10 @@ let tab = "play";
 function renderPanel() {
   const panel = document.getElementById("setPanel");
   panel.innerHTML = "";
-  for (const [key, type, label, hint, opt] of PANELS[tab]) {
-    const row = document.createElement("div"); row.className = "set-row";
+  if (tab === "cheats") { renderCheats(panel); return; }
+  for (const [key, type, label, hint, opt, parent] of PANELS[tab]) {
+    const row = document.createElement("div"); row.className = "set-row" + (parent ? " sub" : "");
+    const off = parent && !settings[parent];
     const id = "set-" + key;
     const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
     if (hint) { const s = document.createElement("small"); s.textContent = hint; l.append(s); }
@@ -1839,7 +3204,7 @@ function renderPanel() {
     if (type === "sets") { panel.append(renderSets()); continue; }
     if (type === "toggle") {
       const wrap = document.createElement("span"); wrap.className = "toggle";
-      ctl = document.createElement("input"); ctl.type = "checkbox"; ctl.id = id; ctl.checked = !!settings[key];
+      ctl = document.createElement("input"); ctl.type = "checkbox"; ctl.id = id; ctl.checked = !!settings[key]; ctl.disabled = !!off;
       wrap.append(ctl, document.createElement("span"));
       row.append(wrap);
       ctl.addEventListener("change", () => changed(key, ctl.checked));
@@ -1898,6 +3263,7 @@ function changed(key, val) {
     if (val.startsWith("hat_")) { hatsTried.add(val); store.set("hatsTried", [...hatsTried]); if (hatsTried.size >= 3) unlock("hats"); }
   } else settings[key] = val;
   saveSettings();
+  if (key === "loveMeter") { renderPanel(); updateHearts(); }
   if (key === "size") layout();
   if (key === "sounds" && val) { audio(); meowSound(1.05); }
   if (key === "sounds" && !val) { purr(false); }
@@ -1982,8 +3348,13 @@ function drawFoot(now) {
 
 function updateHearts() {
   for (const p of pets) {
-    const el = document.getElementById("hearts-" + p.id);
-    if (el) { const n = Math.max(1, Math.round(p.affection * 5)); el.textContent = "\u2665".repeat(n); el.setAttribute("aria-label", n + " of 5 hearts"); }
+    const el = document.getElementById("love-" + p.id);
+    if (!el) continue;
+    el.hidden = !settings.loveMeter;
+    el.querySelector("i").style.width = Math.round(p.love) + "%";
+    const hurtNote = settings.bumps && p.hp < 70 ? " · bruised" : "";
+    el.querySelector("small").textContent = loveLevel(p.love) + hurtNote;
+    el.title = "Love " + Math.round(p.love) + " of 100";
   }
 }
 
@@ -1992,7 +3363,7 @@ function start() {
   measure();
   ready = true;
   layout();
-  if (savedPets && savedPets.length) savedPets.slice(0, 6).forEach(s => pets.push(makePet(s.name, s.born)));
+  if (savedPets && savedPets.length) savedPets.slice(0, 6).forEach(s => pets.push(makePet(s.name, s.born, s)));
   else { pets.push(makePet("Mango", firstVisit)); pets.push(makePet("Pixel", null)); }
   layout();
   {
@@ -2006,6 +3377,11 @@ function start() {
   // start relaxed: one sits, one wanders
   const now = performance.now();
   pets.forEach((p, i) => doState(p, pick(["sit_tail", "loaf", "groom", "sit"]), now, rand(1200, 3500) + i * 900));
+  for (const sp of savedPlaced) if (ITEMS[sp.type]) placeItem(sp.type, sp.x, sp.screen && screenRects[sp.screen] ? sp.screen : 0);
+  if (!savedPlaced.length && !store.get("shop", null)) { placeItem("box", .62, 0); placeItem("bowl", .3, 0); }
+  const today = new Date().toISOString().slice(0, 10);
+  if (shop.lastHello !== today) { shop.lastHello = today; setTimeout(() => { earn(20); toastText("Daily hello: +20 coins"); }, 2500); }
+  renderShopTabs(); renderShop(); renderCursorToys(); renderTreatButtons(); renderCoins();
   renderChips(); updateHearts(); buildTricks(); renderImport(); renderPanel(); paintAchIcons();
   document.querySelectorAll("[data-icon]").forEach(cv => paintIcon(cv, cv.dataset.icon, 0));
   paintIcon(document.getElementById("setIcon"), "happy", 0);
