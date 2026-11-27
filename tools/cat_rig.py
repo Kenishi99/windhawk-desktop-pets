@@ -463,6 +463,84 @@ def scratch_up_frame(k):
     return stack(tail_layer, back_far, front_far, haunch, torso, back_near, face, front_near)
 
 
+def rise_frame(k):
+    """Between sitting and standing: k=0 rear just lifting, k=1 nearly up."""
+    rear_y = [25.0, 22.8][k]
+    shoulder_y = [19.5, 20.5][k]
+    body = thick_body([(10.5, rear_y), (19.5, shoulder_y)], [8.4, 8.8][k])
+    body = recolour(body, "c", lambda x, y: x >= 19 and y >= shoulder_y)
+    knee = [(9.0, 28.0), (10.0, 27.0)][k]
+    back_far = leg((11.5, rear_y + 1.0), (11.0, 29.5), "d", paw="d")
+    back_near = leg((10.0, rear_y + 1.0), (knee[0], 29.5), "o")
+    front_far = leg((19.5, shoulder_y + 2.0), (19.5, 29.5), "d", paw="d")
+    front_near = leg((20.8, shoulder_y + 2.0), (21.0, 29.5), "o")
+    tail_layer = tail([(8.0, rear_y + 2.5), (4.5, rear_y + 3.5), (2.5, rear_y + 1.0),
+                       (2.5 + k, rear_y - 3.0)])
+    face = head(23.0 + k * 1.5, 12.5 + k * 1.2)
+    return stack(tail_layer, back_far, front_far, body, back_near, front_near, face)
+
+
+def turn_frame():
+    """Facing you for a moment, halfway through turning around."""
+    tail_layer = tail([(19.5, 26.5), (23.5, 24.0), (24.5, 19.0), (23.0, 16.5)])
+    body = blank()
+    fill_ellipse(body, 16.0, 23.0, 6.4, 5.4, "o")
+    body = recolour(body, "c", lambda x, y: abs(x + 0.5 - 16.0) < 2.6 and y >= 20)
+    body = outlined(body)
+    legs = [leg((13.0, 25.0), (13.0, 29.5), "o"), leg((19.0, 25.0), (19.0, 29.5), "o")]
+    face = blank()
+    fill_triangle(face, (10.8, 12.0), (11.6, 5.8), (15.0, 9.5), "o")
+    fill_triangle(face, (17.0, 9.5), (20.4, 5.8), (21.2, 12.0), "o")
+    fill_ellipse(face, 16.0, 13.0, 5.4, 4.4, "o")
+    fill_ellipse(face, 16.0, 15.2, 2.4, 1.6, "c")
+    face = recolour(face, "d", lambda x, y: y == 9 and x in (15, 17))
+    face = outlined(face)
+    face = put(face, [(12, 8), (19, 8)], "p")
+    face = put(face, [(13, 12), (13, 13), (18, 12), (18, 13)], "b")
+    face = put(face, [(14, 12), (19, 12)], "g")
+    face = put(face, [(15, 15), (16, 15)], "p")
+    HEAD_LOG.append((16.0, 8.5, True))
+    return stack(tail_layer, body, legs[0], legs[1], face)
+
+
+def eat_frame(chew):
+    """Standing over the bowl, head down. chew: 0 sniffing, 1/2 chewing."""
+    body = blank()
+    fill_ellipse(body, 14.5, 21.5, 8.0, 4.4, "o")
+    body = tabby_stripes(body, 17)
+    body = recolour(body, "l", lambda x, y: y >= 24)
+    body = outlined(body)
+    back = [leg((10.5, 23.5), (10.0, 29.5), "d", paw="d"), leg((9.0, 23.5), (8.5, 29.5), "o")]
+    front = [leg((19.5, 23.5), (20.5, 29.5), "d", paw="d"), leg((18.0, 23.5), (19.0, 29.5), "o")]
+    tail_layer = tail([(7.0, 20.5), (4.0, 17.5), (3.5 + chew * 0.5, 13.5), (5.0, 11.5)])
+    face = head(24.5, 24.0 + (1 if chew == 2 else 0), eyes="happy" if chew else "open",
+                mouth="small" if chew == 2 else None)
+    return stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+
+
+def bowl_frame(full):
+    """A food bowl, with food in it or licked clean."""
+    rows = [
+        "..ffffff..",
+        ".ffffffff.",
+        "wwwwwwwwww",
+        ".wpppppw..",
+        "..wwwwww..",
+    ] if full else [
+        "..........",
+        "..........",
+        "wwwwwwwwww",
+        ".wpppppw..",
+        "..wwwwww..",
+    ]
+    layer = blank()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                layer[y + 26][x + 11] = {"f": "d", "w": "w", "p": "p"}[ch]
+    return outlined(layer)
+
+
 Z_BIG = ["wwwww", "...ww", "..ww.", ".ww..", "wwwww"]
 Z_SMALL = ["wwww", "..ww", ".ww.", "wwww"]
 
@@ -625,6 +703,11 @@ def animation_specs():
         ("hat_santa", 1000, True, [F(hat_frame, "santa")]),
         ("hat_party", 1000, True, [F(hat_frame, "party")]),
         ("scratch_up", 170, True, [F(scratch_up_frame, i) for i in range(4)]),
+        ("rise", 110, False, [F(rise_frame, 0), F(rise_frame, 1)]),
+        ("turn", 130, False, [F(turn_frame)]),
+        ("eat", 220, True, [F(eat_frame, 0), F(eat_frame, 1), F(eat_frame, 2)]),
+        ("bowl", 1000, True, [F(bowl_frame, True), F(bowl_frame, False)]),
+        ("blink", 140, False, [F(sit_frame, eyes="closed")]),
     ]
 
 

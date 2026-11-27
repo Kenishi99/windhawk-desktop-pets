@@ -267,8 +267,9 @@ static void TestTrotIsFasterThanWalk() {
     engine::World w = MakeWorld();
     CatState walk = engine::StartWalk(CatWith({80, 50, 50}, 9, 100), w, 0, false);
     CatState trot = engine::StartWalk(CatWith({80, 50, 50}, 9, 100), w, 0, true);
-    CatState walked = engine::Step(walk, 33, 1.0, w);
-    CatState trotted = engine::Step(trot, 33, 1.0, w);
+    // Both stand up first, then go.
+    CatState walked = engine::Step(walk, walk.startMs + 33, 1.0, w);
+    CatState trotted = engine::Step(trot, trot.startMs + 33, 1.0, w);
     CHECK(fabs(trotted.x - trot.x) > fabs(walked.x - walk.x) * 2);
     CHECK(trot.playbackPercent > 100);
 }
@@ -527,7 +528,7 @@ static void TestMenuCommands() {
     CHECK(engine::OnMenu(asleep, engine::MenuCommand::Pet, w, 0).activity == Activity::WakeUp);
 
     CatState fed = engine::OnMenu(awake, engine::MenuCommand::Treat, w, 0);
-    CHECK(fed.activity == Activity::Purr);
+    CHECK(fed.activity == Activity::Eat && fed.toy.kind == engine::ToyKind::Bowl);
     CHECK(fed.needs.energy == 50 + engine::kTreatEnergy);
     CHECK(fed.needs.affection == 90 - engine::kTreatAffection);
 
@@ -728,7 +729,7 @@ static void TestAnchorsAreOnTheHead() {
         if (InAnim(i, sprites::kButterfly) || InAnim(i, sprites::kYarn) ||
             InAnim(i, sprites::kGift) || InAnim(i, sprites::kNote) || InAnim(i, sprites::kFish) ||
             InAnim(i, sprites::kHatWitch) || InAnim(i, sprites::kHatSanta) ||
-            InAnim(i, sprites::kHatParty)) {
+            InAnim(i, sprites::kHatParty) || InAnim(i, sprites::kBowl)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -994,7 +995,7 @@ static void TestGiftsAfterStrolls() {
     for (uint32_t seed = 1; seed <= 2000; seed++) {
         CatState s = engine::StartWalk(CatWith({80, 40, 50}, seed, 500), w, 0, false);
         s.x = s.targetX;
-        s = engine::Step(s, 33, 0.0, w);
+        s = engine::Step(s, s.startMs + 33, 0.0, w);
         gifts += s.toy.kind == engine::ToyKind::Gift;
     }
     CHECK(gifts > 20 && gifts < 120);  // roughly kGiftChancePercent

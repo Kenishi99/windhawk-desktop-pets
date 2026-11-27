@@ -575,5 +575,82 @@
         true
       ]
     ]
+  },
+  {
+    "name": "rise",
+    "frames": 2,
+    "ms": 110,
+    "loop": false,
+    "anchors": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        9,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "turn",
+    "frames": 1,
+    "ms": 130,
+    "loop": false,
+    "anchors": [
+      [
+        16,
+        8,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "eat",
+    "frames": 3,
+    "ms": 220,
+    "loop": true,
+    "anchors": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "bowl",
+    "frames": 2,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null,
+      null
+    ]
+  },
+  {
+    "name": "blink",
+    "frames": 1,
+    "ms": 140,
+    "loop": false,
+    "anchors": [
+      [
+        21,
+        7,
+        true
+      ]
+    ]
   }
 ]
