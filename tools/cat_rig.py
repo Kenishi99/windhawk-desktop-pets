@@ -201,7 +201,7 @@ def tail(points, width=2.2):
 
 def walk_frame(i, count=6):
     phase = i / count * 2 * math.pi
-    bob = -1 if i % 3 == 0 else 0
+    bob = -1 if i % (count // 2) == 0 else 0
     body_cy = 20.5 + bob
 
     def foot(hip_x, offset):
@@ -545,6 +545,35 @@ def bowl_frame(full):
     return outlined(layer)
 
 
+def jump_frame(phase):
+    """Jumping up onto something: 0 taking off and stretching up, 1 tucked at
+    the top, 2 reaching down for the landing."""
+    if phase == 0:
+        body = thick_body([(11.5, 24.0), (18.0, 15.5)], 7.0)
+        back = [leg((11.0, 24.5), (8.0, 31.0), "d", paw="d"), leg((12.5, 25.0), (10.0, 31.0), "o")]
+        front = [leg((19.5, 16.0), (27.5, 8.0), "d", paw="d"), leg((20.5, 17.0), (28.5, 11.0), "o")]
+        tail_layer = tail([(9.5, 26.0), (6.5, 28.5), (3.5, 30.5), (1.5, 30.0)])
+        face = head(20.0, 11.0)
+        return stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+    if phase == 1:
+        body = blank()
+        fill_ellipse(body, 15.0, 18.5, 8.0, 4.6, "o")
+        body = tabby_stripes(body, 14, depth=2)
+        body = recolour(body, "l", lambda x, y: y >= 21)
+        body = outlined(body)
+        back = [leg((10.5, 20.5), (13.0, 24.5), "d", paw="d"), leg((11.5, 21.0), (14.5, 25.0), "o")]
+        front = [leg((19.5, 20.5), (22.5, 23.5), "d", paw="d"), leg((20.5, 21.0), (24.0, 24.0), "o")]
+        tail_layer = tail([(7.5, 18.0), (4.0, 19.5), (2.0, 22.5)])
+        face = head(23.5, 14.0)
+        return stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+    body = thick_body([(10.5, 15.0), (18.5, 21.5)], 7.0)
+    back = [leg((10.0, 15.0), (5.5, 11.0), "d", paw="d"), leg((11.0, 16.0), (6.5, 13.0), "o")]
+    front = [leg((18.5, 22.0), (21.0, 30.5), "d", paw="d"), leg((19.5, 22.5), (23.0, 30.5), "o")]
+    tail_layer = tail([(8.5, 14.0), (5.0, 11.0), (3.5, 7.5), (4.5, 5.0)])
+    face = head(23.5, 18.0)
+    return stack(tail_layer, back[0], front[0], body, back[1], front[1], face)
+
+
 Z_BIG = ["wwwww", "...ww", "..ww.", ".ww..", "wwwww"]
 Z_SMALL = ["wwww", "..ww", ".ww.", "wwww"]
 
@@ -666,11 +695,11 @@ def animation_specs():
     """(name, ms per frame, loops, [frames to draw])."""
     sit_tail_tips = [(2.5, 23.5), (0.9, 21.0), (2.5, 19.6), (3.8, 22.0)]
     return [
-        ("walk", 110, True, [F(walk_frame, i) for i in range(6)]),
+        ("walk", 85, True, [F(walk_frame, i, 8) for i in range(8)]),
         ("sit", 1000, True, [F(sit_frame)]),
         ("sit_tail", 150, False, [F(sit_frame, tip) for tip in sit_tail_tips]),
         ("sleep", 900, True, [F(curled_frame, 0), F(curled_frame, 1)]),
-        ("wake", 260, False, [F(curled_frame, 0, head_up=True), F(loaf_frame), F(sit_frame)]),
+        ("wake", 380, False, [F(curled_frame, 0, head_up=True), F(loaf_frame), F(sit_frame)]),
         ("loaf", 1000, True, [F(loaf_frame)]),
         ("crouch", 150, True, [F(crouch_frame, 0), F(crouch_frame, 1)]),
         ("pounce", 130, False, [F(pounce_launch_frame), F(pounce_air_frame), F(crouch_frame, 0)]),
@@ -723,9 +752,11 @@ def animation_specs():
                                   F(sit_frame, head_dy=-1.0, head_dx=-0.4),
                                   F(sit_frame, head_dx=-1.4, head_dy=0.4),
                                   F(sit_frame, eyes="happy"),
-                                  F(sit_frame, chest=0.5)]),
+                                  F(sit_frame, chest=0.5),
+                                  F(sit_frame, head_dy=1.6, head_dx=0.6)]),
         ("sleep_idle", 1000, True, [F(curled_frame, 0, tail_twitch=1.6),
                                     F(curled_frame, 1, ear="flick")]),
+        ("jump", 150, False, [F(jump_frame, 0), F(jump_frame, 1), F(jump_frame, 2)]),
         ("loaf_idle", 1000, True, [F(loaf_frame, eyes="closed"), F(loaf_frame, ear="flick"),
                                    F(loaf_frame, eyes="happy")]),
     ]

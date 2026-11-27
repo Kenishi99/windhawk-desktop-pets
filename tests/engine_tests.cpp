@@ -53,7 +53,7 @@ static void TestDecodeRleFrame() {
 static bool IsAirborneFrame(int frame) {
     for (int anim : {sprites::kPounce, sprites::kDangle, sprites::kHeart, sprites::kAlert,
                      sprites::kZzz, sprites::kButterfly, sprites::kNote, sprites::kFish,
-                     sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty}) {
+                     sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty, sprites::kJump}) {
         const cat::AnimInfo& info = sprites::kAnims[anim];
         if (frame >= info.firstFrame && frame < info.firstFrame + info.frameCount) {
             return true;
