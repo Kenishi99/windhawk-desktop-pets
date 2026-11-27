@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.5.4
+// @version         0.6.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -49,9 +49,11 @@ Playing with it:
   plaster and a little limp for a few minutes. It always heals, and a treat
   helps.
 - **Whizz the cursor** along the taskbar near it: it may crouch, wiggle and pounce.
-- **Right-click** for a menu: pet, treat, nap, wake up, move over, "Stay here"
-  (it keeps doing everything else but won't wander off; drag it to move it),
-  let a butterfly in, or hide it for an hour.
+- **Right-click** it for a little speech bubble: its portrait, mood, age,
+  how much it likes you, and buttons to pet it, give a treat, nap or wake
+  up, play with yarn, let a butterfly in, move over, "Stay here" (it keeps
+  doing everything else but won't wander off; drag it to move it) or hide
+  it for an hour.
 
 It also notices Windows: it looks up (and sometimes jumps) when a new window
 opens, trots over to the taskbar buttons when one flashes, says hello when you unlock
@@ -267,6 +269,7 @@ auto-hidden taskbar or a fullscreen app.
 #include <windhawk_utils.h>
 #include <wtsapi32.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -7194,39 +7197,429 @@ void ShowToyMenu(CatWindow& c, HWND toyWindow) {
     }
 }
 
-void ShowMenu(CatWindow& c) {
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
-        return;
+// --- the right-click popup --------------------------------------------------
+//
+// A little speech bubble next to the pet instead of the plain Windows menu:
+// a portrait, how the two of you are doing, and round buttons for
+// everything the menu had. Drawn by hand into a layered window so the
+// corners and the tail can be soft.
+
+constexpr wchar_t kPopupWindowClass[] = L"WindhawkDesktopPetsPopup";
+
+struct PopupButton {
+    UINT id;
+    const wchar_t* text;
+    bool enabled;
+    bool on;  // a toggle that's switched on
+    uint32_t dot;  // the little coloured icon dot
+    RECT rect;
+};
+
+struct Popup {
+    HWND hwnd = nullptr;
+    CatWindow* cat = nullptr;
+    PopupButton buttons[12] = {};
+    int count = 0;
+    int hover = -1;
+    UINT chosen = 0;
+    bool done = false;
+    int width = 0, height = 0;
+    int tailX = 0;     // where the tail points, in popup pixels
+    bool tailDown = true;
+    Surface surface;
+    float k = 1.0f;    // dpi factor
+};
+
+Popup g_popup;
+
+constexpr uint32_t kBubble = 0xFFFFF7F0;
+constexpr uint32_t kBubbleEdge = 0xFFF2A7C3;
+constexpr uint32_t kButton = 0xFFFDE4EE;
+constexpr uint32_t kButtonHover = 0xFFF9C6DB;
+constexpr uint32_t kButtonOn = 0xFFE7F5DF;
+constexpr uint32_t kLoveFill = 0xFFFF7AA8;
+constexpr uint32_t kLoveTrack = 0xFFF6DCE6;
+
+double RoundRectDistance(double x, double y, double l, double t, double r, double b,
+                         double radius) {
+    double cx = x < l + radius ? l + radius : (x > r - radius ? r - radius : x);
+    double cy = y < t + radius ? t + radius : (y > b - radius ? b - radius : y);
+    double dx = x - cx, dy = y - cy;
+    double inside = (x >= l + radius && x <= r - radius) || (y >= t + radius && y <= b - radius);
+    if (inside && x >= l && x <= r && y >= t && y <= b) {
+        double edge = std::min(std::min(x - l, r - x), std::min(y - t, b - y));
+        return -edge;
     }
+    return sqrt(dx * dx + dy * dy) - radius;
+}
+
+uint32_t Premultiplied(uint32_t argb, double coverage) {
+    uint32_t a = (uint32_t)lround(((argb >> 24) & 0xFF) * coverage);
+    return cat::PremultiplyArgb((a << 24) | (argb & 0xFFFFFF));
+}
+
+// Paints a soft-edged rounded rectangle over what's there.
+void FillRound(uint32_t* bits, int w, int h, RECT r, double radius, uint32_t argb) {
+    for (int y = std::max(0, (int)r.top - 1); y < std::min(h, (int)r.bottom + 1); y++) {
+        for (int x = std::max(0, (int)r.left - 1); x < std::min(w, (int)r.right + 1); x++) {
+            double d = RoundRectDistance(x + 0.5, y + 0.5, r.left, r.top, r.right, r.bottom,
+                                         radius);
+            double coverage = std::clamp(0.5 - d, 0.0, 1.0);
+            if (coverage > 0) {
+                bits[y * w + x] = cat::BlendOver(Premultiplied(argb, coverage), bits[y * w + x]);
+            }
+        }
+    }
+}
+
+// The bubble's tail, a small soft triangle.
+void FillTail(uint32_t* bits, int w, int h, int tipX, int baseY, int tipY, int half,
+              uint32_t argb) {
+    int top = std::min(baseY, tipY), bottom = std::max(baseY, tipY);
+    for (int y = std::max(0, top - 1); y <= std::min(h - 1, bottom + 1); y++) {
+        for (int x = std::max(0, tipX - half - 1); x <= std::min(w - 1, tipX + half + 1); x++) {
+            int hits = 0;
+            for (int sy = 0; sy < 4; sy++) {
+                for (int sx = 0; sx < 4; sx++) {
+                    double px = x + (sx + 0.5) / 4, py = y + (sy + 0.5) / 4;
+                    double along = (py - baseY) / (double)(tipY - baseY);  // 0 at base, 1 at tip
+                    if (along < 0 || along > 1) {
+                        continue;
+                    }
+                    double reach = half * (1.0 - along);
+                    hits += fabs(px - tipX) <= reach;
+                }
+            }
+            if (hits) {
+                bits[y * w + x] = cat::BlendOver(Premultiplied(argb, hits / 16.0), bits[y * w + x]);
+            }
+        }
+    }
+}
+
+HFONT PopupFont(float k, int size, bool bold) {
+    return CreateFont(-(int)lround(size * k), 0, 0, 0, bold ? FW_BOLD : FW_NORMAL, FALSE, FALSE,
+                      FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                      ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+}
+
+// GDI draws text with alpha 0, so after drawing it the pixels inside the
+// solid bubble get their alpha back.
+void PopupText(HDC dc, const wchar_t* text, RECT r, HFONT font, COLORREF colour, UINT format) {
+    HGDIOBJ old = SelectObject(dc, font);
+    SetTextColor(dc, colour);
+    SetBkMode(dc, TRANSPARENT);
+    DrawText(dc, text, -1, &r, format | DT_NOPREFIX);
+    SelectObject(dc, old);
+}
+
+void PaintPopup(Popup& p) {
+    CatWindow& c = *p.cat;
+    int w = p.width, h = p.height;
+    uint32_t* bits = p.surface.bits;
+    std::fill(bits, bits + w * h, 0u);
+    float k = p.k;
+    int tail = (int)lround(12 * k);
+    RECT bubble = {1, p.tailDown ? 1 : tail, w - 1, p.tailDown ? h - tail : h - 1};
+    double radius = 16 * k;
+    // Edge first, then the inside one pixel smaller: a soft pink outline.
+    FillRound(bits, w, h, bubble, radius, kBubbleEdge);
+    if (p.tailDown) {
+        FillTail(bits, w, h, p.tailX, bubble.bottom - 2, h - 1, (int)lround(10 * k), kBubbleEdge);
+    } else {
+        FillTail(bits, w, h, p.tailX, bubble.top + 2, 0, (int)lround(10 * k), kBubbleEdge);
+    }
+    RECT inner = {bubble.left + 2, bubble.top + 2, bubble.right - 2, bubble.bottom - 2};
+    FillRound(bits, w, h, inner, radius - 2, kBubble);
+    if (p.tailDown) {
+        FillTail(bits, w, h, p.tailX, inner.bottom - 3, h - 4, (int)lround(8 * k), kBubble);
+    } else {
+        FillTail(bits, w, h, p.tailX, inner.top + 3, 3, (int)lround(8 * k), kBubble);
+    }
+
+    int pad = (int)lround(14 * k);
+    int x0 = inner.left + pad, y0 = inner.top + pad;
+    // Portrait: the pet sitting, twice as big as on the taskbar at 1x.
+    int cell = (int)lround(64 * k);
+    RECT portraitBack = {x0, y0, x0 + cell, y0 + cell};
+    FillRound(bits, w, h, portraitBack, 12 * k, kButton);
+    const uint32_t* sit = c.atlas[sprites::kAnims[sprites::kSit].firstFrame];
+    for (int y = 0; y < cell; y++) {
+        for (int x = 0; x < cell; x++) {
+            int sx = x * cat::kSpriteSize / cell, sy = y * cat::kSpriteSize / cell;
+            uint32_t px = sit[sy * cat::kSpriteSize + sx];
+            if (px >> 24) {
+                uint32_t& dst = bits[(y0 + y) * w + x0 + x];
+                dst = cat::BlendOver(px, dst);
+            }
+        }
+    }
+    // The love meter.
+    int textX = x0 + cell + (int)lround(12 * k);
+    int barY = y0 + (int)lround(46 * k);
+    RECT track = {textX, barY, inner.right - pad, barY + (int)lround(10 * k)};
+    if (c.settings.loveMeter) {
+        FillRound(bits, w, h, track, 5 * k, kLoveTrack);
+        RECT fill = track;
+        fill.right = track.left + (LONG)lround((track.right - track.left) *
+                                               std::clamp(c.state.love / 100.0, 0.04, 1.0));
+        FillRound(bits, w, h, fill, 5 * k, kLoveFill);
+    }
+    // Buttons.
+    for (int i = 0; i < p.count; i++) {
+        const PopupButton& b = p.buttons[i];
+        uint32_t colour = b.on ? kButtonOn : (i == p.hover && b.enabled ? kButtonHover : kButton);
+        FillRound(bits, w, h, b.rect, 10 * k, colour);
+        int dotR = (int)lround(4 * k);
+        int cx = b.rect.left + (int)lround(14 * k), cy = (b.rect.top + b.rect.bottom) / 2;
+        RECT dot = {cx - dotR, cy - dotR, cx + dotR, cy + dotR};
+        FillRound(bits, w, h, dot, dotR, b.enabled ? b.dot : 0xFFD8CCD0);
+    }
+
+    // Remember which pixels are solid so text can't punch holes in them.
+    std::vector<uint8_t> solid(w * h);
+    for (int i = 0; i < w * h; i++) {
+        solid[i] = (bits[i] >> 24) == 0xFF;
+    }
+    HDC dc = p.surface.dc;
+    HFONT big = PopupFont(k, 17, true);
+    HFONT small = PopupFont(k, 12, false);
+    HFONT label = PopupFont(k, 12, false);
+    const wchar_t* name = c.settings.catName[0] ? c.settings.catName : L"Your cat";
+    RECT r = {textX, y0 - (int)lround(2 * k), inner.right - pad, y0 + (int)lround(22 * k)};
+    PopupText(dc, name, r, big, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    wchar_t line[96];
+    swprintf(line, std::size(line), L"%ls, day %d", engine::MoodName(c.state),
+             cat::DayOfLife(Birthday(c), LocalDay()));
+    r = {textX, y0 + (int)lround(22 * k), inner.right - pad, y0 + (int)lround(40 * k)};
+    PopupText(dc, line, r, small, RGB(150, 130, 138), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if (c.settings.loveMeter) {
+        r = {textX, barY + (int)lround(12 * k), inner.right - pad, barY + (int)lround(30 * k)};
+        PopupText(dc, engine::LoveLevelName(c.state.love), r, small, RGB(214, 84, 136),
+                  DT_LEFT | DT_SINGLELINE);
+    }
+    ULONGLONG now = GetTickCount64();
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
+        swprintf(line, std::size(line), L"Has a bump, better in %d min", minutes);
+        r = {x0, y0 + cell + (int)lround(4 * k), inner.right - pad, y0 + cell + (int)lround(22 * k)};
+        PopupText(dc, line, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
+    }
+    for (int i = 0; i < p.count; i++) {
+        const PopupButton& b = p.buttons[i];
+        RECT tr = b.rect;
+        tr.left += (int)lround(26 * k);
+        tr.right -= (int)lround(6 * k);
+        PopupText(dc, b.text, tr, label, b.enabled ? RGB(90, 58, 70) : RGB(185, 170, 176),
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+    DeleteObject(big);
+    DeleteObject(small);
+    DeleteObject(label);
+    for (int i = 0; i < w * h; i++) {
+        if (solid[i]) {
+            bits[i] |= 0xFF000000;
+        }
+    }
+    RECT window;
+    GetWindowRect(p.hwnd, &window);
+    Push(p.hwnd, p.surface, {window.left, window.top}, {w, h});
+}
+
+int PopupButtonAt(const Popup& p, POINT pt) {
+    for (int i = 0; i < p.count; i++) {
+        if (PtInRect(&p.buttons[i].rect, pt)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+LRESULT CALLBACK PopupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    Popup& p = g_popup;
+    switch (msg) {
+        case WM_MOUSEMOVE: {
+            POINT pt = {(short)LOWORD(lParam), (short)HIWORD(lParam)};
+            int over = PopupButtonAt(p, pt);
+            if (over != p.hover) {
+                p.hover = over;
+                PaintPopup(p);
+            }
+            TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, hwnd, 0};
+            TrackMouseEvent(&tme);
+            return 0;
+        }
+        case WM_MOUSELEAVE:
+            if (p.hover != -1) {
+                p.hover = -1;
+                PaintPopup(p);
+            }
+            return 0;
+        case WM_LBUTTONUP: {
+            POINT pt = {(short)LOWORD(lParam), (short)HIWORD(lParam)};
+            int at = PopupButtonAt(p, pt);
+            if (at >= 0 && p.buttons[at].enabled) {
+                p.chosen = p.buttons[at].id;
+                p.done = true;
+            }
+            return 0;
+        }
+        case WM_LBUTTONDOWN:
+        case WM_RBUTTONDOWN: {
+            // The popup holds the mouse, so a click anywhere else lands
+            // here too and closes it, like a menu.
+            POINT pt = {(short)LOWORD(lParam), (short)HIWORD(lParam)};
+            RECT client = {0, 0, p.width, p.height};
+            if (!PtInRect(&client, pt)) {
+                p.done = true;
+            }
+            return 0;
+        }
+        case WM_CAPTURECHANGED:
+            if ((HWND)lParam != hwnd) {
+                p.done = true;
+            }
+            return 0;
+        case WM_RBUTTONUP:
+            p.done = true;
+            return 0;
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                p.done = true;
+            }
+            return 0;
+        case WM_ACTIVATE:
+            if (LOWORD(wParam) == WA_INACTIVE) {
+                p.done = true;  // clicked somewhere else
+            }
+            return 0;
+        case WM_MOUSEACTIVATE:
+            return MA_ACTIVATE;
+    }
+    return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
+// Shows the popup next to the pet and returns the chosen command (0 if
+// none). Runs its own little message loop like a menu does, so the pets
+// keep moving meanwhile.
+UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
+    Popup& p = g_popup;
+    p = Popup{};
+    p.cat = &c;
+    p.k = c.dpi / 96.0f;
+    float k = p.k;
+    p.count = std::min(count, (int)std::size(p.buttons));
+    int width = (int)lround(300 * k);
+    int pad = (int)lround(16 * k);
+    int tail = (int)lround(12 * k);
+    int headerH = (int)lround(64 * k + 2 * 16 * k);
+    ULONGLONG now = GetTickCount64();
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        headerH += (int)lround(20 * k);
+    }
+    int buttonH = (int)lround(32 * k), gap = (int)lround(6 * k);
+    int columnW = (width - 2 * pad - gap) / 2;
+    int rows = (p.count + 1) / 2;
+    int height = headerH + rows * (buttonH + gap) + pad + tail;
+
+    // Above the pet when there's room (the taskbar is usually at the bottom).
+    RECT pet;
+    GetWindowRect(c.hwnd, &pet);
+    HMONITOR monitor = MonitorFromWindow(c.hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info = {sizeof(info)};
+    GetMonitorInfo(monitor, &info);
+    RECT work = info.rcWork;
+    int petCentre = (pet.left + pet.right) / 2;
+    int petTop = c.windowPos.y + cat::kEffectHeadroom * c.scale;
+    p.tailDown = petTop - height >= work.top;
+    int left = std::clamp(petCentre - width / 2, (int)work.left + 4, (int)work.right - width - 4);
+    int top = p.tailDown ? petTop - height + (int)lround(4 * k) : pet.bottom - (int)lround(4 * k);
+    p.tailX = std::clamp(petCentre - left, (int)lround(28 * k), width - (int)lround(28 * k));
+    p.width = width;
+    p.height = height;
+
+    int bodyTop = p.tailDown ? 0 : tail;
+    for (int i = 0; i < p.count; i++) {
+        PopupButton b = buttons[i];
+        int col = i % 2, row = i / 2;
+        int bx = pad + col * (columnW + gap);
+        int by = bodyTop + headerH + row * (buttonH + gap);
+        b.rect = {bx, by, bx + columnW, by + buttonH};
+        p.buttons[i] = b;
+    }
+
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(bmi.bmiHeader);
+    bmi.bmiHeader.biWidth = width;
+    bmi.bmiHeader.biHeight = -height;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    p.surface.dc = CreateCompatibleDC(nullptr);
+    void* bits = nullptr;
+    p.surface.bitmap = CreateDIBSection(p.surface.dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!p.surface.dc || !p.surface.bitmap) {
+        if (p.surface.dc) {
+            DeleteDC(p.surface.dc);
+        }
+        return 0;
+    }
+    p.surface.bits = (uint32_t*)bits;
+    p.surface.oldBitmap = SelectObject(p.surface.dc, p.surface.bitmap);
+
+    p.hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupWindowClass,
+                            L"", WS_POPUP, left, top, width, height, c.hwnd, nullptr,
+                            (HINSTANCE)GetWindowLongPtr(c.hwnd, GWLP_HINSTANCE), nullptr);
+    if (p.hwnd) {
+        PaintPopup(p);
+        ShowWindow(p.hwnd, SW_SHOW);
+        SetForegroundWindow(p.hwnd);
+        SetFocus(p.hwnd);
+        SetCapture(p.hwnd);
+        MSG msg;
+        while (!p.done) {
+            BOOL got = GetMessage(&msg, nullptr, 0, 0);
+            if (got <= 0) {
+                PostQuitMessage(got == 0 ? (int)msg.wParam : 0);
+                break;
+            }
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+        }
+        if (GetCapture() == p.hwnd) {
+            ReleaseCapture();
+        }
+        DestroyWindow(p.hwnd);
+    }
+    SelectObject(p.surface.dc, p.surface.oldBitmap);
+    DeleteObject(p.surface.bitmap);
+    DeleteDC(p.surface.dc);
+    UINT chosen = p.chosen;
+    p = Popup{};
+    return chosen;
+}
+
+void ShowMenu(CatWindow& c) {
     bool asleep = c.state.activity == engine::Activity::Sleep ||
                   c.state.activity == engine::Activity::LieDown;
-    AppendMenu(menu, MF_STRING, kMenuPet, L"Pet");
-    AppendMenu(menu, MF_STRING, kMenuTreat, L"Give a treat");
-    AppendMenu(menu, MF_STRING | (asleep ? MF_GRAYED : 0), kMenuNap, L"Take a nap");
-    AppendMenu(menu, MF_STRING | (asleep ? 0 : MF_GRAYED), kMenuWake, L"Wake up");
     bool staying = c.stayHere || c.settings.stayStill;
-    AppendMenu(menu, MF_STRING | (asleep || staying ? MF_GRAYED : 0), kMenuMoveOver,
-               L"Move over");
-    AppendMenu(menu, MF_STRING | (c.stayHere ? MF_CHECKED : 0) |
-                         (c.settings.stayStill ? MF_GRAYED : 0),
-               kMenuStayHere, L"Stay here");
-    if (c.state.toy.kind == engine::ToyKind::Yarn) {
-        AppendMenu(menu, MF_STRING, kMenuPutYarnAway, L"Put the yarn away");
-    } else {
-        AppendMenu(menu, MF_STRING | (asleep ? MF_GRAYED : 0), kMenuYarn, L"Play with yarn");
-    }
+    bool yarnOut = c.state.toy.kind == engine::ToyKind::Yarn;
     bool butterflyOut = c.state.toy.kind == engine::ToyKind::Butterfly ||
                         c.state.toy.kind == engine::ToyKind::Gift;
-    AppendMenu(menu, MF_STRING | (butterflyOut ? MF_GRAYED : 0), kMenuButterfly,
-               L"Let a butterfly in");
-    AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-    if (c.index == 0) {
-        AppendMenu(menu, MF_STRING, kMenuImport, L"Bring over from Taskbar Cat...");
-    }
-    AppendMenu(menu, MF_STRING, kMenuHide, L"Hide for 1 hour");
-
-    UINT id = RunMenu(c.hwnd, menu);
+    PopupButton buttons[] = {
+        {kMenuPet, L"Pet", true, false, 0xFFFF8FB8, {}},
+        {kMenuTreat, L"Give a treat", true, false, 0xFFF2A65A, {}},
+        asleep ? PopupButton{kMenuWake, L"Wake up", true, false, 0xFFFFD166, {}}
+               : PopupButton{kMenuNap, L"Take a nap", true, false, 0xFF9AA8E8, {}},
+        yarnOut ? PopupButton{kMenuPutYarnAway, L"Put the yarn away", true, false, 0xFFE0607E, {}}
+                : PopupButton{kMenuYarn, L"Play with yarn", !asleep, false, 0xFFE0607E, {}},
+        {kMenuButterfly, L"Let a butterfly in", !butterflyOut, false, 0xFF8FD3E8, {}},
+        {kMenuMoveOver, L"Move over", !asleep && !staying, false, 0xFFB5D99C, {}},
+        {kMenuStayHere, L"Stay here", !c.settings.stayStill, c.stayHere, 0xFF7CC4A0, {}},
+        {kMenuHide, L"Hide for 1 hour", true, false, 0xFFC0B4BA, {}},
+        {kMenuImport, L"From Taskbar Cat...", c.index == 0, false, 0xFFF28C28, {}},
+    };
+    int count = (int)std::size(buttons) - (c.index == 0 ? 0 : 1);
+    UINT id = RunPopup(c, buttons, count);
     ULONGLONG now = GetTickCount64();
     switch (id) {
         case kMenuPet:
@@ -7668,6 +8061,14 @@ DWORD WINAPI CatThread(LPVOID) {
     if (!RegisterClassEx(&toyClass)) {
         Wh_Log(L"RegisterClassEx (toy) failed: %u", GetLastError());
     }
+    WNDCLASSEX popupClass = {sizeof(popupClass)};
+    popupClass.lpfnWndProc = PopupWndProc;
+    popupClass.hInstance = instance;
+    popupClass.lpszClassName = kPopupWindowClass;
+    popupClass.hCursor = LoadCursor(nullptr, IDC_HAND);
+    if (!RegisterClassEx(&popupClass)) {
+        Wh_Log(L"RegisterClassEx (popup) failed: %u", GetLastError());
+    }
 
     UINT taskbarCreatedMsg = RegisterWindowMessage(L"TaskbarCreated");
     // Started only now: from here on every way out of this thread goes
@@ -7708,6 +8109,7 @@ DWORD WINAPI CatThread(LPVOID) {
     StopAudioWatcher();
     UnregisterClass(kWindowClass, instance);
     UnregisterClass(kToyWindowClass, instance);
+    UnregisterClass(kPopupWindowClass, instance);
     return 0;
 }
 
