@@ -1,11 +1,11 @@
 // ==WindhawkMod==
-// @id              taskbar-cat
-// @name            Taskbar Cat
-// @description     An orange pixel-art cat that lives on your Windows 11 taskbar: it wanders, naps, grooms, purrs when you hover, hunts butterflies, plays with yarn and reacts to you.
-// @version         1.0.4
-// @author          viraj-rgb
-// @github          https://github.com/viraj-rgb
-// @homepage        https://github.com/viraj-rgb/windhawk-taskbar-cat
+// @id              desktop-pets
+// @name            Desktop Pets
+// @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
+// @version         0.1.0
+// @author          Kenishi99
+// @github          https://github.com/Kenishi99
+// @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
 // @license         MIT
 // @include         explorer.exe
 // @architecture    x86-64
@@ -14,11 +14,16 @@
 
 // ==WindhawkModReadme==
 /*
-# Taskbar Cat
+# Desktop Pets
 
-![Taskbar Cat](https://raw.githubusercontent.com/viraj-rgb/windhawk-taskbar-cat/8e9fd963225749cad2ba94e514f65df638d40910/art/preview.gif)
+![Desktop Pets](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/main/art/preview.gif)
 
-An orange pixel-art cat that lives on the Windows 11 taskbar.
+An orange pixel-art cat that lives on the Windows 11 taskbar, and soon some
+friends for it too.
+
+Desktop Pets started out from [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
+by viraj-rgb. The cat and most of what it does come from there, so a big thank
+you for that lovely little cat.
 
 The cat has moods. Energy, boredom and a need for attention
 drift over time and decide what it does next: strolls, the odd burst of
@@ -3105,8 +3110,8 @@ inline std::vector<int16_t> SynthPurr(double volume, uint32_t seed) {
 // ---------------------------------------------------------------------------
 namespace {
 
-constexpr wchar_t kWindowClass[] = L"WindhawkTaskbarCat";
-constexpr wchar_t kToyWindowClass[] = L"WindhawkTaskbarCatToy";
+constexpr wchar_t kWindowClass[] = L"WindhawkDesktopPets";
+constexpr wchar_t kToyWindowClass[] = L"WindhawkDesktopPetsToy";
 constexpr UINT_PTR kTimerId = 1;
 constexpr UINT_PTR kSaveTimerId = 2;
 constexpr UINT kSaveIntervalMs = 60 * 1000;
@@ -4409,7 +4414,7 @@ bool CreateCatWindow(CatWindow& c, HINSTANCE instance) {
     exStyle |= WS_EX_TOPMOST;
     owner = nullptr;
 #endif
-    c.hwnd = CreateWindowEx(exStyle, kWindowClass, L"Taskbar Cat", WS_POPUP, 0,
+    c.hwnd = CreateWindowEx(exStyle, kWindowClass, L"Desktop Pets", WS_POPUP, 0,
                             0, 1, 1, owner, nullptr, instance, nullptr);
     if (!c.hwnd) {
         Wh_Log(L"CreateWindowEx failed: %u", GetLastError());
@@ -4426,7 +4431,7 @@ bool CreateCatWindow(CatWindow& c, HINSTANCE instance) {
     CreateTooltip(c, instance);
     SetTimer(c.hwnd, kSaveTimerId, kSaveIntervalMs, nullptr);
     // The toy shares the cat's owner and styles; it is shown only while a toy is out.
-    c.toy.hwnd = CreateWindowEx(exStyle, kToyWindowClass, L"Taskbar Cat Toy", WS_POPUP, 0, 0,
+    c.toy.hwnd = CreateWindowEx(exStyle, kToyWindowClass, L"Desktop Pets Toy", WS_POPUP, 0, 0,
                                 1, 1, owner, nullptr, instance, nullptr);
     if (!c.toy.hwnd) {
         Wh_Log(L"Toy window creation failed: %u", GetLastError());

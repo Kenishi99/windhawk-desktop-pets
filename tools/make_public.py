@@ -1,26 +1,13 @@
-"""Turn the personal copy of the mod into the version published to Windhawk.
+"""Make the copy of the mod that goes to the Windhawk mods repository.
 
-Adds the GitHub/homepage/license metadata and the preview GIF, clears the
-personal birthday so every new cat counts from its own first day, and drops
-the code that only the standalone harness uses (WH_STANDALONE).
+The file in this repo already has all the metadata Windhawk wants, so this only
+drops the code the standalone harness needs (WH_STANDALONE).
 
-Usage: python tools/make_public.py <input.wh.cpp> <output.wh.cpp> <preview gif url> [--keep-harness]
-
---keep-harness keeps the WH_STANDALONE code, for the source repository.
+Usage: python tools/make_public.py <input.wh.cpp> <output.wh.cpp>
 """
 
 import sys
 from pathlib import Path
-
-GITHUB = "https://github.com/viraj-rgb"
-HOMEPAGE = "https://github.com/viraj-rgb/windhawk-taskbar-cat"
-
-
-def replace_once(text, old, new):
-    if old not in text:
-        sys.exit(f"error: expected text not found: {old[:60]!r}")
-    return text.replace(old, new, 1)
-
 
 def strip_standalone(text):
     """Resolve #ifdef/#ifndef WH_STANDALONE blocks as if it were not defined."""
@@ -49,27 +36,14 @@ def strip_standalone(text):
 
 
 def main():
-    source, target, gif_url = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
-    s = source.read_text(encoding="utf-8")
-    s = replace_once(s, "// @author          viraj-rgb\n",
-                     f"// @author          viraj-rgb\n// @github          {GITHUB}\n"
-                     f"// @homepage        {HOMEPAGE}\n// @license         MIT\n")
-    s = replace_once(s, "# Taskbar Cat\n", f"# Taskbar Cat\n\n![Taskbar Cat]({gif_url})\n")
-    s = replace_once(s, '- birthday: "2026-10-17"', '- birthday: ""')
-    s = replace_once(s, "    .birthday = cat::DaysFromCivil(2026, 10, 17),", "    .birthday = 0,")
-    if "--keep-harness" in sys.argv[4:]:
-        target.write_text(s, encoding="utf-8", newline="\n")
-        print(f"wrote {target} (with harness code)")
-        return
-    s = strip_standalone(s)
-    s = replace_once(s, "// The harness has no Windhawk settings store, so it uses the defaults.\n"
-                        "[[maybe_unused]] Settings ReadWindhawkSettings() {",
-                     "Settings ReadWindhawkSettings() {")
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    source, target = Path(sys.argv[1]), Path(sys.argv[2])
+    s = strip_standalone(source.read_text(encoding="utf-8"))
     if "WH_STANDALONE" in s:
         sys.exit("error: WH_STANDALONE left in the public copy")
     target.write_text(s, encoding="utf-8", newline="\n")
     print(f"wrote {target}")
-
 
 if __name__ == "__main__":
     main()

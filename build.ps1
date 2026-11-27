@@ -30,7 +30,7 @@ function Build($source, $exe, $extra) {
 
 # The mod itself without WH_STANDALONE, the way Windhawk compiles it.
 $modFlags = $flags | Where-Object { $_ -notin @('-DWH_STANDALONE', '-O2', '-static') -and $_ -notlike '-l*' }
-& $clang -fsyntax-only -x c++ @modFlags (Join-Path $root 'taskbar-cat.wh.cpp')
+& $clang -fsyntax-only -x c++ @modFlags (Join-Path $root 'desktop-pets.wh.cpp')
 if ($LASTEXITCODE -ne 0) { throw 'mod does not compile the Windhawk way' }
 Write-Host 'checked mod (Windhawk flags)'
 

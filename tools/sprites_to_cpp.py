@@ -2,7 +2,7 @@
 
 Reads art/cat_sheet.png (32x32 cells, one row per animation) and
 art/animations.json, then rewrites everything between the
-BEGIN/END GENERATED SPRITES markers in taskbar-cat.wh.cpp.
+BEGIN/END GENERATED SPRITES markers in desktop-pets.wh.cpp.
 
 Every pixel must be one of the PALETTE colours (or fully transparent).
 Frames are run-length encoded: one byte per run, high nibble = run length - 1,
@@ -20,7 +20,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SHEET = ROOT / "art" / "cat_sheet.png"
 ANIMATIONS = ROOT / "art" / "animations.json"
-MOD = ROOT / "taskbar-cat.wh.cpp"
+MOD = ROOT / "desktop-pets.wh.cpp"
 BEGIN = "// BEGIN GENERATED SPRITES"
 END = "// END GENERATED SPRITES"
 

@@ -11,7 +11,7 @@
 #define Wh_Log(message, ...) \
     (fwprintf(stderr, L"[cat] " message L"\n", ##__VA_ARGS__))
 
-#include "../taskbar-cat.wh.cpp"
+#include "../desktop-pets.wh.cpp"
 
 static HANDLE g_quitEvent = nullptr;
 

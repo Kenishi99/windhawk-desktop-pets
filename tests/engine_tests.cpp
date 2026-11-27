@@ -3,7 +3,7 @@
 
 #include <cstdio>
 
-#include "../taskbar-cat.wh.cpp"
+#include "../desktop-pets.wh.cpp"
 
 static int g_failures = 0;
 static int g_checks = 0;
