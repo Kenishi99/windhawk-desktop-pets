@@ -344,7 +344,7 @@ static void TestLongDayStaysSane() {
     // needs must stay in range.
     engine::World w = MakeWorld();
     CatState s = CatWith(engine::kStartingNeeds, 1234);
-    bool did[(int)Activity::Dance + 1] = {};  // Dance is the last activity
+    bool did[(int)Activity::ScratchUp + 1] = {};  // ScratchUp is the last activity
     uint64_t now = 0;
     for (int i = 0; i < 8 * 3600 * 10; i++) {
         now += 100;
@@ -1608,7 +1608,182 @@ static void TestClickSpots() {
     CHECK(canvas[cat::kCanvasWidth * cat::kCanvasHeight] == 0x12345678);
 }
 
+
+static engine::World ClimbWorld() {
+    engine::World w = MakeWorld();
+    w.climbEnabled = true;
+    w.rideWindows = true;
+    w.climbReach = 3 * cat::kSpriteSize;
+    w.ledgeCount = 1;
+    w.ledges[0] = {300, 500, 64, 7};
+    return w;
+}
+
+static void TestLongestUncovered() {
+    RECT front[] = {{100, 0, 150, 50}, {180, 0, 400, 50}, {0, 60, 1000, 70}};
+    LONG l = 0, r = 0;
+    CHECK(cat::LongestUncovered(50, 300, 10, front, 3, &l, &r));
+    CHECK(l == 50 && r == 100);  // 50-100 beats 150-180
+    CHECK(cat::LongestUncovered(50, 300, 55, front, 3, &l, &r) && l == 50 && r == 300);
+    CHECK(!cat::LongestUncovered(50, 300, 65, front, 3, &l, &r));
+}
+
+static void TestJumpsOntoWindows() {
+    engine::World w = ClimbWorld();
+    int perched = 0, sideways = 0, looked = 0;
+    for (uint32_t seed = 1; seed <= 30; seed++) {
+        CatState s = CatWith({90, 80, 10}, seed, 200);
+        bool sawLook = false, sawReady = false, straightUp = false, tooHigh = false;
+        double highest = 0;
+        uint64_t now = 0;
+        Activity last = s.activity;
+        while (now < 600000 && s.floor <= 0) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+            if (s.activity == Activity::LookUp) sawLook = true;
+            if (s.activity == Activity::Ready) sawReady = sawLook;
+            if (s.activity == Activity::Leap) {
+                if (last != Activity::Leap && fabs(s.targetX - s.fromX) < 0.6 * cat::kSpriteSize) {
+                    straightUp = true;
+                }
+                highest = s.lift > highest ? s.lift : highest;
+            }
+            last = s.activity;
+        }
+        if (s.floor <= 0) {
+            continue;
+        }
+        perched++;
+        looked += sawLook && sawReady;
+        sideways += !straightUp;
+        tooHigh = highest > 64 + 0.3 * cat::kSpriteSize + 1;
+        CHECK(!tooHigh);
+        CHECK(highest >= 64);
+        CHECK(s.floor == 64 && s.perchId == 7);
+        CHECK(s.x >= 300 && s.x <= 500 - cat::kSpriteSize);
+        CHECK(s.hurtUntilMs == 0 && s.dizzyUntilMs == 0);
+        // And down again some time later, still without a scratch.
+        CatState down = Run(s, w, now, 1800000, [](const CatState& c) {
+            return c.floor <= 0 && c.activity != Activity::Leap && c.activity != Activity::Fall;
+        });
+        CHECK(down.floor == 0 && down.hurtUntilMs == 0 && down.dizzyUntilMs == 0);
+        CHECK(down.x < 300 || down.x > 500 - cat::kSpriteSize);
+    }
+    CHECK(perched >= 10);
+    CHECK(looked == perched);
+    CHECK(sideways == perched);
+
+    // Nothing to jump onto when it's switched off, or out of reach.
+    engine::World off = ClimbWorld();
+    off.climbEnabled = false;
+    engine::World high = ClimbWorld();
+    high.ledges[0].height = 4 * cat::kSpriteSize;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        CatState a = Run(CatWith({90, 80, 10}, seed, 200), off, 0, 300000,
+                         [](const CatState& c) { return c.floor > 0; });
+        CatState b = Run(CatWith({90, 80, 10}, seed, 200), high, 0, 300000,
+                         [](const CatState& c) { return c.floor > 0; });
+        CHECK(a.floor == 0 && b.floor == 0);
+    }
+}
+
+static CatState PerchedCat(const engine::World& w) {
+    CatState s = CatWith({90, 30, 10}, 3, 350);
+    s.floor = w.ledges[0].height;
+    s.perchId = w.ledges[0].id;
+    s.perchX0 = w.ledges[0].x0;
+    return s;
+}
+
+static void TestWindowMovesAndCloses() {
+    engine::World w = ClimbWorld();
+    CatState s = PerchedCat(w);
+    // Rides along.
+    w.ledges[0].x0 += 50;
+    w.ledges[0].x1 += 50;
+    w.ledges[0].height += 10;
+    CatState rode = engine::Step(s, 33, 0.033, w);
+    CHECK(fabs(rode.x - 400) < 1.0 && rode.floor == 74 && rode.perchId == 7);
+
+    // Hops off instead when riding is off.
+    w.rideWindows = false;
+    w.ledges[0].x0 += 50;
+    w.ledges[0].x1 += 50;
+    CatState off = engine::Step(rode, 66, 0.033, w);
+    CHECK(off.activity == Activity::Fall && off.floor == 0 && off.softFall);
+
+    // The window closes under a pet high up: it falls, but softly.
+    engine::World tall = ClimbWorld();
+    tall.ledges[0].height = 400;
+    CatState high = PerchedCat(tall);
+    tall.ledgeCount = 0;
+    high = engine::Step(high, 33, 0.033, tall);
+    CHECK(high.activity == Activity::Fall && high.softFall);
+    CatState landed = Run(high, tall, 33, 10000, [](const CatState& c) {
+        return c.activity != Activity::Fall;
+    });
+    CHECK(landed.floor == 0 && landed.lift == 0);
+    CHECK(landed.hurtUntilMs == 0 && landed.dizzyUntilMs == 0);
+    CHECK(landed.untilMs > 1000);  // a longer crouch after a big drop
+}
+
+static void TestDroppedOntoWindow() {
+    engine::World w = ClimbWorld();
+    CatState s = CatWith({90, 30, 10}, 5, 350);
+    s = engine::OnPickUp(s, 0);
+    s = engine::OnHeldMove(s, 350, 150, 10);
+    s.heldAtMs = 0;  // still, not thrown
+    s = engine::OnDrop(s, w, 500);
+    CatState landed = Run(s, w, 500, 5000, [](const CatState& c) {
+        return c.activity != Activity::Fall;
+    });
+    CHECK(landed.floor == 64 && landed.perchId == 7);
+    // Picked up from a window, the height counts from the taskbar again.
+    CatState held = engine::OnPickUp(landed, 6000);
+    CHECK(held.floor == 0 && held.lift == 64 && held.perchId == 0);
+}
+
+static void TestScratchesEdges() {
+    engine::World w = MakeWorld();
+    w.scratchEdges = true;
+    w.edgeCount = 2;
+    w.edges[0] = {700, 1, 0, 400};    // the left side of a window
+    w.edges[1] = {0, -1, 0, 1080};    // the left edge of the screen
+    int scratched = 0;
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        CatState s = Run(CatWith({90, 70, 10}, seed, 600), w, 0, 600000,
+                         [](const CatState& c) { return c.activity == Activity::ScratchUp; });
+        if (s.activity != Activity::ScratchUp) {
+            continue;
+        }
+        scratched++;
+        bool atWindow = fabs(s.x - (700 - (cat::kSpriteSize - 2.5))) < 1.0 && s.dir == 1;
+        bool atScreen = s.x <= 1.0 && s.dir == -1;
+        CHECK(atWindow || atScreen);
+        CHECK(s.anim == sprites::kScratchUp);
+        CatState after = Run(s, w, s.startMs, 10000,
+                             [](const CatState& c) { return c.activity != Activity::ScratchUp; });
+        CHECK(after.activity != Activity::ScratchUp);
+    }
+    CHECK(scratched >= 8);
+
+    // A window that ends far above the pet is out of reach.
+    engine::World high = w;
+    high.edgeCount = 1;
+    high.edges[0] = {700, 1, 200, 400};
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        CatState s = Run(CatWith({90, 70, 10}, seed, 600), high, 0, 300000,
+                         [](const CatState& c) { return c.activity == Activity::ScratchUp; });
+        CHECK(s.activity != Activity::ScratchUp);
+    }
+}
+
 int main() {
+    TestLongestUncovered();
+    TestJumpsOntoWindows();
+    TestWindowMovesAndCloses();
+    TestDroppedOntoWindow();
+    TestScratchesEdges();
     TestClickSpots();
     TestComputeScale();
     TestPremultiply();

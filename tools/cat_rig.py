@@ -443,6 +443,26 @@ def scratch_frame(k):
     return stack(tail_layer, haunch, far_front, torso, near_front, face, back_leg)
 
 
+def scratch_up_frame(k):
+    """Up on the hind legs, front paws on something to the right (a window
+    or the edge of the screen), pulling down one paw after the other."""
+    tail_layer = tail([(9.0, 28.5), (5.5, 29.5), (3.0, 27.5), (2.0, 24.0 - k % 2)])
+    haunch = blank()
+    fill_ellipse(haunch, 13.5, 25.5, 5.2, 4.8, "o")
+    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = outlined(haunch)
+    torso = thick_body([(14.5, 24.0), (19.0, 15.5)], 7.0)
+    torso = recolour(torso, "c", lambda x, y: x >= 18 and 16 <= y <= 22 and torso[y][x] == "o")
+    back_far = leg((12.5, 26.0), (12.0, 29.5), "d", paw="d")
+    back_near = leg((15.0, 26.0), (16.0, 29.5), "o")
+    high, low = (28.0, 6.5), (28.0, 12.5)
+    far_paw, near_paw = (high, low) if k < 2 else (low, high)
+    front_far = leg((21.0, 16.0), far_paw, "d", paw="d")
+    front_near = leg((21.5, 17.0), near_paw, "o")
+    face = head(18.5, 11.0, eyes="happy" if k % 2 else "open")
+    return stack(tail_layer, back_far, front_far, haunch, torso, back_near, face, front_near)
+
+
 Z_BIG = ["wwwww", "...ww", "..ww.", ".ww..", "wwwww"]
 Z_SMALL = ["wwww", "..ww", ".ww.", "wwww"]
 
@@ -604,6 +624,7 @@ def animation_specs():
         ("hat_witch", 1000, True, [F(hat_frame, "witch")]),
         ("hat_santa", 1000, True, [F(hat_frame, "santa")]),
         ("hat_party", 1000, True, [F(hat_frame, "party")]),
+        ("scratch_up", 170, True, [F(scratch_up_frame, i) for i in range(4)]),
     ]
 
 

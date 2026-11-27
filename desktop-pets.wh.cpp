@@ -2,14 +2,14 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.4.0
+// @version         0.5.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
 // @license         MIT
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -lshell32 -lwtsapi32 -ladvapi32 -lcomctl32 -lole32 -luuid -lwinmm
+// @compilerOptions -lgdi32 -lshell32 -lwtsapi32 -ladvapi32 -lcomctl32 -lole32 -luuid -lwinmm -ldwmapi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -65,6 +65,14 @@ friends. Hover a pet to see it. The more it likes you, the more often it
 comes to say hi, and it learns the times you're usually around. With more
 than one pet they visit each other, nap next to each other and play tag.
 
+Windows are furniture too. A pet sees a window close enough above the
+taskbar, walks a bit to the side, looks up, wiggles its bum and jumps up
+onto it. Up there it walks along, naps or just enjoys the view, and hops
+back down when it feels like it (or when you have food). Higher windows get
+climbed one after the other. Move the window and it rides along, close or
+cover it and it slips down, no harm done. Cats also stand up and scratch
+the side of a window they can reach, or the edge of the screen.
+
 Between all that it grooms, scratches behind its ears, kneads before a nap,
 chases its own tail when bored, and stretches and yawns when it wakes up.
 
@@ -102,7 +110,8 @@ adds: the older birthday and the higher gift count are kept. Taskbar Cat
 itself isn't touched, so you can always go back to it.
 
 The cat lives on the main taskbar only (not the taskbars of other monitors),
-and only on a horizontal taskbar. Everything
+and only on a horizontal taskbar. Jumping onto windows needs the taskbar at
+the bottom of the screen. Everything
 above can be tuned or switched off in the settings.
 
 Empty taskbar space stays click-through, and the cat hides with an
@@ -228,11 +237,28 @@ auto-hidden taskbar or a fullscreen app.
 - learnRoutine: true
   $name: Learn when I'm usually around
   $description: Pets come to say hi at the times you usually pet them
+- climbWindows: true
+  $name: Jump onto windows
+  $description: >-
+    Pets jump up onto the top of windows near the taskbar, walk along them and
+    hop back down. Only windows on the taskbar's screen
+- climbHeight: 3
+  $name: How high they jump (pet heights)
+  $description: Windows higher up than this get climbed in steps, from one window to the next
+- rideWindows: true
+  $name: Ride along when I move a window
+  $description: When off, moving the window makes them hop off instead
+- scratchEdges: true
+  $name: Scratch window and screen edges
+  $description: >-
+    Cats stand up and scratch the side of a window they can reach, or the edge
+    of the screen (also where two screens meet, there's a frame there too)
 */
 // ==/WindhawkModSettings==
 
 #include <windows.h>
 #include <commctrl.h>
+#include <dwmapi.h>
 #include <mmdeviceapi.h>
 #include <mmsystem.h>
 #include <shellapi.h>
@@ -632,6 +658,61 @@ inline POINT ComputeWindowOrigin(const RECT& taskbar, double catX,
     return origin;
 }
 
+// The longest piece of the line y from left to right that none of the
+// rects in front covers. Returns false when all of it is covered.
+inline bool LongestUncovered(LONG left, LONG right, LONG y, const RECT* front, int count,
+                             LONG* outLeft, LONG* outRight) {
+    // Pieces still showing, at most one more per covering rect.
+    constexpr int kMaxPieces = 64;
+    LONG pl[kMaxPieces], pr[kMaxPieces];
+    int pieces = 0;
+    if (right > left) {
+        pl[0] = left;
+        pr[0] = right;
+        pieces = 1;
+    }
+    for (int i = 0; i < count && pieces > 0; i++) {
+        const RECT& r = front[i];
+        if (y < r.top || y >= r.bottom) {
+            continue;
+        }
+        int next = 0;
+        LONG nl[kMaxPieces], nr[kMaxPieces];
+        for (int p = 0; p < pieces; p++) {
+            if (r.right <= pl[p] || r.left >= pr[p]) {
+                nl[next] = pl[p];
+                nr[next++] = pr[p];
+                continue;
+            }
+            if (r.left > pl[p] && next < kMaxPieces) {
+                nl[next] = pl[p];
+                nr[next++] = r.left;
+            }
+            if (r.right < pr[p] && next < kMaxPieces) {
+                nl[next] = r.right;
+                nr[next++] = pr[p];
+            }
+        }
+        for (int p = 0; p < next; p++) {
+            pl[p] = nl[p];
+            pr[p] = nr[p];
+        }
+        pieces = next;
+    }
+    int best = -1;
+    for (int p = 0; p < pieces; p++) {
+        if (best < 0 || pr[p] - pl[p] > pr[best] - pl[best]) {
+            best = p;
+        }
+    }
+    if (best < 0) {
+        return false;
+    }
+    *outLeft = pl[best];
+    *outRight = pr[best];
+    return true;
+}
+
 enum class RoamZone { AvoidTray, Whole, Custom };
 
 struct RoamRange {
@@ -698,7 +779,7 @@ constexpr uint32_t kPalette[] = {
     0xFF7A4FB5,  // witch purple
 };
 
-constexpr int kFrameCount = 73;
+constexpr int kFrameCount = 77;
 
 // One past the last frame is the end of the data.
 constexpr uint16_t kFrameOffsets[] = {
@@ -708,7 +789,7 @@ constexpr uint16_t kFrameOffsets[] = {
     7412, 7495, 7730, 7964, 8198, 8432, 8667, 8913, 9163, 9413, 9659, 9908,
     10158, 10407, 10667, 10948, 11228, 11468, 11710, 11792, 11871, 12110, 12375, 12628,
     12725, 12812, 12915, 13017, 13116, 13361, 13611, 13857, 14111, 14195, 14301, 14401,
-    14502, 14607,
+    14502, 14607, 14872, 15140, 15409, 15681,
 };
 
 constexpr uint8_t kFrameData[] = {
@@ -1624,7 +1705,75 @@ constexpr uint8_t kFrameData[] = {
     0x90, 0x01, 0x04, 0x06, 0x14, 0x01, 0xF0, 0x90, 0x01, 0x06, 0x14, 0x06, 0x01, 0xF0, 0x80, 0x01,
     0x06, 0x14, 0x06, 0x14, 0x01, 0xF0, 0x80, 0x51, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
-    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xC0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xC0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x02, 0x01, 0x40,
+    0x11, 0xF0, 0x10, 0x01, 0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0x30, 0x01, 0x13, 0x01, 0xF0, 0x00,
+    0x01, 0x12, 0x01, 0x12, 0x01, 0x30, 0x01, 0x13, 0x01, 0xF0, 0x00, 0x01, 0x06, 0x22, 0x06, 0x01,
+    0x20, 0x01, 0x23, 0x01, 0xF0, 0x01, 0x12, 0x03, 0x02, 0x03, 0x12, 0x01, 0x00, 0x01, 0x23, 0x01,
+    0xF0, 0x01, 0x82, 0x01, 0x23, 0x01, 0xF0, 0x00, 0x01, 0x42, 0x07, 0x09, 0x12, 0x01, 0x23, 0x11,
+    0xF0, 0x01, 0x42, 0x07, 0x15, 0x02, 0x01, 0x13, 0x01, 0x12, 0x01, 0xE0, 0x01, 0x42, 0x25, 0x06,
+    0x21, 0x02, 0x14, 0x01, 0xF0, 0x01, 0x42, 0x25, 0x01, 0x22, 0x14, 0x01, 0xF0, 0x00, 0x11, 0x22,
+    0x21, 0x32, 0x11, 0xF0, 0x00, 0x01, 0x12, 0x41, 0x32, 0x01, 0xF0, 0x20, 0x01, 0x22, 0x05, 0x01,
+    0x32, 0x11, 0xF0, 0x20, 0x01, 0x32, 0x05, 0x01, 0x22, 0x01, 0xF0, 0x30, 0x01, 0x42, 0x15, 0x21,
+    0xF0, 0x40, 0x01, 0x42, 0x25, 0x01, 0xF0, 0x40, 0x01, 0x52, 0x15, 0x01, 0xF0, 0x30, 0x21, 0x52,
+    0x15, 0x01, 0xB0, 0x11, 0x40, 0x01, 0x02, 0x01, 0x62, 0x05, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x30,
+    0x01, 0x03, 0x01, 0x72, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x20, 0x01, 0x03, 0x02, 0x01, 0x22, 0x11,
+    0x12, 0x11, 0xB0, 0x01, 0x13, 0x02, 0x01, 0x10, 0x01, 0x12, 0x01, 0x12, 0x01, 0x12, 0x01, 0x02,
+    0x11, 0xC0, 0x01, 0x12, 0x01, 0x10, 0x01, 0x22, 0x01, 0x02, 0x01, 0x12, 0x11, 0x02, 0x01, 0xC0,
+    0x01, 0x22, 0x31, 0x22, 0x11, 0x22, 0x11, 0xD0, 0x01, 0x52, 0x01, 0x32, 0x01, 0x22, 0x11, 0xE0,
+    0x11, 0x42, 0x11, 0x22, 0x01, 0x14, 0x01, 0xF0, 0x10, 0x01, 0x02, 0x21, 0x00, 0x41, 0x14, 0x01,
+    0xF0, 0x20, 0x01, 0x40, 0x11, 0x10, 0x11, 0xE0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30,
+    0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x02, 0x01, 0x40, 0x11, 0xF0, 0x10, 0x01, 0x02, 0x01, 0x00,
+    0x01, 0x02, 0x01, 0x30, 0x01, 0x13, 0x01, 0xF0, 0x00, 0x01, 0x12, 0x01, 0x12, 0x01, 0x30, 0x01,
+    0x13, 0x01, 0xF0, 0x00, 0x01, 0x06, 0x22, 0x06, 0x01, 0x20, 0x01, 0x23, 0x01, 0xF0, 0x01, 0x12,
+    0x03, 0x02, 0x03, 0x12, 0x01, 0x00, 0x01, 0x23, 0x01, 0xF0, 0x01, 0x82, 0x01, 0x23, 0x01, 0xF0,
+    0x00, 0x01, 0x42, 0x01, 0x22, 0x01, 0x23, 0x11, 0xF0, 0x01, 0x32, 0x01, 0x02, 0x01, 0x05, 0x02,
+    0x01, 0x13, 0x01, 0x12, 0x01, 0xE0, 0x01, 0x42, 0x25, 0x06, 0x21, 0x02, 0x14, 0x01, 0xF0, 0x01,
+    0x42, 0x25, 0x01, 0x22, 0x14, 0x01, 0xF0, 0x00, 0x11, 0x22, 0x21, 0x32, 0x11, 0xF0, 0x00, 0x01,
+    0x12, 0x41, 0x32, 0x01, 0xF0, 0x20, 0x01, 0x22, 0x05, 0x01, 0x32, 0x11, 0xF0, 0x20, 0x01, 0x32,
+    0x05, 0x01, 0x22, 0x01, 0xF0, 0x30, 0x01, 0x42, 0x15, 0x21, 0xF0, 0x40, 0x01, 0x42, 0x25, 0x01,
+    0xF0, 0x40, 0x01, 0x52, 0x15, 0x01, 0xB0, 0x11, 0x50, 0x21, 0x52, 0x15, 0x01, 0xA0, 0x01, 0x13,
+    0x01, 0x30, 0x01, 0x02, 0x01, 0x62, 0x05, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x30, 0x01, 0x03, 0x01,
+    0x72, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x20, 0x01, 0x03, 0x02, 0x01, 0x22, 0x11, 0x12, 0x11, 0xB0,
+    0x01, 0x22, 0x01, 0x10, 0x01, 0x12, 0x01, 0x12, 0x01, 0x12, 0x01, 0x02, 0x11, 0xC0, 0x01, 0x12,
+    0x01, 0x10, 0x01, 0x22, 0x01, 0x02, 0x01, 0x12, 0x11, 0x02, 0x01, 0xC0, 0x01, 0x22, 0x31, 0x22,
+    0x11, 0x22, 0x11, 0xD0, 0x01, 0x52, 0x01, 0x32, 0x01, 0x22, 0x11, 0xE0, 0x11, 0x42, 0x11, 0x22,
+    0x01, 0x14, 0x01, 0xF0, 0x10, 0x01, 0x02, 0x21, 0x00, 0x41, 0x14, 0x01, 0xF0, 0x20, 0x01, 0x40,
+    0x11, 0x10, 0x11, 0xE0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30, 0x01, 0xF0, 0xA0, 0x01,
+    0x10, 0x01, 0x02, 0x01, 0x40, 0x11, 0xF0, 0x10, 0x01, 0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0x30,
+    0x01, 0x12, 0x01, 0xF0, 0x00, 0x01, 0x12, 0x01, 0x12, 0x01, 0x30, 0x01, 0x14, 0x01, 0xF0, 0x00,
+    0x01, 0x06, 0x22, 0x06, 0x01, 0x20, 0x01, 0x02, 0x14, 0x01, 0xF0, 0x01, 0x12, 0x03, 0x02, 0x03,
+    0x12, 0x01, 0x00, 0x01, 0x12, 0x04, 0x01, 0xF0, 0x01, 0x82, 0x11, 0x12, 0x04, 0x01, 0xF0, 0x01,
+    0x42, 0x07, 0x09, 0x12, 0x01, 0x22, 0x11, 0xF0, 0x01, 0x42, 0x07, 0x15, 0x01, 0x22, 0x01, 0x13,
+    0x01, 0xE0, 0x01, 0x42, 0x25, 0x01, 0x22, 0x01, 0x13, 0x01, 0xF0, 0x01, 0x42, 0x05, 0x01, 0x22,
+    0x01, 0x23, 0x01, 0xF0, 0x00, 0x11, 0x22, 0x11, 0x12, 0x01, 0x13, 0x11, 0xF0, 0x00, 0x01, 0x12,
+    0x31, 0x22, 0x21, 0xF0, 0x20, 0x01, 0x22, 0x05, 0x01, 0x22, 0x11, 0xF0, 0x30, 0x01, 0x32, 0x05,
+    0x01, 0x22, 0x01, 0xF0, 0x30, 0x01, 0x42, 0x15, 0x21, 0xF0, 0x40, 0x01, 0x42, 0x25, 0x01, 0xF0,
+    0x40, 0x01, 0x52, 0x15, 0x01, 0xF0, 0x30, 0x21, 0x52, 0x15, 0x01, 0xB0, 0x11, 0x40, 0x01, 0x02,
+    0x01, 0x62, 0x05, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x30, 0x01, 0x03, 0x01, 0x72, 0x01, 0xB0, 0x01,
+    0x13, 0x01, 0x20, 0x01, 0x03, 0x02, 0x01, 0x22, 0x11, 0x12, 0x11, 0xB0, 0x01, 0x13, 0x02, 0x01,
+    0x10, 0x01, 0x12, 0x01, 0x12, 0x01, 0x12, 0x01, 0x02, 0x11, 0xC0, 0x01, 0x12, 0x01, 0x10, 0x01,
+    0x22, 0x01, 0x02, 0x01, 0x12, 0x11, 0x02, 0x01, 0xC0, 0x01, 0x22, 0x31, 0x22, 0x11, 0x22, 0x11,
+    0xD0, 0x01, 0x52, 0x01, 0x32, 0x01, 0x22, 0x11, 0xE0, 0x11, 0x42, 0x11, 0x22, 0x01, 0x14, 0x01,
+    0xF0, 0x10, 0x01, 0x02, 0x21, 0x00, 0x41, 0x14, 0x01, 0xF0, 0x20, 0x01, 0x40, 0x11, 0x10, 0x11,
+    0xE0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x02,
+    0x01, 0x40, 0x11, 0xF0, 0x10, 0x01, 0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0x30, 0x01, 0x12, 0x01,
+    0xF0, 0x00, 0x01, 0x12, 0x01, 0x12, 0x01, 0x30, 0x01, 0x14, 0x01, 0xF0, 0x00, 0x01, 0x06, 0x22,
+    0x06, 0x01, 0x20, 0x01, 0x02, 0x14, 0x01, 0xF0, 0x01, 0x12, 0x03, 0x02, 0x03, 0x12, 0x01, 0x00,
+    0x01, 0x12, 0x04, 0x01, 0xF0, 0x01, 0x82, 0x11, 0x12, 0x04, 0x01, 0xF0, 0x01, 0x42, 0x01, 0x22,
+    0x01, 0x22, 0x11, 0xF0, 0x01, 0x32, 0x01, 0x02, 0x01, 0x05, 0x01, 0x22, 0x01, 0x13, 0x01, 0xE0,
+    0x01, 0x42, 0x25, 0x01, 0x22, 0x01, 0x13, 0x01, 0xF0, 0x01, 0x42, 0x05, 0x01, 0x22, 0x01, 0x23,
+    0x01, 0xF0, 0x00, 0x11, 0x22, 0x11, 0x12, 0x01, 0x13, 0x11, 0xF0, 0x00, 0x01, 0x12, 0x31, 0x22,
+    0x21, 0xF0, 0x20, 0x01, 0x22, 0x05, 0x01, 0x22, 0x11, 0xF0, 0x30, 0x01, 0x32, 0x05, 0x01, 0x22,
+    0x01, 0xF0, 0x30, 0x01, 0x42, 0x15, 0x21, 0xF0, 0x40, 0x01, 0x42, 0x25, 0x01, 0xF0, 0x40, 0x01,
+    0x52, 0x15, 0x01, 0xB0, 0x11, 0x50, 0x21, 0x52, 0x15, 0x01, 0xA0, 0x01, 0x13, 0x01, 0x30, 0x01,
+    0x02, 0x01, 0x62, 0x05, 0x01, 0xB0, 0x01, 0x13, 0x01, 0x30, 0x01, 0x03, 0x01, 0x72, 0x01, 0xB0,
+    0x01, 0x13, 0x01, 0x20, 0x01, 0x03, 0x02, 0x01, 0x22, 0x11, 0x12, 0x11, 0xB0, 0x01, 0x22, 0x01,
+    0x10, 0x01, 0x12, 0x01, 0x12, 0x01, 0x12, 0x01, 0x02, 0x11, 0xC0, 0x01, 0x12, 0x01, 0x10, 0x01,
+    0x22, 0x01, 0x02, 0x01, 0x12, 0x11, 0x02, 0x01, 0xC0, 0x01, 0x22, 0x31, 0x22, 0x11, 0x22, 0x11,
+    0xD0, 0x01, 0x52, 0x01, 0x32, 0x01, 0x22, 0x11, 0xE0, 0x11, 0x42, 0x11, 0x22, 0x01, 0x14, 0x01,
+    0xF0, 0x10, 0x01, 0x02, 0x21, 0x00, 0x41, 0x14, 0x01, 0xF0, 0x20, 0x01, 0x40, 0x11, 0x10, 0x11,
+    0xE0,
 };
 
 enum Anim {
@@ -1659,6 +1808,7 @@ enum Anim {
     kHatWitch,
     kHatSanta,
     kHatParty,
+    kScratchUp,
     kAnimCount,
 };
 
@@ -1737,6 +1887,10 @@ constexpr cat::Anchor kFrameAnchors[kFrameCount] = {
     {16, 8, false},  // hat_witch
     {16, 8, false},  // hat_santa
     {16, 8, false},  // hat_party
+    {18, 6, true},  // scratch_up
+    {18, 6, true},  // scratch_up
+    {18, 6, true},  // scratch_up
+    {18, 6, true},  // scratch_up
 };
 
 // first frame, frame count, ms per frame, loops
@@ -1772,6 +1926,7 @@ constexpr cat::AnimInfo kAnims[kAnimCount] = {
     {70, 1, 1000, true},  // hat_witch
     {71, 1, 1000, true},  // hat_santa
     {72, 1, 1000, true},  // hat_party
+    {73, 4, 170, true},  // scratch_up
 };
 
 }  // namespace sprites
@@ -1880,6 +2035,8 @@ enum class Activity {
     Crouch, Pounce, Land, Purr, Meow, RollOver, BellyUp, RollBack, Held, Fall,
     Alert, Startle,
     Stretch, Yawn, Groom, Scratch, Knead, ChaseTail, Bat, Dance,
+    LookUp, Ready, Leap,  // jumping onto (and off) windows
+    ScratchUp,            // up on the hind legs, scratching an edge
 };
 
 enum class ToyKind { None, Butterfly, Yarn, Gift };
@@ -1933,7 +2090,32 @@ struct FriendView {
     bool trotting;
     int dir;
     int id;  // stable index of that pet
+    double floor;  // what it stands on, 0 = the taskbar
 };
+
+// The top edge of a window a pet can jump onto. x0/x1 are where the edge
+// can be seen (other windows may cover parts of it), height is above the
+// taskbar floor. All in the same px as the pet's x.
+struct Ledge {
+    double x0;
+    double x1;
+    double height;
+    int id;  // stays the same for the same window
+};
+
+constexpr int kMaxLedges = 16;
+
+// The side of a window or the edge of a screen, something to scratch. A pet
+// scratching it faces `facing` and stands on the other side of x. bottom and
+// top are the heights (above the taskbar floor) where it can be seen.
+struct Edge {
+    double x;
+    int facing;  // +1 = the edge is to the pet's right
+    double bottom;
+    double top;
+};
+
+constexpr int kMaxEdges = 24;
 
 constexpr int kMaxFriends = 7;
 
@@ -1970,6 +2152,18 @@ struct World {
     int friendCount;
     FriendView friends[kMaxFriends];
     bool learnRoutine;  // remembers the hours you usually cuddle
+    // Windows to jump onto.
+    bool climbEnabled;
+    bool rideWindows;    // stays on when you move the window, or hops off
+    double climbReach;   // highest jump, px
+    int ledgeCount;
+    Ledge ledges[kMaxLedges];
+    double groundMinX;  // the taskbar range, also while up on a window
+    double groundMaxX;
+    // Edges to scratch.
+    bool scratchEdges;
+    int edgeCount;
+    Edge edges[kMaxEdges];
 };
 
 struct CatState {
@@ -2031,6 +2225,24 @@ struct CatState {
     double stimulation;  // too much petting and it walks off for a bit
     int rubs;
     bool trapping;  // grabbed your hand during belly rubs
+    // Up on a window.
+    double floor;    // height of what it stands on, 0 = the taskbar
+    int perchId;     // the ledge it stands on, 0 = none
+    double perchX0;  // where that ledge was, to ride along when it moves
+    bool softFall;   // slipped off, not thrown: no bumps
+    // A jump that's being lined up.
+    bool jumpPlanned;
+    bool jumpDown;
+    double jumpToX;
+    double jumpToFloor;
+    int jumpToId;
+    double jumpFromFloor;
+    double jumpPeak;
+    uint64_t jumpRiseMs;
+    uint64_t jumpMs;
+    // Off to scratch an edge.
+    bool edgePlanned;
+    int edgeFacing;
 };
 
 inline CatState AddLove(CatState s, const World& w, double amount, uint64_t now);
@@ -2064,6 +2276,10 @@ inline const wchar_t* ActivityName(Activity a) {
         case Activity::ChaseTail: return L"chase tail";
         case Activity::Bat: return L"bat";
         case Activity::Dance: return L"dance";
+        case Activity::LookUp: return L"look up";
+        case Activity::Ready: return L"get ready";
+        case Activity::Leap: return L"leap";
+        case Activity::ScratchUp: return L"scratch an edge";
     }
     return L"?";
 }
@@ -2153,6 +2369,7 @@ inline bool IsPastime(Activity a) {
         case Activity::Scratch:
         case Activity::Knead:
         case Activity::ChaseTail:
+        case Activity::ScratchUp:
             return true;
         default:
             return false;
@@ -2168,7 +2385,9 @@ inline Needs RatesFor(Activity a) {
         case Activity::Loaf: return {0.02, 0.5, 0.05};
         case Activity::Sleep: return {0.3, 0.0, 0.0};
         case Activity::Crouch:
-        case Activity::Pounce: return {-0.3, -4.0, 0.05};
+        case Activity::Pounce:
+        case Activity::Ready:
+        case Activity::Leap: return {-0.3, -4.0, 0.05};
         case Activity::Purr: return {0.02, 0.2, -5.0};
         case Activity::RollOver:
         case Activity::BellyUp:
@@ -2177,6 +2396,7 @@ inline Needs RatesFor(Activity a) {
         case Activity::Fall: return {0.0, 0.0, 0.0};
         case Activity::Groom:
         case Activity::Scratch: return {-0.02, 0.2, 0.05};
+        case Activity::ScratchUp: return {-0.1, -3.0, 0.05};
         case Activity::Knead: return {0.0, 0.0, -2.0};
         case Activity::ChaseTail: return {-0.5, -6.0, 0.05};
         case Activity::Bat: return {-0.3, -5.0, 0.05};
@@ -2897,6 +3117,318 @@ inline CatState StartBelly(CatState s, uint64_t now, uint64_t ms) {
     return Enter(s, Activity::BellyUp, sprites::kBelly, false, now);
 }
 
+// --- windows to jump onto -----------------------------------------------------
+
+inline CatState StartLookUp(CatState s, const World& w, uint64_t now);
+
+inline double CatHeight(const World& w) {
+    return (double)cat::kSpriteSize * w.scale;
+}
+
+inline const Ledge* FindLedge(const World& w, int id) {
+    for (int i = 0; id && i < w.ledgeCount; i++) {
+        if (w.ledges[i].id == id) {
+            return &w.ledges[i];
+        }
+    }
+    return nullptr;
+}
+
+// Where on a ledge the pet's left edge can be without hanging over.
+inline double LedgeMinX(const Ledge& l) {
+    return l.x0;
+}
+
+inline double LedgeMaxX(const Ledge& l, const World& w) {
+    double right = l.x1 - CatWidth(w);
+    return right > l.x0 ? right : l.x0;
+}
+
+// Wide enough to land on and turn around.
+inline bool RoomyLedge(const Ledge& l, const World& w) {
+    return l.x1 - l.x0 >= CatWidth(w) * 1.6;
+}
+
+// The surface right under a point, below the given height: a lower window or
+// the taskbar (0).
+inline const Ledge* LedgeBelow(const World& w, double centreX, double below) {
+    const Ledge* best = nullptr;
+    for (int i = 0; i < w.ledgeCount; i++) {
+        const Ledge& l = w.ledges[i];
+        if (l.height < below - 1 && centreX >= l.x0 + 2 && centreX <= l.x1 - 2 &&
+            (!best || l.height > best->height)) {
+            best = &l;
+        }
+    }
+    return best;
+}
+
+// A window within reach above, the closest one to walk to. Nothing too far
+// away sideways, cats don't plan that much ahead.
+inline const Ledge* LedgeToClimb(const CatState& s, const World& w) {
+    const Ledge* best = nullptr;
+    double bestDistance = CatWidth(w) * 8;
+    for (int i = 0; i < w.ledgeCount; i++) {
+        const Ledge& l = w.ledges[i];
+        double up = l.height - s.floor;
+        if (l.id == s.perchId || up < CatHeight(w) * 0.6 || up > w.climbReach ||
+            !RoomyLedge(l, w)) {
+            continue;
+        }
+        double landing = Clamp(s.x, LedgeMinX(l), LedgeMaxX(l, w));
+        double d = fabs(landing - s.x);
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = &l;
+        }
+    }
+    return best;
+}
+
+// Walks to a spot a little to the side of where it wants to land (cats
+// don't jump straight up), then looks up, wiggles and jumps.
+inline CatState StartClimb(CatState s, const World& w, uint64_t now, const Ledge& l) {
+    double width = CatWidth(w);
+    s.rng = NextRandom(s.rng);
+    double landX = Clamp(s.x + (RandomUnit(s.rng) - 0.5) * width,
+                         LedgeMinX(l) + width * 0.2, LedgeMaxX(l, w) - width * 0.2);
+    landX = Clamp(landX, LedgeMinX(l), LedgeMaxX(l, w));
+    // Take off from the side the pet is on, or the other side when there's
+    // no room there.
+    double side = s.x <= landX ? -1.0 : 1.0;
+    double takeoff = landX + side * width * 1.1;
+    if (takeoff < w.minX || takeoff > MaxX(w)) {
+        side = -side;
+        takeoff = landX + side * width * 1.1;
+    }
+    if (takeoff < w.minX || takeoff > MaxX(w)) {
+        return StartSit(s, now);
+    }
+    s.jumpPlanned = true;
+    s.jumpDown = false;
+    s.jumpToX = landX;
+    s.jumpToFloor = l.height;
+    s.jumpToId = l.id;
+    s = StartWalkTo(s, w, now, takeoff, false);
+    return s;
+}
+
+// Off the window again: walks to an edge, looks down and hops.
+inline CatState StartGetDown(CatState s, const World& w, uint64_t now) {
+    const Ledge* l = FindLedge(w, s.perchId);
+    if (!l) {
+        return StartSit(s, now);
+    }
+    double width = CatWidth(w);
+    // Mostly the nearer edge.
+    s.rng = NextRandom(s.rng);
+    bool nearLeft = s.x - LedgeMinX(*l) < LedgeMaxX(*l, w) - s.x;
+    bool left = s.rng % 100 < 75 ? nearLeft : !nearLeft;
+    double edge = left ? LedgeMinX(*l) : LedgeMaxX(*l, w);
+    double landX = edge + (left ? -width * 0.8 : width * 0.8);
+    const Ledge* below = LedgeBelow(w, landX + width / 2, s.floor);
+    if (below) {
+        landX = Clamp(landX, LedgeMinX(*below), LedgeMaxX(*below, w));
+    } else {
+        landX = Clamp(landX, w.groundMinX, w.groundMaxX > w.groundMinX ? w.groundMaxX
+                                                                        : w.groundMinX);
+    }
+    s.jumpPlanned = true;
+    s.jumpDown = true;
+    s.jumpToX = landX;
+    s.jumpToFloor = below ? below->height : 0.0;
+    s.jumpToId = below ? below->id : 0;
+    if (fabs(edge - s.x) < 1.0) {
+        s.x = edge;
+        return StartLookUp(s, w, now);
+    }
+    return StartWalkTo(s, w, now, edge, false);
+}
+
+// Stops and has a good look first. Bold pets don't look for long.
+inline CatState StartLookUp(CatState s, const World& w, uint64_t now) {
+    s.rng = NextRandom(s.rng);
+    double look = RandomBetween(s.rng, 400, 900) * (1.6 - s.me.boldness);
+    s.untilMs = now + (uint64_t)Clamp(look, 300.0, 1200.0);
+    s.dir = s.jumpToX >= s.x ? 1 : -1;
+    s = Enter(s, Activity::LookUp, sprites::kAlert, false, now);
+    return s;
+}
+
+// Is the planned jump still possible? Windows move and close all the time.
+inline bool JumpTargetOk(CatState& s, const World& w) {
+    if (s.jumpToId == 0) {
+        return true;  // the taskbar is always there
+    }
+    const Ledge* l = FindLedge(w, s.jumpToId);
+    if (!l || !RoomyLedge(*l, w)) {
+        return false;
+    }
+    double change = l->height - s.floor;
+    if (!s.jumpDown && (change > w.climbReach || change < CatHeight(w) * 0.3)) {
+        return false;
+    }
+    s.jumpToFloor = l->height;
+    s.jumpToX = Clamp(s.jumpToX, LedgeMinX(*l), LedgeMaxX(*l, w));
+    return fabs(s.jumpToX - s.x) < CatWidth(w) * 3;
+}
+
+// The butt wiggle before the jump. A hop down needs less of it.
+inline CatState StartReady(CatState s, uint64_t now) {
+    s.rng = NextRandom(s.rng);
+    s.untilMs = now + (s.jumpDown ? RandomBetween(s.rng, 250, 450)
+                                  : RandomBetween(s.rng, 500, 900));
+    return Enter(s, Activity::Ready, sprites::kCrouch, false, now);
+}
+
+// A real jump: up and down under gravity, peaking a little above where it
+// lands (or a little above the window when hopping down).
+inline CatState StartLeap(CatState s, const World& w, uint64_t now) {
+    double g = kGravityPerScale * w.scale;
+    double from = s.floor;
+    double to = s.jumpToFloor;
+    double peak = (from > to ? from : to) + CatHeight(w) * (s.jumpDown ? 0.12 : 0.3);
+    double rise = sqrt(2.0 * (peak - from) / g);
+    double drop = sqrt(2.0 * (peak - to) / g);
+    s.jumpFromFloor = from;
+    s.jumpPeak = peak;
+    s.jumpRiseMs = (uint64_t)(rise * 1000.0);
+    s.jumpMs = (uint64_t)((rise + drop) * 1000.0);
+    if (s.jumpMs < 1) {
+        s.jumpMs = 1;
+    }
+    s.fromX = s.x;
+    s.targetX = s.jumpToX;
+    s.dir = s.targetX >= s.x ? 1 : -1;
+    // In the air the height counts from the taskbar.
+    s.floor = 0;
+    s.lift = from;
+    s.perchId = 0;
+    s.jumpPlanned = false;
+    s = Enter(s, Activity::Leap, sprites::kPounce, false, now);
+    // The stretched leap going up, reaching paws coming down.
+    s.playbackPercent = (int)Clamp(100.0 * AnimLengthMs(sprites::kPounce) / s.jumpMs, 20, 400);
+    return s;
+}
+
+inline CatState StepLeap(CatState s, uint64_t now, const World& w) {
+    double g = kGravityPerScale * w.scale;
+    double t = (double)(now - s.startMs) / 1000.0;
+    double total = s.jumpMs / 1000.0;
+    double rise = s.jumpRiseMs / 1000.0;
+    if (t < total) {
+        s.x = s.fromX + (s.targetX - s.fromX) * t / total;
+        s.lift = s.jumpPeak - 0.5 * g * (t - rise) * (t - rise);
+        return s;
+    }
+    s.x = s.targetX;
+    double drop = s.jumpFromFloor - s.jumpToFloor;
+    if (s.jumpToId && !FindLedge(w, s.jumpToId)) {
+        // The window went away mid-jump: keeps falling, no harm done.
+        s.lift = s.jumpToFloor;
+        s.liftVelocity = g * (total - rise);
+        s.softFall = true;
+        return Enter(s, Activity::Fall, sprites::kPounce, false, now);
+    }
+    if (s.jumpToId) {
+        const Ledge* l = FindLedge(w, s.jumpToId);
+        s.floor = l->height;
+        s.perchX0 = l->x0;
+        s.x = Clamp(s.x, LedgeMinX(*l), LedgeMaxX(*l, w));
+    } else {
+        s.floor = 0;
+    }
+    s.perchId = s.jumpToId;
+    s = StartLand(s, now);
+    // Soaks up the landing, longer the further down it came.
+    double extra = drop > 0 ? drop / CatHeight(w) * 0.5 : -0.2;
+    s.untilMs = now + (uint64_t)(kLandMs * Clamp(1.0 + extra, 0.8, 4.0));
+    return s;
+}
+
+// Keeps a pet on its window: rides along when the window moves, and slips
+// off when it's gone, covered or maximised.
+inline CatState FollowPerch(CatState s, World& w, uint64_t now) {
+    if (s.floor <= 0 || s.activity == Activity::Held || s.activity == Activity::Fall ||
+        s.activity == Activity::Leap) {
+        return s;
+    }
+    const Ledge* l = FindLedge(w, s.perchId);
+    double width = CatWidth(w);
+    bool moved = l && (fabs(l->x0 - s.perchX0) > 0.5 || fabs(l->height - s.floor) > 0.5);
+    if (l && w.rideWindows) {
+        double dx = l->x0 - s.perchX0;
+        s.x += dx;
+        s.targetX += dx;
+        s.jumpToX += s.jumpDown ? 0 : dx;
+        s.floor = l->height;
+        s.perchX0 = l->x0;
+    }
+    double centre = s.x + width / 2;
+    bool standing = l && centre >= l->x0 && centre <= l->x1;
+    if (!l || !standing || (moved && !w.rideWindows) || !w.climbEnabled) {
+        s.lift = s.floor;
+        s.floor = 0;
+        s.perchId = 0;
+        s.jumpPlanned = false;
+        s.liftVelocity = 0;
+        s.vx = 0;
+        s.softFall = true;
+        return Enter(s, Activity::Fall, sprites::kDangle, false, now);
+    }
+    w.minX = LedgeMinX(*l);
+    w.maxX = LedgeMaxX(*l, w);
+    return s;
+}
+
+// --- scratching edges -----------------------------------------------------------
+
+// Where the pet's left edge goes to reach an edge with its front paws (they
+// are about 2 sprite pixels from the side of the cell it faces).
+inline double ScratchSpot(const Edge& e, const World& w) {
+    return e.facing > 0 ? e.x - (cat::kSpriteSize - 2.5) * w.scale : e.x - 2.5 * w.scale;
+}
+
+// The nearest edge it can reach from where it stands (same level, not too
+// far, and the paws get to a visible bit of it).
+inline const Edge* EdgeToScratch(const CatState& s, const World& w) {
+    const Edge* best = nullptr;
+    double bestDistance = CatWidth(w) * 6;
+    double paws = s.floor + CatHeight(w) * 0.6;
+    for (int i = 0; i < w.edgeCount; i++) {
+        const Edge& e = w.edges[i];
+        if (e.bottom > s.floor + CatHeight(w) * 0.95 || e.top < paws) {
+            continue;
+        }
+        double spot = ScratchSpot(e, w);
+        double reachable = Clamp(spot, w.minX, MaxX(w));
+        if (fabs(reachable - spot) > 3.0 * w.scale) {
+            continue;  // can't stand there
+        }
+        double d = fabs(spot - s.x);
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = &e;
+        }
+    }
+    return best;
+}
+
+inline CatState StartScratchEdge(CatState s, const World& w, uint64_t now, const Edge& e) {
+    double spot = Clamp(ScratchSpot(e, w), w.minX, MaxX(w));
+    s.edgePlanned = true;
+    s.edgeFacing = e.facing;
+    if (fabs(spot - s.x) < 1.0) {
+        s.x = spot;
+        s.edgePlanned = false;
+        s.rng = NextRandom(s.rng);
+        s.untilMs = now + RandomBetween(s.rng, 2000, 4000);
+        s.dir = e.facing;
+        return Enter(s, Activity::ScratchUp, sprites::kScratchUp, false, now);
+    }
+    return StartWalkTo(s, w, now, spot, false);
+}
+
 inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     const Needs& n = s.needs;
     const Personality& me = s.me;
@@ -3000,9 +3532,33 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         }
     }
 
+    // Up onto a window, or back down.
+    double climb = 0, getDown = 0;
+    const Ledge* ledge = nullptr;
+    if (w.climbEnabled && canMove > 0 && !hurt && n.energy > 35) {
+        ledge = LedgeToClimb(s, w);
+        if (ledge) {
+            climb = (6.0 + n.boredom * 0.2) * me.curiosity * me.boldness;
+        }
+    }
+    double scratchEdge = 0;
+    const Edge* edge = nullptr;
+    if (w.scratchEdges && canMove > 0 && !hurt) {
+        edge = EdgeToScratch(s, w);
+        if (edge) {
+            scratchEdge = (3.0 + n.boredom * 0.08) * me.playfulness;
+        }
+    }
+    if (s.floor > 0 && canMove > 0) {
+        // Comes down to you, for food, or just because.
+        getDown = 5.0 + n.boredom * 0.1 + seekYou + (w.hungry ? 30.0 : 0.0);
+        seekYou = 0;
+    }
+
     // Pick() reports seeking you out as Purr; it never starts a purr itself.
     // Visiting is reported as Bat, napping together as Knead and tag as
-    // Stretch: they're only labels here.
+    // Stretch, climbing as LookUp and getting down as Leap: they're only
+    // labels here.
     const Option options[] = {
         {Activity::Walk,
          canMove * (wasMoving ? n.boredom * 0.3 : n.boredom + 10) * me.curiosity *
@@ -3020,6 +3576,9 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         {Activity::Bat, visit},
         {Activity::Knead, napTogether * bias.rest},
         {Activity::Stretch, tag * canMove},
+        {Activity::LookUp, climb},
+        {Activity::Leap, getDown},
+        {Activity::ScratchUp, scratchEdge},
     };
     s.rng = NextRandom(s.rng);
     switch (Pick(options, s.rng)) {
@@ -3054,6 +3613,9 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
             s.friendPlayUntilMs = now + RandomBetween(s.rng, 60000, 180000);
             return StartWalkToFriend(s, w, now, *target, true);
         }
+        case Activity::LookUp: return StartClimb(s, w, now, *ledge);
+        case Activity::Leap: return StartGetDown(s, w, now);
+        case Activity::ScratchUp: return StartScratchEdge(s, w, now, *edge);
         default: return StartSit(s, now);
     }
 }
@@ -3079,6 +3641,16 @@ inline CatState StepMove(CatState s, uint64_t now, double dtSeconds,
     double remaining = s.targetX - s.x;
     if (fabs(remaining) <= stepPx) {
         s.x = s.targetX;
+        if (s.jumpPlanned) {
+            return StartLookUp(s, w, now);
+        }
+        if (s.edgePlanned) {
+            s.edgePlanned = false;
+            s.rng = NextRandom(s.rng);
+            s.untilMs = now + RandomBetween(s.rng, 2000, 4000);
+            s.dir = s.edgeFacing;
+            return Enter(s, Activity::ScratchUp, sprites::kScratchUp, false, now);
+        }
         return ChooseNext(s, w, now);
     }
     s.dir = remaining > 0 ? 1 : -1;
@@ -3140,8 +3712,28 @@ inline CatState HardLanding(CatState s, const World& w, uint64_t now, double sev
     return s;
 }
 
+// Feet on something again after a fall. Slipping off a window never hurts,
+// it just takes a moment to land.
+inline CatState Touchdown(CatState s, const World& w, uint64_t now) {
+    double impact = s.liftVelocity + fabs(s.vx) * 0.5;
+    double hard = HardLandingSpeed(w);
+    double drop = s.liftVelocity * s.liftVelocity / (2.0 * kGravityPerScale * w.scale);
+    s.vx = 0;
+    bool soft = s.softFall;
+    s.softFall = false;
+    if (!soft && impact > hard) {
+        s = HardLanding(s, w, now, impact / hard);
+    }
+    s = StartLand(s, now);
+    if (soft) {
+        s.untilMs = now + (uint64_t)(kLandMs * Clamp(1.0 + drop / CatHeight(w) * 0.5, 1.0, 4.0));
+    }
+    return s;
+}
+
 inline CatState StepFall(CatState s, double dtSeconds, uint64_t now,
                          const World& w) {
+    double before = s.lift;
     s.liftVelocity += kGravityPerScale * w.scale * dtSeconds;
     s.lift -= s.liftVelocity * dtSeconds;
     // Thrown sideways: flies along and bounces off the ends of the taskbar.
@@ -3151,16 +3743,28 @@ inline CatState StepFall(CatState s, double dtSeconds, uint64_t now,
         s.x = Clamp(s.x, w.minX, MaxX(w));
         s.vx = -s.vx * 0.4;
     }
+    // Falling past a window: lands on it.
+    if (w.climbEnabled && s.liftVelocity > 0) {
+        double centre = s.x + CatWidth(w) / 2;
+        for (int i = 0; i < w.ledgeCount; i++) {
+            const Ledge& l = w.ledges[i];
+            if (before > l.height + 0.5 && s.lift < l.height && centre >= l.x0 + 2 &&
+                centre <= l.x1 - 2) {
+                s.lift = 0;
+                s.floor = l.height;
+                s.perchId = l.id;
+                s.perchX0 = l.x0;
+                s.x = Clamp(s.x, LedgeMinX(l), LedgeMaxX(l, w));
+                return Touchdown(s, w, now);
+            }
+        }
+    }
     if (s.lift > 0) {
         return s;
     }
-    double impact = s.liftVelocity + fabs(s.vx) * 0.5;
-    double hard = HardLandingSpeed(w);
-    s.vx = 0;
-    if (impact > hard) {
-        s = HardLanding(s, w, now, impact / hard);
-    }
-    return StartLand(s, now);
+    s.floor = 0;
+    s.perchId = 0;
+    return Touchdown(s, w, now);
 }
 
 // A little jump on the spot.
@@ -3268,6 +3872,27 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             s.hurtUntilMs -= (uint64_t)(dtSeconds * 1000.0);
         }
     }
+    w.groundMinX = world.minX;
+    w.groundMaxX = world.maxX;
+    // Only pets on the same level see each other to play.
+    int same = 0;
+    for (int i = 0; i < w.friendCount; i++) {
+        if (fabs(w.friends[i].floor - s.floor) < 2.0) {
+            w.friends[same++] = w.friends[i];
+        }
+    }
+    w.friendCount = same;
+    if (s.jumpPlanned && s.activity != Activity::Walk && s.activity != Activity::LookUp &&
+        s.activity != Activity::Ready) {
+        s.jumpPlanned = false;  // something else came up
+    }
+    if (s.edgePlanned && s.activity != Activity::Walk) {
+        s.edgePlanned = false;
+    }
+    s = FollowPerch(s, w, now);
+    if (s.floor > 0) {
+        w.chaseCursor = false;  // the cursor is down on the taskbar
+    }
     s.stimulation = s.stimulation > 0 ? s.stimulation - 6.0 * dtSeconds : 0.0;
     if (s.combo > 0 && now - s.comboAtMs > kComboGapMs) {
         s.combo = 0;
@@ -3279,7 +3904,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         s = FirePendingEvent(s, w, now);
     }
     bool airborne = s.activity == Activity::Held || s.activity == Activity::Fall ||
-                    s.activity == Activity::Pounce;
+                    s.activity == Activity::Pounce || s.activity == Activity::Leap;
     if (!airborne) {
         s.x = Clamp(s.x, w.minX, MaxX(w));
         s.targetX = Clamp(s.targetX, w.minX, MaxX(w));
@@ -3294,7 +3919,9 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         return StartLieDown(s, now, true);
     }
     s = ReactToCursor(s, w, now, dtSeconds);
-    s = ReactToToy(s, w, now);
+    if (s.floor <= 0) {
+        s = ReactToToy(s, w, now);
+    }
     s = ReactToMusicAndMeals(s, w, now);
     s = ReactToFriends(s, w, now, dtSeconds);
 
@@ -3417,6 +4044,28 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return s;
         case Activity::Fall:
             return StepFall(s, dtSeconds, now, w);
+        case Activity::LookUp:
+            if (now < s.untilMs) {
+                return s;
+            }
+            if (!JumpTargetOk(s, w)) {
+                s.jumpPlanned = false;
+                return StartSit(s, now);  // never mind
+            }
+            return StartReady(s, now);
+        case Activity::Ready:
+            if (now < s.untilMs) {
+                return s;
+            }
+            if (!JumpTargetOk(s, w)) {
+                s.jumpPlanned = false;
+                return StartSit(s, now);
+            }
+            return StartLeap(s, w, now);
+        case Activity::Leap:
+            return StepLeap(s, now, w);
+        case Activity::ScratchUp:
+            return now < s.untilMs ? s : StartSit(s, now);
     }
     return s;
 }
@@ -3437,6 +4086,10 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::ChaseTail: return L"being silly";
         case Activity::Bat: return L"playing";
         case Activity::Dance: return L"vibing";
+        case Activity::LookUp:
+        case Activity::Ready: return L"planning a jump";
+        case Activity::Leap: return L"jumping";
+        case Activity::ScratchUp: return L"sharpening claws";
         default: break;
     }
     if (s.hungry) return L"hungry";
@@ -3522,6 +4175,11 @@ inline CatState OnDoubleClick(CatState s, uint64_t now) {
 
 inline CatState OnPickUp(CatState s, uint64_t now) {
     s.napForIdle = false;
+    // Held up in the air, the height counts from the taskbar again.
+    s.lift += s.floor;
+    s.floor = 0;
+    s.perchId = 0;
+    s.jumpPlanned = false;
     s.liftVelocity = 0;
     s.heldVx = s.heldVy = 0;
     s.heldAtMs = 0;
@@ -3555,6 +4213,7 @@ inline CatState OnDrop(CatState s, const World& w, uint64_t now) {
         return s;
     }
     s.x = Clamp(s.x, w.minX, MaxX(w));
+    s.softFall = false;
     // A cursor that stopped a moment before letting go isn't a throw.
     bool stillMoving = s.heldAtMs && now - s.heldAtMs < 80;
     double limit = 4000.0 * w.scale;
@@ -4124,6 +4783,10 @@ struct Settings {
     bool bumps;
     bool meetFriends;
     bool learnRoutine;
+    bool climbWindows;
+    int climbHeight;  // in pet heights
+    bool rideWindows;
+    bool scratchEdges;
 };
 
 constexpr Settings kDefaultSettings = {
@@ -4155,6 +4818,10 @@ constexpr Settings kDefaultSettings = {
     .bumps = true,
     .meetFriends = true,
     .learnRoutine = true,
+    .climbWindows = true,
+    .climbHeight = 3,
+    .rideWindows = true,
+    .scratchEdges = true,
 };
 
 // Coats only swap the cat's own colours (body, stripes, light fur, cream,
@@ -4373,6 +5040,10 @@ int CountPets() {
     s.bumps = Wh_GetIntSetting(L"bumps") != 0;
     s.meetFriends = Wh_GetIntSetting(L"meetFriends") != 0;
     s.learnRoutine = Wh_GetIntSetting(L"learnRoutine") != 0;
+    s.climbWindows = Wh_GetIntSetting(L"climbWindows") != 0;
+    s.climbHeight = ClampInt(Wh_GetIntSetting(L"climbHeight"), 1, 8);
+    s.rideWindows = Wh_GetIntSetting(L"rideWindows") != 0;
+    s.scratchEdges = Wh_GetIntSetting(L"scratchEdges") != 0;
     return s;
 }
 
@@ -5202,6 +5873,142 @@ int TrayLeft(const CatWindow& c) {
     return r.left - c.taskbarRect.left;
 }
 
+// --- windows to jump onto -----------------------------------------------------
+
+// Shared by all pets, refreshed a few times a second.
+engine::Ledge g_ledges[engine::kMaxLedges] = {};
+int g_ledgeCount = 0;
+engine::Edge g_edges[engine::kMaxEdges] = {};
+int g_edgeCount = 0;
+ULONGLONG g_ledgesAt = 0;
+
+bool IsOurWindow(HWND hwnd) {
+    for (int i = 0; i < g_petCount; i++) {
+        if (g_pets[i] && (g_pets[i]->hwnd == hwnd || g_pets[i]->toy.hwnd == hwnd)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct LedgeScan {
+    const CatWindow* c;
+    RECT monitor;
+    HMONITOR monitorHandle;
+    RECT front[48];  // windows already seen, they're in front of later ones
+    int frontCount;
+};
+
+// The part of the column x from top to bottom that no window in front covers.
+bool VisibleColumn(LONG x, LONG top, LONG bottom, const RECT* front, int count, LONG* y0,
+                   LONG* y1) {
+    RECT turned[48];
+    for (int i = 0; i < count && i < (int)std::size(turned); i++) {
+        turned[i] = {front[i].top, front[i].left, front[i].bottom, front[i].right};
+    }
+    return cat::LongestUncovered(top, bottom, x, turned, count, y0, y1);
+}
+
+void AddEdge(const CatWindow& c, double x, int facing, LONG y0, LONG y1) {
+    if (g_edgeCount >= engine::kMaxEdges || y1 <= y0) {
+        return;
+    }
+    const RECT& tb = c.taskbarRect;
+    engine::Edge& e = g_edges[g_edgeCount++];
+    e.x = x;
+    e.facing = facing;
+    e.bottom = (double)(tb.bottom - y1);
+    e.top = (double)(tb.bottom - y0);
+}
+
+BOOL CALLBACK ScanWindow(HWND hwnd, LPARAM param) {
+    auto* scan = (LedgeScan*)param;
+    const CatWindow& c = *scan->c;
+    if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || hwnd == c.taskbar || IsOurWindow(hwnd)) {
+        return TRUE;
+    }
+    BOOL cloaked = FALSE;
+    DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    if (cloaked || (exStyle & WS_EX_TRANSPARENT)) {
+        return TRUE;  // not really there, or clicks go through it
+    }
+    RECT r;
+    if (FAILED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &r, sizeof(r)))) {
+        GetWindowRect(hwnd, &r);
+    }
+    if (r.right <= r.left || r.bottom <= r.top) {
+        return TRUE;
+    }
+    LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
+    int catSize = cat::kSpriteSize * c.scale;
+    const RECT& tb = c.taskbarRect;
+    bool appWindow = (style & WS_CAPTION) == WS_CAPTION && !(exStyle & WS_EX_TOOLWINDOW) &&
+                     !IsZoomed(hwnd) &&
+                     MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) == scan->monitorHandle;
+    bool candidate = appWindow && c.settings.climbWindows &&
+                     r.top >= scan->monitor.top + catSize &&   // room for the pet above
+                     r.top <= tb.top - catSize / 2;
+    // Its sides, down to where the taskbar starts.
+    LONG bottom = r.bottom < tb.top ? r.bottom : tb.top;
+    LONG y0, y1;
+    if (appWindow && c.settings.scratchEdges && bottom > r.top) {
+        if (r.left > tb.left &&
+            VisibleColumn(r.left + 1, r.top, bottom, scan->front, scan->frontCount, &y0, &y1)) {
+            AddEdge(c, (double)(r.left - tb.left), 1, y0, y1);
+        }
+        if (r.right < tb.right &&
+            VisibleColumn(r.right - 2, r.top, bottom, scan->front, scan->frontCount, &y0, &y1)) {
+            AddEdge(c, (double)(r.right - tb.left), -1, y0, y1);
+        }
+    }
+    LONG left, right;
+    if (candidate && g_ledgeCount < engine::kMaxLedges &&
+        cat::LongestUncovered(r.left > tb.left ? r.left : tb.left,
+                              r.right < tb.right ? r.right : tb.right, r.top, scan->front,
+                              scan->frontCount, &left, &right) &&
+        right - left >= catSize * 2) {
+        engine::Ledge& l = g_ledges[g_ledgeCount++];
+        l.x0 = (double)(left - tb.left);
+        l.x1 = (double)(right - tb.left);
+        l.height = (double)(tb.bottom - r.top);
+        l.id = (int)(((uintptr_t)hwnd & 0x7FFFFFFF) | 1);
+    }
+    if (scan->frontCount < (int)std::size(scan->front)) {
+        scan->front[scan->frontCount++] = r;
+    }
+    return TRUE;
+}
+
+void ScanLedges(const CatWindow& c, ULONGLONG now) {
+    if (now - g_ledgesAt < 300 && g_ledgesAt) {
+        return;
+    }
+    g_ledgesAt = now;
+    g_ledgeCount = 0;
+    g_edgeCount = 0;
+    if ((!c.settings.climbWindows && !c.settings.scratchEdges) || !c.taskbar || c.scale < 1) {
+        return;
+    }
+    LedgeScan scan = {};
+    scan.c = &c;
+    scan.monitorHandle = MonitorFromWindow(c.taskbar, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO info = {sizeof(info)};
+    if (!GetMonitorInfo(scan.monitorHandle, &info) ||
+        c.taskbarRect.bottom != info.rcMonitor.bottom) {
+        return;  // only with the taskbar at the bottom
+    }
+    scan.monitor = info.rcMonitor;
+    if (c.settings.scratchEdges) {
+        // The screen's own edges. Where two screens meet there's still a
+        // frame on each, so those count too.
+        const RECT& m = info.rcMonitor;
+        AddEdge(c, (double)(m.left - c.taskbarRect.left), -1, m.top, m.bottom);
+        AddEdge(c, (double)(m.right - c.taskbarRect.left), 1, m.top, m.bottom);
+    }
+    EnumWindows(ScanWindow, (LPARAM)&scan);
+}
+
 engine::World BuildWorld(CatWindow& c, double dt) {
     const RECT& tb = c.taskbarRect;
     POINT cursor = {};
@@ -5270,6 +6077,20 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.trotting = o.activity == engine::Activity::Trot;
         f.dir = o.dir;
         f.id = other->index;
+        f.floor = o.floor;
+    }
+    ScanLedges(c, GetTickCount64());
+    w.climbEnabled = set.climbWindows && !w.stayStill;
+    w.rideWindows = set.rideWindows;
+    w.climbReach = cat::kSpriteSize * c.scale * set.climbHeight;
+    w.ledgeCount = g_ledgeCount;
+    for (int i = 0; i < g_ledgeCount; i++) {
+        w.ledges[i] = g_ledges[i];
+    }
+    w.scratchEdges = set.scratchEdges && !w.stayStill;
+    w.edgeCount = g_edgeCount;
+    for (int i = 0; i < g_edgeCount; i++) {
+        w.edges[i] = g_edges[i];
     }
     return w;
 }
@@ -5381,7 +6202,7 @@ void Present(CatWindow& c, ULONGLONG now) {
     }
     POINT dst = cat::ComputeWindowOrigin(c.taskbarRect, c.state.x,
                                          cat::kCanvasHeight * c.scale);
-    dst.y -= (LONG)c.state.lift;
+    dst.y -= (LONG)(c.state.lift + c.state.floor);
     if (repaint || !c.visible) {
         Push(c.hwnd, c.surface, dst, {cat::kCanvasWidth * c.scale, cat::kCanvasHeight * c.scale});
     } else if (dst.x != c.windowPos.x || dst.y != c.windowPos.y) {

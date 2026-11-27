@@ -547,5 +547,33 @@
     "anchors": [
       null
     ]
+  },
+  {
+    "name": "scratch_up",
+    "frames": 4,
+    "ms": 170,
+    "loop": true,
+    "anchors": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ]
   }
 ]

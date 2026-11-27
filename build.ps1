@@ -19,7 +19,7 @@ $flags = @(
     '-D__USE_MINGW_ANSI_STDIO=0', '-DWH_MOD', '-DWH_EDITING', '-DWH_STANDALONE',
     '-I', (Join-Path $compiler 'include'), '-include', 'windhawk_api.h',
     '-Wall', '-Wextra', '-Wno-unused-parameter', '-Wno-missing-field-initializers',
-    '-O2', '-static', '-lgdi32', '-lshell32', '-lwtsapi32', '-ladvapi32', '-lcomctl32', '-lole32', '-luuid', '-lwinmm'
+    '-O2', '-static', '-lgdi32', '-lshell32', '-lwtsapi32', '-ladvapi32', '-lcomctl32', '-lole32', '-luuid', '-lwinmm', '-ldwmapi'
 )
 
 function Build($source, $exe, $extra) {
