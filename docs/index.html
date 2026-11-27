@@ -1054,8 +1054,8 @@ function startState(p, choice, now) {
   const [lo, hi] = bounds(p);
   const spd = settings.walkSpeed / 100;
   switch (choice) {
-    case "walk": p.target = rand(lo, hi); p.speed = 38 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; break;
-    case "zoom": p.target = rand(lo, hi); p.speed = 120 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 6000; p.boredom = 0; break;
+    case "walk": p.target = freeSpot(p, lo, hi); p.speed = 38 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 14000; break;
+    case "zoom": p.target = freeSpot(p, lo, hi); p.speed = 120 * spd; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 6000; p.boredom = 0; break;
     case "knead": doState(p, "knead", now, rand(2200, 3200)); p.next = "sleep"; break;
     case "stretch": doState(p, "stretch", now, animLength("stretch") + 200); p.next = "yawn"; break;
     case "yawn": doState(p, "yawn", now, animLength("yawn") + 300); break;
@@ -1088,6 +1088,31 @@ function startState(p, choice, now) {
   }
 }
 
+// personal space: a spot on the same surface that is as far as possible from the others
+function sameFloor(a, b) { return a !== b && !b.air && !b.drag && a.surface === b.surface && (a.surface || a.screen === b.screen); }
+function freeSpot(p, lo, hi) {
+  const others = pets.filter(o => sameFloor(p, o)).map(o => o.state === "walk" ? o.target : o.x);
+  let best = rand(lo, hi), bestD = -1;
+  for (let i = 0; i < 14; i++) {
+    const x = rand(lo, hi);
+    const d = others.length ? Math.min(...others.map(o => Math.abs(o - x))) : 1e9;
+    const score = Math.min(d, CELL * S * 2.2) + Math.random() * 10;
+    if (score > bestD) { bestD = score; best = x; }
+  }
+  return best;
+}
+const RESTING = ["sit", "sit_tail", "loaf", "groom", "scratch", "stretch", "yawn", "knead"];
+function makeRoom(p, now) {
+  // two resting pets on top of each other: the younger one (higher id) shuffles over
+  if (!RESTING.includes(p.state) || p.next === "sleep" || settings.stayStill) return false;
+  const gap = CELL * S * .8;
+  const crowd = pets.find(o => sameFloor(p, o) && o.id < p.id && Math.abs(o.x - p.x) < gap && o.state !== "walk");
+  const sleeper = pets.find(o => sameFloor(p, o) && o.state === "sleep" && Math.abs(o.x - p.x) < gap * .9);
+  if (!crowd && !sleeper) return false;
+  const [lo, hi] = bounds(p);
+  p.target = freeSpot(p, lo, hi); p.speed = 45 * settings.walkSpeed / 100; p.state = "walk"; setAnim(p, "walk", now); p.until = now + 9000;
+  return true;
+}
 function hopDown(p, now) {
   const [lo, hi] = bounds(p);
   p.surface = null; p.air = true; p.vy = -260; p.vx = (Math.random() < .5 ? -1 : 1) * 90; p.face = Math.sign(p.vx);
@@ -1122,10 +1147,15 @@ const toys = { yarn: null, fly: null, fish: null, gifts: [] };
 const prints = [];
 let inkColor = "#3b2314";
 
+function yarnPlayers() {
+  const y = toys.yarn; if (!y) return [];
+  return pets.filter(p => !p.air && !p.drag && !p.surface && p.state !== "sleep" && p.screen === y.screen)
+    .sort((a, b) => Math.abs(a.x - y.x) - Math.abs(b.x - y.x)).slice(0, 2);
+}
 function tossYarn() {
   const sr = screenRects[0]; if (!sr) return;
   toys.yarn = { x: rand(sr.l + 60, sr.r - 60), y: sr.ground, vx: rand(-120, 120), screen: 0, bats: 0 };
-  for (const p of pets) if (!p.air && !p.drag && !p.surface && p.state !== "sleep") { p.state = "toYarn"; p.speed = 90 * settings.walkSpeed / 100; setAnim(p, "walk", performance.now()); p.until = performance.now() + 15000; }
+  yarnPlayers().forEach(p => { p.state = "toYarn"; p.speed = 90 * settings.walkSpeed / 100; setAnim(p, "walk", performance.now()); p.until = performance.now() + 15000; });
 }
 function letButterfly() {
   const sr = screenRects[0]; if (!sr) return;
@@ -1198,6 +1228,7 @@ function update(now, dt) {
       if (sr) p.y = sr.ground;
     }
 
+    if (makeRoom(p, now)) continue;
     // hover purring
     if (p.hover && !["meow", "roll", "belly", "sleep"].includes(p.state)) {
       if (p.state !== "happy") { doState(p, "happy", now, 600); effect(p, "heart", 1500, now); }
@@ -1240,7 +1271,7 @@ function update(now, dt) {
         if (!o || o.air || o.drag || o.surface !== p.surface || o.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
         const gap = o.x - p.x, dir = Math.sign(gap);
         p.face = dir || p.face;
-        if (Math.abs(gap) < CELL * S * 0.7) {
+        if (Math.abs(gap) < CELL * S * 0.95) {
           // meet: say hi, then either chase, or settle next to each other
           const mode = o.state === "sleep" || o.state === "loaf" ? "pile" : pick(["hi", "hi", "chase"]);
           o.face = -p.face;
@@ -1266,7 +1297,7 @@ function update(now, dt) {
         const o = p.chaseAfter;
         if (!o || now > p.until || o.surface !== p.surface) { doState(p, "sit", now, 1200); unlock("friends"); break; }
         const gap = o.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
-        if (Math.abs(gap) > CELL * S * .6) p.x += dir * 130 * dt;
+        if (Math.abs(gap) > CELL * S * .95) p.x += dir * 130 * dt;
         else { doState(p, "happy", now, 1500); effect(p, "heart", 1500, now); doState(o, "happy", now, 1500); unlock("friends"); }
         if (p.surface) p.relX = p.x - winTop(p.surface).l;
         break;
@@ -1275,7 +1306,9 @@ function update(now, dt) {
         const y = toys.yarn;
         if (!y || p.surface || y.screen !== p.screen) { doState(p, "sit", now, 1000); break; }
         const gap = y.x - p.x, dir = Math.sign(gap); p.face = dir || p.face;
-        if (Math.abs(gap) < CELL * S * .55) {
+        const buddy = pets.find(o => o !== p && o.state === "bat" && Math.abs(o.x - p.x) < CELL * S * .9);
+        if (buddy && Math.abs(gap) < CELL * S * 1.2) { doState(p, "crouch", now, 900); p.next = "toYarn"; }
+        else if (Math.abs(gap) < CELL * S * .55) {
           doState(p, "bat", now, animLength("bat") + 120); p.next = "toYarn";
           setTimeout(() => { if (toys.yarn) { toys.yarn.vx = p.face * rand(120, 260); toys.yarn.bats++; if (toys.yarn.bats >= 3) unlock("yarn"); } }, 200);
         } else if (now > p.until) doState(p, "sit", now, 1000);
@@ -1478,7 +1511,7 @@ stage.addEventListener("pointerdown", e => {
   const it = itemAt(pt.x, pt.y);
   if (it) {
     if (it[0] === "gift") { toys.gifts.splice(toys.gifts.indexOf(it[1]), 1); gifts++; store.set("gifts", gifts); unlock("gift"); toastText("A toy mouse! That's gift number " + gifts + "."); }
-    if (it[0] === "yarn") { it[1].vx = (Math.random() < .5 ? -1 : 1) * 320; for (const q of pets) if (!q.surface && !q.air && !q.drag && q.state !== "sleep") { q.state = "toYarn"; q.speed = 90; setAnim(q, "walk", performance.now()); q.until = performance.now() + 9000; } }
+    if (it[0] === "yarn") { it[1].vx = (Math.random() < .5 ? -1 : 1) * 320; yarnPlayers().forEach(q => { q.state = "toYarn"; q.speed = 90; setAnim(q, "walk", performance.now()); q.until = performance.now() + 9000; }); }
     e.preventDefault();
     return;
   }
@@ -1632,7 +1665,7 @@ function addPet(name) {
   const n = name || NAMES.find(x => !used.has(x)) || "Pet " + (pets.length + 1);
   const p = makePet(n, null);
   const sr = screenRects[0];
-  if (sr) { p.x = sr.l + 70; p.y = -40; p.air = true; p.vy = 0; p.state = "air"; setAnim(p, "dangle", performance.now()); }
+  if (sr) { pets.push(p); p.x = freeSpot(p, sr.l + 70, sr.r - 70); pets.pop(); p.y = -40; p.air = true; p.vy = 0; p.state = "air"; setAnim(p, "dangle", performance.now()); }
   pets.push(p);
   savePets(); renderChips();
   if (pets.length >= 4) unlock("crowd");
@@ -1962,10 +1995,17 @@ function start() {
   if (savedPets && savedPets.length) savedPets.slice(0, 6).forEach(s => pets.push(makePet(s.name, s.born)));
   else { pets.push(makePet("Mango", firstVisit)); pets.push(makePet("Pixel", null)); }
   layout();
-  for (const p of pets) { const sr = screenRects[0]; p.x = rand(sr.l + 60, sr.r - 60); p.y = sr.ground; }
+  {
+    // spread them out along the taskbar from the start, no pile-ups
+    const sr = screenRects[0], m = CELL * S * .6, span = (sr.r - sr.l) - 2 * m;
+    pets.forEach((p, i) => {
+      const slot = (i + .5) / pets.length;
+      p.x = sr.l + m + span * (slot * .8 + .1) + rand(-12, 12); p.y = sr.ground; p.face = slot < .5 ? 1 : -1;
+    });
+  }
   // start relaxed: one sits, one wanders
   const now = performance.now();
-  pets.forEach((p, i) => i ? startState(p, "walk", now) : doState(p, "sit_tail", now, 1800));
+  pets.forEach((p, i) => doState(p, pick(["sit_tail", "loaf", "groom", "sit"]), now, rand(1200, 3500) + i * 900));
   renderChips(); updateHearts(); buildTricks(); renderImport(); renderPanel(); paintAchIcons();
   document.querySelectorAll("[data-icon]").forEach(cv => paintIcon(cv, cv.dataset.icon, 0));
   paintIcon(document.getElementById("setIcon"), "happy", 0);
