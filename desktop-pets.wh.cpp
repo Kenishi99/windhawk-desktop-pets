@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.3.0
+// @version         0.4.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -34,9 +34,20 @@ come back.
 Playing with it:
 
 - **Hover** over the cat: it purrs, with hearts.
-- **Click**: it meows (or wakes up).
-- **Double-click**: it rolls over for a belly rub.
+- **Click** it, and where you click matters:
+  - the top of the head is petting, keep going and it purrs and trills
+    (too much and it walks off for a bit, cats are like that)
+  - the nose gets a boop, boop it a few times and it starts grooming
+  - the back gets a stretch
+  - the tummy makes it roll over, then you can rub its belly as much as you
+    like... until it grabs your hand
+  - the tail is fun at first, it chases it. Keep at it and it gets annoyed
+  - a sleeping cat only stirs at first, a few more clicks wake it up
 - **Drag** it: you pick it up by the scruff; let go and it drops back down.
+  You can also throw it. Throwing or dropping it from high up isn't nice
+  though: it lands dizzy, trusts you a bit less for a while and might get a
+  plaster and a little limp for a few minutes. It always heals, and a treat
+  helps.
 - **Whizz the cursor** along the taskbar near it: it may crouch, wiggle and pounce.
 - **Right-click** for a menu: pet, treat, nap, wake up, move over, "Stay here"
   (it keeps doing everything else but won't wander off; drag it to move it),
@@ -45,6 +56,14 @@ Playing with it:
 It also notices Windows: it looks up (and sometimes jumps) when a new window
 opens, trots over to the taskbar buttons when one flashes, says hello when you unlock
 the PC, and hides during fullscreen apps and with an auto-hidden taskbar.
+
+Every pet has its own character. Some are bold, some shy, some sleepy,
+some chatty, and they all react in their own time, so two cats don't jump at
+the same moment. There's a love meter too: petting, treats and playing make
+your pet like you more, from Shy over Curious and Friends to Close and Best
+friends. Hover a pet to see it. The more it likes you, the more often it
+comes to say hi, and it learns the times you're usually around. With more
+than one pet they visit each other, nap next to each other and play tag.
 
 Between all that it grooms, scratches behind its ears, kneads before a nap,
 chases its own tail when bored, and stretches and yawns when it wakes up.
@@ -190,6 +209,25 @@ auto-hidden taskbar or a fullscreen app.
 - stayStill: false
   $name: Stay still
   $description: Keep the cat in one place
+- loveMeter: true
+  $name: Love meter
+  $description: >-
+    Pets get closer to you over time when you pet them, give treats and play.
+    Hover a pet to see how much it likes you
+- loveCanDrop: true
+  $name: Rough handling lowers love
+  $description: Throwing a pet around or dropping it from high up makes it trust you a bit less
+- bumps: true
+  $name: Bumps and bruises
+  $description: >-
+    A hard landing gives a plaster and a little limp for a few minutes.
+    Nothing worse ever happens, they always heal
+- meetFriends: true
+  $name: Pets play together
+  $description: Visiting, napping next to each other and playing tag
+- learnRoutine: true
+  $name: Learn when I'm usually around
+  $description: Pets come to say hi at the times you usually pet them
 */
 // ==/WindhawkModSettings==
 
@@ -204,6 +242,7 @@ auto-hidden taskbar or a fullscreen app.
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <cwchar>
 #include <iterator>
@@ -307,6 +346,108 @@ inline uint32_t BlendOver(uint32_t src, uint32_t dst) {
         out |= (s + d * inverse / 255) << shift;
     }
     return out;
+}
+
+// Where a click landed on the pet, in the same order as engine::Zone.
+enum class Spot { Head, Face, Back, Belly, Tail };
+
+// Works out the spot from a point in sprite pixels (sx, sy), facing right.
+// The head is around the anchor, the tail is the far end of the body from
+// the head, and the rest is back (upper half) or belly (lower half).
+inline Spot SpotAt(const uint32_t* frame, const Anchor& head, int sx, int sy) {
+    int left = kSpriteSize, right = -1, top = kSpriteSize, bottom = -1;
+    for (int y = 0; y < kSpriteSize; y++) {
+        for (int x = 0; x < kSpriteSize; x++) {
+            if (frame[y * kSpriteSize + x] >> 24) {
+                left = x < left ? x : left;
+                right = x > right ? x : right;
+                top = y < top ? y : top;
+                bottom = y > bottom ? y : bottom;
+            }
+        }
+    }
+    if (right < 0) {
+        return Spot::Back;
+    }
+    int towardsHead = head.x >= (left + right) / 2 ? 1 : -1;
+    int fromHead = (sx - head.x) * towardsHead;  // > 0 is past the head
+    if (!head.upright) {
+        // On its back: everything but the head is belly.
+        return fromHead > -6 ? Spot::Head : Spot::Belly;
+    }
+    if (fromHead > -6 && sy < head.y + 11) {
+        return sy < head.y + 5 ? Spot::Head : Spot::Face;
+    }
+    int tailEnd = towardsHead > 0 ? left : right;
+    int body = head.x - tailEnd;
+    if (body < 0) {
+        body = -body;
+    }
+    if (abs(sx - tailEnd) * 10 < body * 3) {
+        return Spot::Tail;
+    }
+    if (fromHead > -6) {
+        return Spot::Belly;  // the chest under the chin
+    }
+    int middle = (head.y + 4 + bottom) / 2;
+    return sy < middle ? Spot::Back : Spot::Belly;
+}
+
+// Little extras drawn over the pet, all in canvas pixels.
+constexpr uint32_t kPlasterColour = 0xFFF2C7A0;
+constexpr uint32_t kPlasterDot = 0xFFD9A77E;
+constexpr uint32_t kStarColour = 0xFFFFE066;
+constexpr uint32_t kLoveColour = 0xFFFF7AA8;
+constexpr uint32_t kLoveEmpty = 0x99503040;
+constexpr uint32_t kLoveFrame = 0xFFFFFFFF;
+
+inline void PutPixel(uint32_t* canvas, int x, int y, uint32_t colour) {
+    if (x >= 0 && y >= 0 && x < kCanvasWidth && y < kCanvasHeight) {
+        canvas[y * kCanvasWidth + x] = PremultiplyArgb(colour);
+    }
+}
+
+// A plaster crossed over the forehead. (hx, hy) is the top of the head in
+// canvas pixels.
+inline void DrawPlaster(uint32_t* canvas, int hx, int hy, bool mirror) {
+    int d = mirror ? -1 : 1;
+    for (int i = -2; i <= 2; i++) {
+        PutPixel(canvas, hx + i * d, hy + 2 + (i + 2) / 2, kPlasterColour);
+        PutPixel(canvas, hx + i * d, hy + 4 - (i + 2) / 2, kPlasterColour);
+    }
+    PutPixel(canvas, hx, hy + 3, kPlasterDot);
+}
+
+// Three little stars going round above the head.
+inline void DrawDizzyStars(uint32_t* canvas, int hx, int hy, uint64_t now) {
+    for (int i = 0; i < 3; i++) {
+        double angle = (double)(now % 1200) / 1200.0 * 6.2832 + i * 2.0944;
+        int x = hx + (int)lround(cos(angle) * 6.0);
+        int y = hy - 3 + (int)lround(sin(angle) * 2.0);
+        PutPixel(canvas, x, y, kStarColour);
+        PutPixel(canvas, x - 1, y, kStarColour);
+        PutPixel(canvas, x + 1, y, kStarColour);
+        PutPixel(canvas, x, y - 1, kStarColour);
+        PutPixel(canvas, x, y + 1, kStarColour);
+    }
+}
+
+// How much it likes you, as a small bar above the pet (love 0-100).
+inline void DrawLoveBar(uint32_t* canvas, int y, double love) {
+    constexpr int kWidth = 16;
+    int x0 = (kCanvasWidth - kWidth) / 2;
+    int filled = (int)lround(love / 100.0 * (kWidth - 2));
+    for (int x = 0; x < kWidth; x++) {
+        PutPixel(canvas, x0 + x, y, kLoveFrame);
+        PutPixel(canvas, x0 + x, y + 3, kLoveFrame);
+    }
+    for (int row = 1; row <= 2; row++) {
+        PutPixel(canvas, x0, y + row, kLoveFrame);
+        PutPixel(canvas, x0 + kWidth - 1, y + row, kLoveFrame);
+        for (int x = 1; x < kWidth - 1; x++) {
+            PutPixel(canvas, x0 + x, y + row, x - 1 < filled ? kLoveColour : kLoveEmpty);
+        }
+    }
 }
 
 // Hats are drawn with the brim's centre at this point of their cell.
@@ -1773,6 +1914,33 @@ constexpr Needs kStartingNeeds = {80.0, 30.0, 50.0};
 
 // What the cat sees of the world on each tick. All x values are relative to
 // the taskbar's left edge, in physical pixels.
+// Every pet is a bit different. 1.0 is average, the range is about 0.6 to
+// 1.4, and the reflex is how long it takes to notice things.
+struct Personality {
+    double curiosity = 1.0;    // looks at new things, wanders, visits friends
+    double playfulness = 1.0;  // hunts, zoomies, tag, dancing
+    double sleepiness = 1.0;   // naps
+    double boldness = 1.0;     // less startled, less wary
+    double chattiness = 1.0;   // meows and trills
+    double cuddliness = 1.0;   // enjoys petting longer, comes to you more
+    uint32_t reflexMs = 400;
+};
+
+// What a pet knows about the others on the taskbar.
+struct FriendView {
+    double x;  // left edge
+    bool asleep;
+    bool trotting;
+    int dir;
+    int id;  // stable index of that pet
+};
+
+constexpr int kMaxFriends = 7;
+
+// Where on the pet a click landed.
+enum class Zone { Head, Face, Back, Belly, Tail };
+static_assert((int)Zone::Tail == (int)cat::Spot::Tail, "same order as cat::Spot");
+
 struct World {
     double minX;  // roam range for the cat's left edge
     double maxX;
@@ -1793,6 +1961,15 @@ struct World {
     double cursorX;
     double cursorSpeed;  // horizontal px per second, smoothed
     bool hovered;        // cursor is over the cat itself
+    // Love meter and rough handling (settings).
+    bool loveEnabled;
+    bool loveCanDrop;
+    bool bumpsEnabled;
+    // Other pets.
+    bool meetFriends;
+    int friendCount;
+    FriendView friends[kMaxFriends];
+    bool learnRoutine;  // remembers the hours you usually cuddle
 };
 
 struct CatState {
@@ -1822,7 +1999,41 @@ struct CatState {
     int gifts;  // gifts you have collected
     bool hungry;  // copied from the world, for the tooltip
     uint32_t rng;
+
+    Personality me;
+    double love;  // 0-100, see the love meter
+    int loveLevel;  // last level shown, a new one gets a little celebration
+    uint64_t hurtUntilMs;  // a bump: plaster, limp, more rest
+    uint64_t dizzyUntilMs;  // stars after a hard landing
+    uint64_t waryUntilMs;  // keeps away from the cursor after being thrown
+    // Throwing: how the cursor moved while the pet was held.
+    double vx;  // px/s sideways while flying
+    double heldVx, heldVy;
+    double heldX, heldLift;
+    uint64_t heldAtMs;
+    // Reacting to things happens after this pet's own little delay.
+    int pendingEvent;
+    uint64_t pendingAtMs;
+    uint64_t cursorSeenSinceMs;  // fast cursor noticed (0 = not)
+    uint64_t musicSinceMs;
+    // Friends.
+    uint64_t greetCooldownUntilMs;
+    uint64_t friendPlayUntilMs;  // tag: running from or after someone
+    bool napOnArrival;  // walking to a nap spot or a sleeping friend
+    int meetings[kMaxFriends + 1];  // greetings per pet id, the most = favourite
+    // Learned things.
+    double napSpotX;  // favourite nap spot, < 0 = none yet
+    uint8_t hours[24];  // cuddles per hour of the day
+    // Clicks.
+    int combo;
+    uint64_t comboAtMs;
+    Zone comboZone;
+    double stimulation;  // too much petting and it walks off for a bit
+    int rubs;
+    bool trapping;  // grabbed your hand during belly rubs
 };
+
+inline CatState AddLove(CatState s, const World& w, double amount, uint64_t now);
 
 inline const wchar_t* ActivityName(Activity a) {
     switch (a) {
@@ -2137,6 +2348,8 @@ inline CatState StartSleep(CatState s, uint64_t now, bool night) {
     double jitter = 0.8 + 0.4 * RandomUnit(s.rng);
     double ms = neededSeconds * 1000.0 * jitter * (night ? kNightSleepLength : 1.0);
     s.untilMs = now + (uint64_t)Clamp(ms, kSleepMinMs, kSleepMaxMs);
+    // Remembers where it likes to sleep.
+    s.napSpotX = s.napSpotX < 0 ? s.x : s.napSpotX * 0.8 + s.x * 0.2;
     s = Enter(s, Activity::Sleep, sprites::kSleep, false, now);
     s.effect = Effect::Zzz;
     s.effectStartMs = now;
@@ -2457,9 +2670,11 @@ inline CatState OnToyClicked(CatState s, const World& w, uint64_t now) {
         case ToyKind::Gift:
             s.toy = Toy{};
             s.gifts++;
+            s = AddLove(s, w, 1.5, now);
             return IsPastime(s.activity) ? Enter(s, Activity::Meow, sprites::kMeow, false, now)
                                          : s;
         case ToyKind::Yarn: {
+            s = AddLove(s, w, 0.8, now);
             double away = ToyCenter(s, w) >= w.cursorX ? 1.0 : -1.0;
             s.toy.vx = away * kBatMaxPerScale * w.scale;
             s.toy.untilMs = now + kYarnStaysMs;
@@ -2523,65 +2738,330 @@ inline Activity Pick(const Option (&options)[N], uint32_t r) {
 }
 
 // Called whenever an activity runs its course.
+// --- personality ---------------------------------------------------------------
+
+// A pet's personality comes from a number that's saved with it, so it
+// stays the same pet across restarts.
+inline Personality MakePersonality(uint32_t seed) {
+    Personality p;
+    uint32_t r = NextRandom(seed ? seed : 1);
+    double* traits[] = {&p.curiosity, &p.playfulness, &p.sleepiness,
+                        &p.boldness, &p.chattiness, &p.cuddliness};
+    for (double* t : traits) {
+        r = NextRandom(r);
+        *t = 0.6 + 0.8 * RandomUnit(r);
+    }
+    r = NextRandom(r);
+    p.reflexMs = 150 + r % 750;
+    return p;
+}
+
+// --- love meter ----------------------------------------------------------------
+
+constexpr double kLoveMin = 5.0;  // never lower than this
+constexpr double kLoveMax = 100.0;
+
+// Shy, Curious, Friends, Close, Best friends.
+inline int LoveLevel(double love) {
+    return love < 20 ? 0 : love < 40 ? 1 : love < 60 ? 2 : love < 80 ? 3 : 4;
+}
+
+inline const wchar_t* LoveLevelName(double love) {
+    static const wchar_t* const kNames[] = {L"Shy", L"Curious", L"Friends", L"Close",
+                                            L"Best friends"};
+    return kNames[LoveLevel(love)];
+}
+
+inline bool IsHurt(const CatState& s, uint64_t now) {
+    return now < s.hurtUntilMs;
+}
+
+inline bool IsDizzy(const CatState& s, uint64_t now) {
+    return now < s.dizzyUntilMs;
+}
+
+// Remembers that you cuddled at this hour. Counts are kept small, when one
+// gets full they all get halved, so old habits fade.
+inline CatState NoteCuddleHour(CatState s, const World& w) {
+    if (!w.learnRoutine || w.localHour < 0 || w.localHour > 23) {
+        return s;
+    }
+    if (s.hours[w.localHour] >= 15) {
+        for (uint8_t& h : s.hours) {
+            h /= 2;
+        }
+    }
+    s.hours[w.localHour]++;
+    return s;
+}
+
+// Love grows slower the higher it is, so "Best friends" takes a while.
+inline CatState AddLove(CatState s, const World& w, double amount, uint64_t now) {
+    s = NoteCuddleHour(s, w);
+    if (!w.loveEnabled) {
+        return s;
+    }
+    s.love = Clamp(s.love + amount * (1.0 - s.love / 130.0), kLoveMin, kLoveMax);
+    int level = LoveLevel(s.love);
+    if (level > s.loveLevel) {
+        s.effect = Effect::Hearts;  // a new level: a little celebration
+        s.effectStartMs = now;
+    }
+    s.loveLevel = level;
+    return s;
+}
+
+inline CatState LoseLove(CatState s, const World& w, double amount) {
+    if (!w.loveEnabled || !w.loveCanDrop) {
+        return s;
+    }
+    s.love = Clamp(s.love - amount, kLoveMin, kLoveMax);
+    s.loveLevel = LoveLevel(s.love);
+    return s;
+}
+
+// --- friends -------------------------------------------------------------------
+
+// The nearest other pet, or -1.
+inline int NearestFriend(const CatState& s, const World& w, double* distance) {
+    int best = -1;
+    double bestDistance = 1e9;
+    for (int i = 0; i < w.friendCount && w.meetFriends; i++) {
+        double d = fabs(w.friends[i].x - s.x);
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = i;
+        }
+    }
+    *distance = bestDistance;
+    return best;
+}
+
+inline int FavouriteFriendId(const CatState& s) {
+    int best = -1, most = 2;  // a couple of hellos before someone is a favourite
+    for (int i = 0; i <= kMaxFriends; i++) {
+        if (s.meetings[i] > most) {
+            most = s.meetings[i];
+            best = i;
+        }
+    }
+    return best;
+}
+
+// Walks to stand next to a friend, on the side we're coming from.
+inline CatState StartWalkToFriend(CatState s, const World& w, uint64_t now,
+                                  const FriendView& f, bool trot) {
+    double side = s.x < f.x ? -1.0 : 1.0;
+    return StartWalkTo(s, w, now, f.x + side * CatWidth(w) * 0.9, trot);
+}
+
+inline CatState GreetFriend(CatState s, const FriendView& f, uint64_t now) {
+    s.rng = NextRandom(s.rng);
+    s.greetCooldownUntilMs = now + RandomBetween(s.rng, 120000, 360000);
+    if (f.id >= 0 && f.id <= kMaxFriends) {
+        s.meetings[f.id]++;
+    }
+    s = StartSit(s, now);
+    s.dir = f.x > s.x ? 1 : -1;
+    s.effect = Effect::Hearts;
+    s.effectStartMs = now;
+    return s;
+}
+
+// --- reacting with a small delay ------------------------------------------------
+
+enum PendingEvent { kNoEvent, kEventWindow, kEventReturn, kEventFlash };
+
+// Instead of reacting right away, every pet notices things after its own
+// reflex time plus a bit of chance. Some don't care at all.
+inline CatState Notice(CatState s, int event, uint64_t now, double careChance) {
+    if (s.pendingEvent != kNoEvent) {
+        return s;
+    }
+    s.rng = NextRandom(s.rng);
+    if (RandomUnit(s.rng) > careChance) {
+        return s;
+    }
+    s.rng = NextRandom(s.rng);
+    s.pendingEvent = event;
+    s.pendingAtMs = now + s.me.reflexMs + s.rng % 700;
+    return s;
+}
+
+// --- clicks on different spots ------------------------------------------------------
+
+constexpr uint64_t kComboGapMs = 1500;
+
+inline CatState StartBelly(CatState s, uint64_t now, uint64_t ms) {
+    s.untilMs = now + ms;
+    return Enter(s, Activity::BellyUp, sprites::kBelly, false, now);
+}
+
 inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     const Needs& n = s.needs;
+    const Personality& me = s.me;
+    bool hurt = IsHurt(s, now);
+    double width = CatWidth(w);
+
+    // Arrived where we wanted to nap (a favourite spot or next to a friend).
+    if (s.napOnArrival) {
+        s.napOnArrival = false;
+        return StartNap(s, now);
+    }
     if (n.energy < kExhaustedEnergy) {
         return StartLieDown(s, now, false);
     }
+
+    double friendDistance = 1e9;
+    int nearest = NearestFriend(s, w, &friendDistance);
+    const FriendView* f = nearest >= 0 ? &w.friends[nearest] : nullptr;
+
+    // Nobody likes standing on top of someone else.
+    if (f && friendDistance < width * 0.5 && !w.stayStill && !f->asleep) {
+        s.rng = NextRandom(s.rng);
+        double away = s.x >= f->x ? 1.0 : -1.0;
+        if (s.x + away * width * 1.5 > MaxX(w) || s.x + away * width * 1.5 < w.minX) {
+            away = -away;
+        }
+        return StartWalkTo(s, w, now, s.x + away * width * (1.2 + RandomUnit(s.rng)), false);
+    }
+    // Just walked up to a friend that's awake: say hello.
+    if (f && !f->asleep && friendDistance < width * 1.4 && now >= s.greetCooldownUntilMs) {
+        return GreetFriend(s, *f, now);
+    }
+
     bool night = IsSleepyTime(w);
     bool wasMoving = s.activity == Activity::Walk || s.activity == Activity::Trot;
     if (wasMoving && w.toysEnabled && s.toy.kind == ToyKind::None &&
         n.energy > 50) {
         s.rng = NextRandom(s.rng);
-        if (s.rng % 100 < kGiftChancePercent) {
+        if (s.rng % 100 < kGiftChancePercent * (w.loveEnabled ? 0.5 + s.love / 100.0 : 1.0)) {
             return LeaveGift(s, w, now);
         }
     }
     LevelBias bias = BiasFor(w.activityLevel);
     double canMove = w.stayStill ? 0.0 : bias.move;
+    double energetic = hurt ? 0.0 : 1.0;  // a pet with a bump takes it easy
     double napWeight =
-        n.energy < kTiredEnergy ? (kTiredEnergy - n.energy) * 3.0 : 0.0;
-    double zoomies = n.boredom > 70 && n.energy > 50 ? n.boredom - 60 : 0.0;
+        n.energy < kTiredEnergy ? (kTiredEnergy - n.energy) * 3.0 * me.sleepiness : 0.0;
+    if (hurt) {
+        napWeight += 20.0;
+    }
+    double zoomies =
+        n.boredom > 70 && n.energy > 50 ? (n.boredom - 60) * me.playfulness * energetic : 0.0;
+    double loveFactor = w.loveEnabled ? Clamp((s.love - 20.0) / 40.0, 0.0, 2.0) : 1.0;
     double seekYou = w.cursorOnTaskbar && n.affection > kClingyAffection
-                         ? (n.affection - kClingyAffection) * 2.0
+                         ? (n.affection - kClingyAffection) * 2.0 * me.cuddliness * loveFactor
                          : 0.0;
-    double chatty = n.affection > kChattyAffection ? n.affection - kChattyAffection : 0.0;
+    // It learned that you usually cuddle around now and comes to wait for it.
+    if (w.learnRoutine && w.cursorOnTaskbar && w.localHour >= 0 && w.localHour < 24 &&
+        s.hours[w.localHour] >= 4) {
+        seekYou += 8.0 + s.hours[w.localHour] * 2.0 * me.cuddliness;
+    }
+    if (now < s.waryUntilMs) {
+        seekYou = 0;  // still sulking about being thrown
+    }
+    double chatty = n.affection > kChattyAffection
+                        ? (n.affection - kChattyAffection) * me.chattiness
+                        : 0.0;
     if (w.hungry) {
         chatty += kHungryMeowWeight;
         seekYou += w.cursorOnTaskbar ? kHungrySeekWeight : 0.0;
     }
-    double silly = n.boredom > 80 && n.energy > 60 ? (n.boredom - 75) * canMove : 0.0;
+    double silly =
+        n.boredom > 80 && n.energy > 60 ? (n.boredom - 75) * canMove * me.playfulness * energetic
+                                        : 0.0;
+
+    // Friends: visiting, napping next to a sleeping one, and tag.
+    double visit = 0, napTogether = 0, tag = 0;
+    const FriendView* target = nullptr;
+    if (f && canMove > 0) {
+        int favourite = FavouriteFriendId(s);
+        // Pick the favourite if there is one, otherwise the nearest.
+        for (int i = 0; i < w.friendCount; i++) {
+            if (w.friends[i].id == favourite) {
+                target = &w.friends[i];
+            }
+        }
+        if (!target) {
+            target = f;
+        }
+        double d = fabs(target->x - s.x);
+        if (!target->asleep && d > width * 2 && now >= s.greetCooldownUntilMs) {
+            visit = (n.boredom * 0.25 + 8.0) * me.curiosity *
+                    (target->id == favourite ? 2.0 : 1.0);
+        }
+        if (target->asleep && n.energy < kTiredEnergy + 10) {
+            napTogether = napWeight * 1.5 + 10.0;
+        }
+        if (!target->asleep && n.boredom > 50 && n.energy > 55 && d < width * 5 &&
+            now >= s.friendPlayUntilMs) {
+            tag = (n.boredom - 45) * me.playfulness * 0.6 * energetic;
+        }
+    }
+
     // Pick() reports seeking you out as Purr; it never starts a purr itself.
+    // Visiting is reported as Bat, napping together as Knead and tag as
+    // Stretch: they're only labels here.
     const Option options[] = {
-        {Activity::Walk, canMove * (wasMoving ? n.boredom * 0.3 : n.boredom + 10)},
+        {Activity::Walk,
+         canMove * (wasMoving ? n.boredom * 0.3 : n.boredom + 10) * me.curiosity *
+             (hurt ? 0.3 : 1.0)},
         {Activity::Trot, canMove * zoomies},
         {Activity::Sit, wasMoving ? 50.0 : 20.0},
-        {Activity::Loaf, (kNeedMax - n.energy) * 0.5 * bias.rest},
+        {Activity::Loaf, (kNeedMax - n.energy) * 0.5 * bias.rest * me.sleepiness +
+                             (hurt ? 30.0 : 0.0)},
         {Activity::LieDown, napWeight * (night ? 2.0 : 1.0) * bias.rest},
         {Activity::Purr, canMove * seekYou},
         {Activity::Meow, chatty},
-        {Activity::Groom, wasMoving ? 4.0 : 12.0},
+        {Activity::Groom, (wasMoving ? 4.0 : 12.0) + (hurt ? 10.0 : 0.0)},
         {Activity::Scratch, 4.0},
         {Activity::ChaseTail, silly},
+        {Activity::Bat, visit},
+        {Activity::Knead, napTogether * bias.rest},
+        {Activity::Stretch, tag * canMove},
     };
     s.rng = NextRandom(s.rng);
     switch (Pick(options, s.rng)) {
         case Activity::Walk: return StartWalk(s, w, now, false);
         case Activity::Trot: return StartWalk(s, w, now, true);
         case Activity::Loaf: return StartLoaf(s, now);
-        case Activity::LieDown: return StartNap(s, now);
+        case Activity::LieDown:
+            // Mostly naps at its favourite spot, if it has one and it's not
+            // too far.
+            s.rng = NextRandom(s.rng);
+            if (s.napSpotX >= 0 && fabs(s.napSpotX - s.x) > width * 2 && canMove > 0 &&
+                !hurt && s.rng % 100 < 60) {
+                s = StartWalkTo(s, w, now, s.napSpotX, false);
+                s.napOnArrival = true;
+                return s;
+            }
+            return StartNap(s, now);
         case Activity::Groom: return StartGroom(s, now);
         case Activity::Scratch: return StartScratch(s, now);
         case Activity::ChaseTail: return StartChaseTail(s, now);
         case Activity::Purr:
             return StartWalkTo(s, w, now, w.cursorX - CatWidth(w) / 2, false);
         case Activity::Meow: return StartMeow(s, now);
+        case Activity::Bat: return StartWalkToFriend(s, w, now, *target, false);
+        case Activity::Knead:
+            s = StartWalkToFriend(s, w, now, *target, false);
+            s.napOnArrival = true;
+            return s;
+        case Activity::Stretch: {
+            // "You're it!" Run at them, then it's their turn.
+            s.rng = NextRandom(s.rng);
+            s.friendPlayUntilMs = now + RandomBetween(s.rng, 60000, 180000);
+            return StartWalkToFriend(s, w, now, *target, true);
+        }
         default: return StartSit(s, now);
     }
 }
 
 inline CatState Initial(uint32_t seed, double x, uint64_t now, Needs needs) {
     CatState s = {};
+    s.love = 30;
+    s.napSpotX = -1;
     s.rng = NextRandom(seed);
     s.x = x;
     s.dir = 1;
@@ -2603,6 +3083,16 @@ inline CatState StepMove(CatState s, uint64_t now, double dtSeconds,
     }
     s.dir = remaining > 0 ? 1 : -1;
     s.x += s.dir * stepPx;
+    // Hops over a friend that's asleep in the way instead of walking through.
+    s.lift = 0;
+    for (int i = 0; w.meetFriends && i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double width = CatWidth(w);
+        double into = (s.x - (f.x - width * 0.6)) / (width * 1.2);
+        if (f.asleep && into > 0 && into < 1 && fabs(s.targetX - f.x) > width * 0.6) {
+            s.lift = width * 0.45 * sin(into * 3.141592653589793);
+        }
+    }
     return s;
 }
 
@@ -2631,11 +3121,46 @@ inline CatState StepPounce(CatState s, uint64_t now, const World& w) {
     return t >= 1.0 ? StartLand(s, now) : s;
 }
 
+// How hard a landing has to be before it hurts: about a fall from five cat
+// heights, or a good throw sideways.
+inline double HardLandingSpeed(const World& w) {
+    return w.scale * sqrt(2.0 * kGravityPerScale * 5.0 * cat::kSpriteSize);
+}
+
+inline CatState HardLanding(CatState s, const World& w, uint64_t now, double severity) {
+    severity = Clamp(severity, 1.0, 3.0);
+    s.rng = NextRandom(s.rng);
+    s.dizzyUntilMs = now + 2500 + (uint64_t)(1000 * severity);
+    s.waryUntilMs = now + (uint64_t)(300000 * (1.6 - s.me.boldness));
+    s = LoseLove(s, w, 3.0 * severity);
+    if (w.bumpsEnabled) {
+        uint64_t heal = (uint64_t)(240000 * severity);  // 4 to 12 minutes
+        s.hurtUntilMs = (s.hurtUntilMs > now ? s.hurtUntilMs : now) + heal;
+    }
+    return s;
+}
+
 inline CatState StepFall(CatState s, double dtSeconds, uint64_t now,
                          const World& w) {
     s.liftVelocity += kGravityPerScale * w.scale * dtSeconds;
     s.lift -= s.liftVelocity * dtSeconds;
-    return s.lift <= 0 ? StartLand(s, now) : s;
+    // Thrown sideways: flies along and bounces off the ends of the taskbar.
+    s.x += s.vx * dtSeconds;
+    s.vx *= 1.0 - Clamp(0.6 * dtSeconds, 0.0, 1.0);
+    if (s.x < w.minX || s.x > MaxX(w)) {
+        s.x = Clamp(s.x, w.minX, MaxX(w));
+        s.vx = -s.vx * 0.4;
+    }
+    if (s.lift > 0) {
+        return s;
+    }
+    double impact = s.liftVelocity + fabs(s.vx) * 0.5;
+    double hard = HardLandingSpeed(w);
+    s.vx = 0;
+    if (impact > hard) {
+        s = HardLanding(s, w, now, impact / hard);
+    }
+    return StartLand(s, now);
 }
 
 // A little jump on the spot.
@@ -2663,12 +3188,35 @@ inline bool CursorIsNear(const CatState& s, const World& w) {
 // Reactions to the cursor that can interrupt whatever the cat is doing.
 inline CatState ReactToCursor(CatState s, const World& w, uint64_t now, double dtSeconds) {
     bool interruptible = IsPastime(s.activity);
+    bool wary = now < s.waryUntilMs ||
+                (w.loveEnabled && s.love < 15 && s.me.boldness < 0.9);
     if (interruptible && w.hovered) {
-        return StartPurr(s, now, kPurrMinMs);
+        if (wary && s.activity != Activity::Walk && !w.stayStill) {
+            // Not now, thank you. Walks a little away from the cursor.
+            double away = w.cursorX < s.x + CatWidth(w) / 2 ? 1.0 : -1.0;
+            s = StartWalkTo(s, w, now, s.x + away * CatWidth(w) * 2.5, false);
+            s.effect = Effect::Alert;
+            s.effectStartMs = now;
+            return s;
+        }
+        if (!wary) {
+            return StartPurr(s, now, kPurrMinMs);
+        }
     }
-    if (interruptible && s.activity != Activity::Trot && ShouldHunt(s, w, now)) {
+    // A fast cursor has to be seen for a moment before this pet goes for it,
+    // and every pet has its own reflex, so they don't all pounce at once.
+    if (ShouldHunt(s, w, now) && !IsHurt(s, now)) {
+        if (!s.cursorSeenSinceMs) {
+            s.cursorSeenSinceMs = now;
+        }
+    } else {
+        s.cursorSeenSinceMs = 0;
+    }
+    if (interruptible && s.activity != Activity::Trot && s.cursorSeenSinceMs &&
+        now - s.cursorSeenSinceMs >= s.me.reflexMs) {
         s.rng = NextRandom(s.rng);
-        if (RandomUnit(s.rng) < kHuntChancePerSecond * dtSeconds) {
+        if (RandomUnit(s.rng) < kHuntChancePerSecond * s.me.playfulness * dtSeconds) {
+            s.cursorSeenSinceMs = 0;
             return StartCrouch(s, w, now);
         }
     }
@@ -2683,8 +3231,18 @@ inline CatState ReactToCursor(CatState s, const World& w, uint64_t now, double d
 // Music makes an idle cat dance; mealtime puts a fish on its mind.
 inline CatState ReactToMusicAndMeals(CatState s, const World& w, uint64_t now) {
     s.hungry = w.hungry;
-    if (w.musicPlaying && IsPastime(s.activity) && s.activity != Activity::Bat &&
-        s.activity != Activity::Walk && s.activity != Activity::Trot) {
+    if (!w.musicPlaying) {
+        s.musicSinceMs = 0;
+    } else if (!s.musicSinceMs) {
+        // Each pet joins in after its own little while (or doesn't feel like
+        // it this time).
+        s.rng = NextRandom(s.rng);
+        bool joins = RandomUnit(s.rng) < 0.45 + 0.4 * s.me.playfulness;
+        s.musicSinceMs = joins ? now + s.me.reflexMs * 3 + s.rng % 4000 : UINT64_MAX;
+    }
+    if (w.musicPlaying && now >= s.musicSinceMs && IsPastime(s.activity) &&
+        s.activity != Activity::Bat && s.activity != Activity::Walk &&
+        s.activity != Activity::Trot && !IsHurt(s, now)) {
         return StartDance(s, w, now);
     }
     if (w.hungry && IsPastime(s.activity) && s.effect == Effect::None) {
@@ -2696,7 +3254,30 @@ inline CatState ReactToMusicAndMeals(CatState s, const World& w, uint64_t now) {
     return s;
 }
 
-inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& w) {
+inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now);
+inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds);
+
+inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& world) {
+    // A pet with a bump limps along a bit slower.
+    World w = world;
+    if (IsHurt(s, now)) {
+        w.walkSpeed *= 0.55;
+        // Resting heals twice as fast.
+        if (s.activity == Activity::Sleep || s.activity == Activity::LieDown ||
+            s.activity == Activity::Loaf) {
+            s.hurtUntilMs -= (uint64_t)(dtSeconds * 1000.0);
+        }
+    }
+    s.stimulation = s.stimulation > 0 ? s.stimulation - 6.0 * dtSeconds : 0.0;
+    if (s.combo > 0 && now - s.comboAtMs > kComboGapMs) {
+        s.combo = 0;
+    }
+    if (s.activity == Activity::Purr && w.hovered) {
+        s = AddLove(s, w, 0.5 * dtSeconds / 10.0, now);  // a little for every hover-purr
+    }
+    if (s.pendingEvent != kNoEvent && now >= s.pendingAtMs) {
+        s = FirePendingEvent(s, w, now);
+    }
     bool airborne = s.activity == Activity::Held || s.activity == Activity::Fall ||
                     s.activity == Activity::Pounce;
     if (!airborne) {
@@ -2715,6 +3296,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& w)
     s = ReactToCursor(s, w, now, dtSeconds);
     s = ReactToToy(s, w, now);
     s = ReactToMusicAndMeals(s, w, now);
+    s = ReactToFriends(s, w, now, dtSeconds);
 
     switch (s.activity) {
         case Activity::Walk:
@@ -2779,6 +3361,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& w)
             if (now < s.untilMs) {
                 return s;
             }
+            if (IsDizzy(s, now)) {
+                s = StartSit(s, now);
+                s.untilMs = s.dizzyUntilMs + 500;
+                return s;
+            }
             if (s.proud) {
                 s.proud = false;
                 s = Enter(s, Activity::Meow, sprites::kMeow, false, now);
@@ -2788,6 +3375,17 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& w)
             }
             return StartSit(s, now);
         case Activity::Bat:
+            if (s.trapping) {
+                // Let go of your hand and rolls back up, very pleased.
+                if (!CurrentAnimDone(s, now)) {
+                    return s;
+                }
+                s.trapping = false;
+                s = Enter(s, Activity::RollBack, sprites::kRoll, true, now);
+                s.effect = Effect::Hearts;
+                s.effectStartMs = now;
+                return s;
+            }
             return CurrentAnimDone(s, now) ? FinishBat(s, w, now) : s;
         case Activity::Dance:
             if (!w.musicPlaying) {
@@ -2925,16 +3523,30 @@ inline CatState OnDoubleClick(CatState s, uint64_t now) {
 inline CatState OnPickUp(CatState s, uint64_t now) {
     s.napForIdle = false;
     s.liftVelocity = 0;
+    s.heldVx = s.heldVy = 0;
+    s.heldAtMs = 0;
     return Enter(s, Activity::Held, sprites::kDangle, false, now);
 }
 
-// While held, the cat goes wherever the cursor takes it.
-inline CatState OnHeldMove(CatState s, double x, double lift) {
+// While held, the cat goes wherever the cursor takes it. How fast the
+// cursor moves is remembered, so letting go mid-swing throws it.
+inline CatState OnHeldMove(CatState s, double x, double lift, uint64_t now) {
     if (s.activity != Activity::Held) {
         return s;
     }
+    lift = lift > 0 ? lift : 0;
+    if (s.heldAtMs && now > s.heldAtMs) {
+        double dt = (now - s.heldAtMs) / 1000.0;
+        double vx = (x - s.heldX) / dt;
+        double vy = (lift - s.heldLift) / dt;
+        s.heldVx = s.heldVx * 0.5 + vx * 0.5;
+        s.heldVy = s.heldVy * 0.5 + vy * 0.5;
+    }
+    s.heldX = x;
+    s.heldLift = lift;
+    s.heldAtMs = now;
     s.x = x;
-    s.lift = lift > 0 ? lift : 0;
+    s.lift = lift;
     return s;
 }
 
@@ -2943,9 +3555,13 @@ inline CatState OnDrop(CatState s, const World& w, uint64_t now) {
         return s;
     }
     s.x = Clamp(s.x, w.minX, MaxX(w));
-    s.liftVelocity = 0;
+    // A cursor that stopped a moment before letting go isn't a throw.
+    bool stillMoving = s.heldAtMs && now - s.heldAtMs < 80;
+    double limit = 4000.0 * w.scale;
+    s.vx = stillMoving ? Clamp(s.heldVx, -limit, limit) : 0.0;
+    s.liftVelocity = stillMoving ? -Clamp(s.heldVy, -limit, limit) : 0.0;
     s = Enter(s, Activity::Fall, sprites::kDangle, false, now);
-    return s.lift <= 0 ? StartLand(s, now) : s;
+    return s.lift <= 0 && s.liftVelocity >= 0 ? StartLand(s, now) : s;
 }
 
 // --- Windows events ----------------------------------------------------------
@@ -2965,9 +3581,18 @@ inline CatState OnWindowOpened(CatState s, uint64_t now) {
     if (!CanReact(s, now)) {
         return s;
     }
+    // Noticed after this pet's own reflex, and the less curious ones often
+    // can't be bothered.
+    return Notice(s, kEventWindow, now, 0.3 + 0.5 * s.me.curiosity);
+}
+
+inline CatState ReactToNewWindow(CatState s, uint64_t now) {
+    if (!CanReact(s, now)) {
+        return s;
+    }
     s.reactCooldownUntilMs = now + kReactCooldownMs;
     s.rng = NextRandom(s.rng);
-    if (s.rng % 100 < kStartleChancePercent) {
+    if (s.rng % 100 < kStartleChancePercent * (1.6 - s.me.boldness)) {
         s = Enter(s, Activity::Startle, sprites::kSit, false, now);
     } else {
         s.untilMs = now + kAlertMs;
@@ -2989,12 +3614,194 @@ inline CatState OnAttentionRequest(CatState s, const World& w, uint64_t now,
 // You unlocked the PC or came back: a sleeping cat wakes up and says hello,
 // an awake one just says hello.
 inline CatState OnUserReturned(CatState s, uint64_t now) {
+    return Notice(s, kEventReturn, now, 1.0);
+}
+
+inline CatState GreetUser(CatState s, uint64_t now) {
     if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
         s = StartWakeUp(s, now);
         s.greetPending = true;
         return s;
     }
     return IsPastime(s.activity) ? StartMeow(s, now) : s;
+}
+
+inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now) {
+    int event = s.pendingEvent;
+    s.pendingEvent = kNoEvent;
+    switch (event) {
+        case kEventWindow: return ReactToNewWindow(s, now);
+        case kEventReturn: return GreetUser(s, now);
+        default: return s;
+    }
+}
+
+// Tag: when a friend comes running at this pet, it runs off too (after its
+// own reflex, and only if it's in the mood).
+inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !IsPastime(s.activity) || s.activity == Activity::Trot ||
+        IsHurt(s, now) || s.needs.energy < 40 || w.stayStill) {
+        return s;
+    }
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double d = s.x - f.x;
+        bool comingAtMe = f.trotting && fabs(d) < CatWidth(w) * 3 && (d > 0) == (f.dir > 0);
+        if (!comingAtMe) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 0.9 * s.me.playfulness * dtSeconds) {
+            double away = d >= 0 ? 1.0 : -1.0;
+            if (s.x + away * CatWidth(w) * 3 > MaxX(w) || s.x + away * CatWidth(w) * 3 < w.minX) {
+                away = -away;  // cornered: dodge past them
+            }
+            s.friendPlayUntilMs = now + 20000;
+            return StartWalkTo(s, w, now, s.x + away * CatWidth(w) * (3 + RandomUnit(s.rng) * 3),
+                               true);
+        }
+    }
+    return s;
+}
+
+// --- clicking on different spots ------------------------------------------------
+
+inline CatState Annoyed(CatState s, const World& w, uint64_t now) {
+    s.waryUntilMs = now + 20000;
+    s = StartMoveOver(s, w, now);
+    s.effect = Effect::Alert;
+    s.effectStartMs = now;
+    return s;
+}
+
+inline CatState OnClickZone(CatState s, const World& w, Zone zone, uint64_t now) {
+    if (zone == s.comboZone && now - s.comboAtMs <= kComboGapMs) {
+        s.combo++;
+    } else {
+        s.combo = 1;
+    }
+    s.comboZone = zone;
+    s.comboAtMs = now;
+    const Personality& me = s.me;
+
+    // Asleep: the first click only makes it stir, a few more wake it up.
+    if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
+        int clicksToWake = me.sleepiness > 1.15 ? 3 : 2;
+        if (s.combo < clicksToWake) {
+            s.effect = Effect::Zzz;
+            s.effectStartMs = now;
+            return s;
+        }
+        s.needs.affection = Clamp(s.needs.affection - kPetAffection, 0, kNeedMax);
+        return StartWakeUp(s, now);
+    }
+
+    // On its back: every click is a belly rub.
+    if (s.activity == Activity::BellyUp || s.activity == Activity::RollOver) {
+        if (zone == Zone::Head || zone == Zone::Face) {
+            return AddLove(s, w, 0.4, now);
+        }
+        s.rubs++;
+        s.stimulation += 8.0 / me.cuddliness;
+        s = AddLove(s, w, 0.6, now);
+        if (s.activity == Activity::BellyUp) {
+            uint64_t longest = now + 4000 + (uint64_t)(4000 * me.cuddliness);
+            s.untilMs = s.untilMs + 1200 > longest ? longest : s.untilMs + 1200;
+        }
+        if (s.rubs % 3 == 0) {
+            s.effect = Effect::Hearts;
+            s.effectStartMs = now;
+        }
+        // The trap: after a few rubs a cat may grab your hand with its paws.
+        s.rng = NextRandom(s.rng);
+        double trap = s.rubs >= 4 ? 0.07 * me.playfulness * (1.6 - me.cuddliness) : 0.0;
+        if (s.stimulation > 60.0 + 40.0 * me.cuddliness) {
+            trap = 1.0;
+        }
+        if (s.activity == Activity::BellyUp && RandomUnit(s.rng) < trap) {
+            s.rubs = 0;
+            s.stimulation *= 0.5;
+            s.trapping = true;
+            return Enter(s, Activity::Bat, sprites::kBat, false, now);
+        }
+        return s;
+    }
+
+    if (!IsOnFloorAndAwake(s.activity) && s.activity != Activity::Loaf &&
+        s.activity != Activity::Alert) {
+        return s;
+    }
+
+    switch (zone) {
+        case Zone::Head:
+            s.stimulation += 6.0 / me.cuddliness;
+            s.needs.affection = Clamp(s.needs.affection - kPetAffection * 0.3, 0, kNeedMax);
+            s = AddLove(s, w, 0.7, now);
+            if (s.stimulation > 60.0 + 40.0 * me.cuddliness && !w.stayStill) {
+                // That's enough for now. Walks off for a moment, no hard feelings.
+                s.stimulation = 0;
+                s = StartMoveOver(s, w, now);
+                s.effect = Effect::Alert;
+                s.effectStartMs = now;
+                return s;
+            }
+            if (s.combo % 5 == 0) {
+                // Lots of head pats in a row: a happy trill with hearts.
+                s = AddLove(s, w, 1.5, now);
+                s = StartMeow(s, now);
+                s.effect = Effect::Hearts;
+                s.effectStartMs = now;
+                return s;
+            }
+            if (s.activity == Activity::Purr) {
+                s.untilMs = now + kPetPurrMs;
+                return s;
+            }
+            return StartPurr(s, now, kPetPurrMs / 2);
+        case Zone::Face:
+            // Boop.
+            s = AddLove(s, w, 0.3, now);
+            if (s.combo >= 4) {
+                s.combo = 0;
+                return StartGroom(s, now);  // washes the boop off its face
+            }
+            s = StartMeow(s, now);
+            s.effect = Effect::Notes;
+            s.effectStartMs = now;
+            return s;
+        case Zone::Back:
+            s.stimulation += 3.0 / me.cuddliness;
+            s = AddLove(s, w, 0.5, now);
+            if (s.combo == 1 && s.activity != Activity::Stretch) {
+                return Enter(s, Activity::Stretch, sprites::kStretch, false, now);  // arches up
+            }
+            return s.activity == Activity::Purr ? s : StartPurr(s, now, kPetPurrMs / 2);
+        case Zone::Belly:
+            if ((now < s.waryUntilMs || (w.loveEnabled && s.love < 20)) && me.boldness < 0.9) {
+                // Not trusted with the belly yet: a quick swat.
+                return Enter(s, Activity::Bat, sprites::kBat, false, now);
+            }
+            s.rubs = 0;
+            return StartRollOver(s, now);
+        case Zone::Tail:
+            if (s.combo <= 3) {
+                // Oh, a game! Spins after its own tail for a moment.
+                s = StartChaseTail(s, now);
+                s.untilMs = now + 1200;
+                return s;
+            }
+            if (s.combo <= 5) {
+                // Tail flick and a look back at you.
+                s = StartSit(s, now);
+                s.dir = w.cursorX >= s.x + CatWidth(w) / 2 ? 1 : -1;
+                s.effect = Effect::Alert;
+                s.effectStartMs = now;
+                return s;
+            }
+            s.combo = 0;
+            return w.stayStill ? StartSit(s, now) : Annoyed(s, w, now);
+    }
+    return s;
 }
 
 inline CatState OnMenu(CatState s, MenuCommand command, const World& w,
@@ -3006,9 +3813,15 @@ inline CatState OnMenu(CatState s, MenuCommand command, const World& w,
                 return OnClick(s, now);
             }
             s.needs.affection = Clamp(s.needs.affection - kPetAffection, 0, kNeedMax);
+            s = AddLove(s, w, 2.5, now);
             return StartPurr(s, now, kPetPurrMs);
         case MenuCommand::Treat:
             s.needs.affection = Clamp(s.needs.affection - kTreatAffection, 0, kNeedMax);
+            s = AddLove(s, w, 3.0, now);
+            // Treats make bumps heal faster.
+            if (IsHurt(s, now)) {
+                s.hurtUntilMs = now + (s.hurtUntilMs - now) / 2;
+            }
             s.needs.energy = Clamp(s.needs.energy + kTreatEnergy, 0, kNeedMax);
             return StartPurr(asleep ? StartWakeUp(s, now) : s, now, kPetPurrMs);
         case MenuCommand::Nap:
@@ -3306,6 +4119,11 @@ struct Settings {
     bool showEffects;
     bool ghost;
     bool stayStill;
+    bool loveMeter;
+    bool loveCanDrop;
+    bool bumps;
+    bool meetFriends;
+    bool learnRoutine;
 };
 
 constexpr Settings kDefaultSettings = {
@@ -3332,6 +4150,11 @@ constexpr Settings kDefaultSettings = {
     .showEffects = true,
     .ghost = false,
     .stayStill = false,
+    .loveMeter = true,
+    .loveCanDrop = true,
+    .bumps = true,
+    .meetFriends = true,
+    .learnRoutine = true,
 };
 
 // Coats only swap the cat's own colours (body, stripes, light fur, cream,
@@ -3392,7 +4215,7 @@ struct CatWindow {
     UINT taskbarCreatedMsg = 0;
     UINT shellHookMsg = 0;
     HWND tooltip = nullptr;
-    wchar_t tooltipText[128] = {};
+    wchar_t tooltipText[256] = {};
     UINT dpi = 96;
     bool locked = false;
     cat::MusicDetector music = {};
@@ -3419,6 +4242,7 @@ struct CatWindow {
     int renderedFrame = -1;
     int renderedDir = 0;
     engine::EffectDraw renderedEffect = {-1, 0, 0};
+    int renderedOverlay = 0;
     engine::CatState state = {};
     engine::World world = {};
     MouseState mouse;
@@ -3544,6 +4368,11 @@ int CountPets() {
     s.showEffects = Wh_GetIntSetting(L"showEffects") != 0;
     s.ghost = Wh_GetIntSetting(L"ghost") != 0;
     s.stayStill = Wh_GetIntSetting(L"stayStill") != 0;
+    s.loveMeter = Wh_GetIntSetting(L"loveMeter") != 0;
+    s.loveCanDrop = Wh_GetIntSetting(L"loveCanDrop") != 0;
+    s.bumps = Wh_GetIntSetting(L"bumps") != 0;
+    s.meetFriends = Wh_GetIntSetting(L"meetFriends") != 0;
+    s.learnRoutine = Wh_GetIntSetting(L"learnRoutine") != 0;
     return s;
 }
 
@@ -3631,6 +4460,59 @@ void SaveCat(const CatWindow& c) {
     SetPetInt(c, L"gifts", s.gifts);
     SetPetInt(c, L"savedAt", NowMinutes());
     SetPetInt(c, L"saved", 1);
+    // Taskbar Cat doesn't know these, it just ignores them.
+    SetPetInt(c, L"love", (int)lround(s.love * 10));
+    ULONGLONG now = GetTickCount64();
+    SetPetInt(c, L"hurtSeconds", s.hurtUntilMs > now ? (int)((s.hurtUntilMs - now) / 1000) : 0);
+    SetPetInt(c, L"napSpot", (int)s.napSpotX);
+    wchar_t hours[24 * 2 + 1] = {};
+    for (int h = 0; h < 24; h++) {
+        swprintf(hours + h * 2, 3, L"%02x", s.hours[h]);
+    }
+    Wh_SetStringValue(PetKey(c, L"hours"), hours);
+    wchar_t meetings[128] = {};
+    for (int i = 0, used = 0; i < (int)std::size(s.meetings); i++) {
+        used += swprintf(meetings + used, std::size(meetings) - used, L"%d,",
+                         ClampInt(s.meetings[i], 0, 9999));
+    }
+    Wh_SetStringValue(PetKey(c, L"meetings"), meetings);
+}
+
+// The extra bits Desktop Pets remembers on top of the Taskbar Cat save.
+void LoadExtras(const CatWindow& c, engine::CatState& s, int awayMinutes, ULONGLONG now) {
+    int love = PetInt(c, L"love", -1);
+    if (love >= 0) {
+        s.love = love / 10.0;
+    }
+    int hurt = PetInt(c, L"hurtSeconds", 0) - awayMinutes * 60;
+    s.hurtUntilMs = hurt > 0 ? now + (ULONGLONG)hurt * 1000 : 0;
+    s.napSpotX = PetInt(c, L"napSpot", -1);
+    wchar_t hours[64] = {};
+    if (Wh_GetStringValue(PetKey(c, L"hours"), hours, std::size(hours)) >= 48) {
+        for (int h = 0; h < 24; h++) {
+            wchar_t two[3] = {hours[h * 2], hours[h * 2 + 1], 0};
+            s.hours[h] = (uint8_t)wcstoul(two, nullptr, 16);
+        }
+    }
+    wchar_t meetings[128] = {};
+    Wh_GetStringValue(PetKey(c, L"meetings"), meetings, std::size(meetings));
+    wchar_t* at = meetings;
+    for (int i = 0; i < (int)std::size(s.meetings) && *at; i++) {
+        s.meetings[i] = ClampInt((int)wcstol(at, &at, 10), 0, 9999);
+        if (*at == L',') {
+            at++;
+        }
+    }
+}
+
+// Every pet has its own character, picked once and then kept.
+engine::Personality LoadPersonality(const CatWindow& c, uint32_t seed) {
+    int saved = PetInt(c, L"character", 0);
+    if (saved == 0) {
+        saved = (int)((seed | 1) & 0x7FFFFFFF);
+        SetPetInt(c, L"character", saved);
+    }
+    return engine::MakePersonality((uint32_t)saved);
 }
 
 // A cat's birthday is the first day it was around.
@@ -3650,7 +4532,10 @@ engine::CatState LoadCat(const CatWindow& c, ULONGLONG now) {
     uint32_t seed = (uint32_t)now ^ (uint32_t)(c.index * 2654435761u);
     if (PetInt(c, L"saved", 0) != 1) {
         // New cats move in a little apart from each other.
-        return engine::Initial(seed, 120.0 * c.index, now, engine::kStartingNeeds);
+        engine::CatState fresh =
+            engine::Initial(seed, 120.0 * c.index, now, engine::kStartingNeeds);
+        fresh.me = LoadPersonality(c, seed);
+        return fresh;
     }
     engine::Needs saved = {(double)PetInt(c, L"energy", 80),
                            (double)PetInt(c, L"boredom", 30),
@@ -3662,6 +4547,8 @@ engine::CatState LoadCat(const CatWindow& c, ULONGLONG now) {
            (int)needs.affection);
     engine::CatState cat = engine::Initial(seed, (double)PetInt(c, L"x", 0), now, needs);
     cat.gifts = PetInt(c, L"gifts", 0);
+    cat.me = LoadPersonality(c, seed);
+    LoadExtras(c, cat, away > 0 ? away : 0, now);
     return cat;
 }
 
@@ -4001,8 +4888,24 @@ void Push(HWND hwnd, const Surface& surface, POINT dst, SIZE size) {
 }
 
 // Composes the 1x canvas and upscales it nearest-neighbour into the bitmap.
+// What gets drawn over the pet right now, packed into one number so a
+// change can be spotted: bit 0 plaster, bits 1-4 star phase, bits 8+ love bar.
+int OverlayKey(const CatWindow& c, ULONGLONG now) {
+    int key = 0;
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        key |= 1;
+    }
+    if (engine::IsDizzy(c.state, now)) {
+        key |= (int)(1 + (now / 80) % 15) << 1;
+    }
+    if (c.settings.loveMeter && c.mouse.hovered && !c.mouse.dragging) {
+        key |= (1 + (int)lround(c.state.love)) << 8;
+    }
+    return key;
+}
+
 void PaintCanvas(CatWindow& c, int frame, int dir,
-                 const engine::EffectDraw& effect) {
+                 const engine::EffectDraw& effect, int overlay, ULONGLONG now) {
     const uint32_t* effectPixels = effect.frame >= 0 ? c.atlas[effect.frame] : nullptr;
     const uint32_t* hatPixels = nullptr;
     int hatX = 0, hatY = 0;
@@ -4017,6 +4920,18 @@ void PaintCanvas(CatWindow& c, int frame, int dir,
     }
     cat::ComposeCanvas(c.atlas[frame], dir < 0, hatPixels, hatX, hatY, effectPixels,
                        effect.x, effect.y, c.canvas);
+    int hx = dir < 0 ? cat::kSpriteSize - 1 - head.x : head.x;
+    int hy = head.y + cat::kEffectHeadroom;
+    if ((overlay & 1) && head.upright) {
+        cat::DrawPlaster(c.canvas, hx, hy, dir < 0);
+    }
+    if (overlay & 0x1E) {
+        cat::DrawDizzyStars(c.canvas, hx, hy, now);
+    }
+    if (overlay >> 8) {
+        int barY = hy - 9 > 0 ? hy - 9 : 0;
+        cat::DrawLoveBar(c.canvas, barY, (overlay >> 8) - 1);
+    }
     c.renderedHat = c.hat;
     int width = cat::kCanvasWidth * c.scale;
     int height = cat::kCanvasHeight * c.scale;
@@ -4031,6 +4946,7 @@ void PaintCanvas(CatWindow& c, int frame, int dir,
     c.renderedFrame = frame;
     c.renderedDir = dir;
     c.renderedEffect = effect;
+    c.renderedOverlay = overlay;
 }
 
 bool IsFullscreenAppRunning() {
@@ -4336,6 +5252,25 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.cursorX = (double)(cursor.x - tb.left);
     w.cursorSpeed = c.mouse.cursorSpeed;
     w.hovered = c.mouse.hovered;
+    w.loveEnabled = set.loveMeter;
+    w.loveCanDrop = set.loveMeter && set.loveCanDrop;
+    w.bumpsEnabled = set.bumps;
+    w.learnRoutine = set.learnRoutine;
+    w.meetFriends = set.meetFriends;
+    w.friendCount = 0;
+    for (int i = 0; i < g_petCount && w.friendCount < engine::kMaxFriends; i++) {
+        const CatWindow* other = g_pets[i];
+        if (!other || other == &c || !other->hwnd) {
+            continue;
+        }
+        const engine::CatState& o = other->state;
+        engine::FriendView& f = w.friends[w.friendCount++];
+        f.x = o.x;
+        f.asleep = o.activity == engine::Activity::Sleep;
+        f.trotting = o.activity == engine::Activity::Trot;
+        f.dir = o.dir;
+        f.id = other->index;
+    }
     return w;
 }
 
@@ -4439,8 +5374,10 @@ void Present(CatWindow& c, ULONGLONG now) {
                    effect.frame != c.renderedEffect.frame ||
                    effect.x != c.renderedEffect.x ||
                    effect.y != c.renderedEffect.y;
+    int overlay = OverlayKey(c, now);
+    repaint = repaint || overlay != c.renderedOverlay;
     if (repaint) {
-        PaintCanvas(c, frame, c.state.dir, effect);
+        PaintCanvas(c, frame, c.state.dir, effect, overlay, now);
     }
     POINT dst = cat::ComputeWindowOrigin(c.taskbarRect, c.state.x,
                                          cat::kCanvasHeight * c.scale);
@@ -4625,7 +5562,7 @@ void OnMouseMove(CatWindow& c) {
         LONG left = m.downWindowPos.x + dx;
         LONG top = m.downWindowPos.y + dy;
         SetState(c, engine::OnHeldMove(c.state, (double)(left - c.taskbarRect.left),
-                                       (double)(FloorY(c) - top)));
+                                       (double)(FloorY(c) - top), GetTickCount64()));
         Present(c, GetTickCount64());
     }
 }
@@ -4636,6 +5573,24 @@ void EndDrag(CatWindow& c) {
         SetState(c, engine::OnDrop(c.state, c.world, GetTickCount64()));
     }
     c.mouse.buttonDown = false;
+}
+
+// Which part of the pet is under the cursor.
+engine::Zone ZoneUnderCursor(const CatWindow& c, ULONGLONG now) {
+    POINT cursor;
+    if (c.scale < 1 || !GetCursorPos(&cursor)) {
+        return engine::Zone::Back;
+    }
+    int cx = (cursor.x - c.windowPos.x) / c.scale;
+    int cy = (cursor.y - c.windowPos.y) / c.scale - cat::kEffectHeadroom;
+    int frame = engine::CurrentFrame(c.state, now);
+    int sx = c.state.dir < 0 ? cat::kSpriteSize - 1 - cx : cx;
+    return (engine::Zone)cat::SpotAt(c.atlas[frame], sprites::kFrameAnchors[frame], sx, cy);
+}
+
+void OnClickAt(CatWindow& c) {
+    ULONGLONG now = GetTickCount64();
+    SetState(c, engine::OnClickZone(c.state, c.world, ZoneUnderCursor(c, now), now));
 }
 
 void OnButtonDown(CatWindow& c) {
@@ -4661,13 +5616,15 @@ void OnButtonUp(CatWindow& c) {
         return;
     }
     if (wasDown && !wasDragging) {
-        SetState(c, engine::OnClick(c.state, GetTickCount64()));
+        OnClickAt(c);
     }
 }
 
+// Clicking fast sends double-clicks, which are just one more click here, so
+// head pats and belly rubs can be spammed.
 void OnDoubleClick(CatWindow& c) {
     c.mouse.suppressClick = true;
-    SetState(c, engine::OnDoubleClick(c.state, GetTickCount64()));
+    OnClickAt(c);
 }
 
 // Shows a popup menu at the cursor and returns the chosen id (0 if none).
@@ -4795,8 +5752,21 @@ LRESULT OnNotify(CatWindow& c, NMHDR* header) {
                    c.state.gifts == 1 ? L"gift" : L"gifts");
         giftText[std::size(giftText) - 1] = L'\0';
     }
-    _snwprintf(c.tooltipText, std::size(c.tooltipText) - 1, L"%ls is %ls (%ls%ls)", name, mood,
-               ageText, giftText);
+    wchar_t extra[64] = L"";
+    ULONGLONG now = GetTickCount64();
+    if (c.settings.loveMeter) {
+        _snwprintf(extra, std::size(extra) - 1, L"\nYou two: %ls",
+                   engine::LoveLevelName(c.state.love));
+    }
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        size_t used = wcslen(extra);
+        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
+        _snwprintf(extra + used, std::size(extra) - 1 - used,
+                   L"\nHas a bump, better in %d min", minutes);
+    }
+    extra[std::size(extra) - 1] = L'\0';
+    _snwprintf(c.tooltipText, std::size(c.tooltipText) - 1, L"%ls is %ls (%ls%ls)%ls", name,
+               mood, ageText, giftText, extra);
     c.tooltipText[std::size(c.tooltipText) - 1] = L'\0';
     info->lpszText = c.tooltipText;
     return 0;
@@ -4819,6 +5789,8 @@ void CreateTooltip(CatWindow& c, HINSTANCE instance) {
     tool.uId = (UINT_PTR)c.hwnd;
     tool.lpszText = LPSTR_TEXTCALLBACK;
     SendMessage(c.tooltip, TTM_ADDTOOL, 0, (LPARAM)&tool);
+    // Lets the text go over several lines.
+    SendMessage(c.tooltip, TTM_SETMAXTIPWIDTH, 0, 400);
 }
 
 // Each window keeps a pointer to its cat, set when the window is created.

@@ -500,7 +500,7 @@ static void TestPickUpCarryDropLand() {
     engine::World w = MakeWorld();
     CatState s = engine::OnPickUp(engine::StartSleep(CatWith({30, 20, 50}), 0, false), 0);
     CHECK(s.activity == Activity::Held && s.anim == sprites::kDangle);
-    s = engine::OnHeldMove(s, 1500, 200);  // past the taskbar's end, in the air
+    s = engine::OnHeldMove(s, 1500, 200, 2000);  // past the taskbar's end, in the air
     s = engine::Step(s, 50, 0.033, w);
     CHECK(s.x == 1500 && s.lift == 200);  // held cats aren't clamped
 
@@ -514,7 +514,7 @@ static void TestPickUpCarryDropLand() {
 
     CatState onFloor = engine::OnDrop(engine::OnPickUp(CatWith({80, 30, 50}), 0), w, 10);
     CHECK(onFloor.activity == Activity::Land);  // dropped without being lifted
-    CHECK(engine::OnHeldMove(CatWith({80, 30, 50}), 9, 9).x == 500);  // not held: ignored
+    CHECK(engine::OnHeldMove(CatWith({80, 30, 50}), 9, 9, 0).x == 500);  // not held: ignored
 }
 
 static void TestMenuCommands() {
@@ -557,7 +557,7 @@ static void TestWindowOpenedAlertsOrStartles() {
     engine::World w = MakeWorld();
     int alerts = 0, startles = 0;
     for (uint32_t seed = 1; seed <= 200; seed++) {
-        CatState s = engine::OnWindowOpened(CatWith({80, 30, 50}, seed), 100);
+        CatState s = engine::ReactToNewWindow(CatWith({80, 30, 50}, seed), 100);
         CHECK(s.effect == engine::Effect::Alert);
         alerts += s.activity == Activity::Alert;
         startles += s.activity == Activity::Startle;
@@ -567,7 +567,7 @@ static void TestWindowOpenedAlertsOrStartles() {
 
     CatState alert = CatWith({80, 30, 50});
     for (uint32_t seed = 1; alert.activity != Activity::Alert; seed++) {
-        alert = engine::OnWindowOpened(CatWith({80, 30, 50}, seed), 100);
+        alert = engine::ReactToNewWindow(CatWith({80, 30, 50}, seed), 100);
     }
     engine::EffectDraw mark = engine::CurrentEffect(alert, 150);
     CHECK(mark.frame >= sprites::kAnims[sprites::kAlert].firstFrame);
@@ -575,15 +575,15 @@ static void TestWindowOpenedAlertsOrStartles() {
     CHECK(alert.activity == Activity::Sit);
 
     // Cooldown and sleeping cats.
-    CHECK(engine::OnWindowOpened(alert, 200).activity == Activity::Sit);
+    CHECK(engine::ReactToNewWindow(alert, 200).activity == Activity::Sit);
     CatState sleeping = engine::StartSleep(CatWith({30, 20, 50}), 0, false);
-    CHECK(engine::OnWindowOpened(sleeping, 100).activity == Activity::Sleep);
+    CHECK(engine::ReactToNewWindow(sleeping, 100).activity == Activity::Sleep);
 }
 
 static void TestStartleHopsAndLands() {
     CatState s = CatWith({80, 30, 50});
     for (uint32_t seed = 1; s.activity != Activity::Startle; seed++) {
-        s = engine::OnWindowOpened(CatWith({80, 30, 50}, seed), 0);
+        s = engine::ReactToNewWindow(CatWith({80, 30, 50}, seed), 0);
     }
     double highest = 0;
     uint64_t now = 0;
@@ -622,12 +622,12 @@ static void TestGreetsYouAfterIdleNap() {
 }
 
 static void TestUnlockSaysHello() {
-    CatState awake = engine::OnUserReturned(CatWith({80, 30, 50}), 0);
+    CatState awake = engine::GreetUser(CatWith({80, 30, 50}), 0);
     CHECK(awake.activity == Activity::Meow);
-    CatState asleep = engine::OnUserReturned(
+    CatState asleep = engine::GreetUser(
         engine::StartSleep(CatWith({30, 20, 50}), 0, false), 0);
     CHECK(asleep.activity == Activity::WakeUp && asleep.greetPending);
-    CatState held = engine::OnUserReturned(engine::OnPickUp(CatWith({80, 30, 50}), 0), 0);
+    CatState held = engine::GreetUser(engine::OnPickUp(CatWith({80, 30, 50}), 0), 0);
     CHECK(held.activity == Activity::Held);
 }
 
@@ -1084,7 +1084,9 @@ static void TestDancesToMusic() {
     engine::World music = MakeWorld();
     music.musicPlaying = true;
     music.beatMs = 500;
-    CatState s = engine::Step(CatWith({80, 30, 50}), 10, 0.03, music);
+    CatState listener = CatWith({80, 30, 50});
+    listener.musicSinceMs = 1;  // already decided to join in
+    CatState s = engine::Step(listener, 10, 0.03, music);
     CHECK(s.activity == Activity::Dance && s.effect == engine::Effect::Notes);
     CHECK(s.playbackPercent == 120);
     CHECK(wcscmp(engine::MoodName(s), L"vibing") == 0);
@@ -1305,7 +1307,7 @@ static void TestStayHere() {
     engine::World away = still;
     away.userIdleSeconds = engine::kIdleNapSeconds;
     CHECK(engine::Step(CatWith({80, 40, 50}), 10, 0.03, away).activity == Activity::LieDown);
-    CHECK(engine::OnWindowOpened(CatWith({80, 40, 50}), 10).effect == engine::Effect::Alert);
+    CHECK(engine::ReactToNewWindow(CatWith({80, 40, 50}), 10).effect == engine::Effect::Alert);
 }
 
 static void TestInviteButterfly() {
@@ -1385,7 +1387,229 @@ static void TestImportFromTaskbarCat() {
     CHECK(wcscmp(renamed.result.name, L"Mochi") == 0);
 }
 
+static void TestPetsReactInTheirOwnTime() {
+    // Two pets with different personalities never jump at a new window in
+    // the same moment.
+    int same = 0, reacted = 0;
+    for (uint32_t seed = 1; seed <= 200; seed++) {
+        CatState a = CatWith({80, 30, 50}, seed);
+        CatState b = CatWith({80, 30, 50}, seed + 1000);
+        a.me = engine::MakePersonality(seed);
+        b.me = engine::MakePersonality(seed + 7);
+        a = engine::OnWindowOpened(a, 100);
+        b = engine::OnWindowOpened(b, 100);
+        CHECK(a.activity == Activity::Sit);  // nothing happens right away
+        if (a.pendingEvent && b.pendingEvent) {
+            reacted++;
+            same += a.pendingAtMs == b.pendingAtMs;
+        }
+        if (a.pendingEvent) {
+            CHECK(a.pendingAtMs >= 100 + a.me.reflexMs);
+            CatState later = engine::Step(a, a.pendingAtMs, 0.03, MakeWorld());
+            CHECK(later.effect == engine::Effect::Alert);
+        }
+    }
+    CHECK(reacted > 20);
+    CHECK(same < reacted / 10);
+
+    // Personalities stay the same for the same number and stay in range.
+    engine::Personality p = engine::MakePersonality(42);
+    CHECK(p.curiosity == engine::MakePersonality(42).curiosity);
+    CHECK(p.playfulness >= 0.6 && p.playfulness <= 1.4);
+    CHECK(p.reflexMs >= 150 && p.reflexMs < 900);
+}
+
+static engine::World LoveWorld() {
+    engine::World w = MakeWorld();
+    w.loveEnabled = true;
+    w.loveCanDrop = true;
+    w.bumpsEnabled = true;
+    return w;
+}
+
+static void TestLoveMeter() {
+    engine::World w = LoveWorld();
+    CatState s = CatWith({80, 30, 50});
+    double before = s.love;
+    s = engine::OnMenu(s, engine::MenuCommand::Pet, w, 10);
+    CHECK(s.love > before);
+    for (int i = 0; i < 2000; i++) {
+        s = engine::AddLove(s, w, 5, 10);
+    }
+    CHECK(s.love <= engine::kLoveMax);
+    CHECK(engine::LoveLevel(s.love) == 4);
+    for (int i = 0; i < 100; i++) {
+        s = engine::LoseLove(s, w, 10);
+    }
+    CHECK(s.love == engine::kLoveMin);  // never below 5%
+
+    engine::World off = w;
+    off.loveEnabled = false;
+    CHECK(engine::AddLove(s, off, 50, 10).love == s.love);
+    engine::World noDrop = w;
+    noDrop.loveCanDrop = false;
+    CatState high = s;
+    high.love = 70;
+    CHECK(engine::LoseLove(high, noDrop, 20).love == 70);
+}
+
+static void TestThrowAndHardLanding() {
+    engine::World w = LoveWorld();
+    CatState s = CatWith({80, 30, 50});
+    s.love = 60;
+    s = engine::OnPickUp(s, 0);
+    // Pulled way up and let go: a hard landing.
+    s = engine::OnHeldMove(s, 500, 1200, 10);
+    s = engine::OnHeldMove(s, 500, 1200, 500);
+    s = engine::OnDrop(s, w, 900);
+    CHECK(s.activity == Activity::Fall);
+    uint64_t t = 900;
+    for (int i = 0; i < 400 && s.activity == Activity::Fall; i++) {
+        t += 10;
+        s = engine::Step(s, t, 0.01, w);
+    }
+    CHECK(s.activity == Activity::Land);
+    CHECK(engine::IsHurt(s, t));
+    CHECK(engine::IsDizzy(s, t));
+    CHECK(s.love < 60);
+    CHECK(s.waryUntilMs > t);
+
+    // A gentle drop does nothing.
+    CatState soft = engine::OnPickUp(CatWith({80, 30, 50}), 0);
+    soft = engine::OnHeldMove(soft, 500, 10, 10);
+    soft = engine::OnDrop(soft, w, 600);
+    for (int i = 0; i < 100 && soft.activity == Activity::Fall; i++) {
+        soft = engine::Step(soft, 600 + i * 10, 0.01, w);
+    }
+    CHECK(!engine::IsHurt(soft, 2000));
+
+    // Thrown sideways: it flies along.
+    CatState thrown = engine::OnPickUp(CatWith({80, 30, 50}), 0);
+    thrown = engine::OnHeldMove(thrown, 300, 100, 100);
+    thrown = engine::OnHeldMove(thrown, 340, 100, 110);
+    thrown = engine::OnDrop(thrown, w, 120);
+    CHECK(thrown.vx > 0);
+
+    // Bumps switched off: no damage, love can still drop.
+    engine::World noBumps = w;
+    noBumps.bumpsEnabled = false;
+    CatState h = engine::HardLanding(CatWith({80, 30, 50}), noBumps, 0, 2.0);
+    CHECK(!engine::IsHurt(h, 1));
+    CHECK(engine::IsDizzy(h, 1));
+}
+
+static void TestClickZones() {
+    engine::World w = LoveWorld();
+    CatState s = CatWith({80, 30, 50});
+    CHECK(engine::OnClickZone(s, w, engine::Zone::Head, 10).activity == Activity::Purr);
+    CHECK(engine::OnClickZone(s, w, engine::Zone::Belly, 10).activity == Activity::RollOver);
+    CHECK(engine::OnClickZone(s, w, engine::Zone::Face, 10).activity == Activity::Meow);
+    CHECK(engine::OnClickZone(s, w, engine::Zone::Tail, 10).activity == Activity::ChaseTail);
+
+    // Belly rubs keep it on its back.
+    CatState belly = engine::StartBelly(CatWith({80, 30, 50}), 0, 1000);
+    belly.me.playfulness = 0.6;
+    belly.me.cuddliness = 1.4;
+    uint64_t until = belly.untilMs;
+    belly = engine::OnClickZone(belly, w, engine::Zone::Belly, 100);
+    CHECK(belly.activity == Activity::BellyUp);
+    CHECK(belly.untilMs > until);
+    CHECK(belly.rubs == 1);
+
+    // Tail: playful first, annoyed when you keep going.
+    CatState tail = CatWith({80, 30, 50});
+    for (int i = 0; i < 6; i++) {
+        tail = engine::OnClickZone(tail, w, engine::Zone::Tail, 100 + i * 200);
+        if (i == 3) {
+            CHECK(tail.effect == engine::Effect::Alert);
+        }
+    }
+    CHECK(tail.waryUntilMs > 1000);
+
+    // Asleep: the first click only stirs.
+    CatState sleeping = engine::StartSleep(CatWith({30, 20, 50}), 0, false);
+    sleeping.me.sleepiness = 1.0;
+    sleeping = engine::OnClickZone(sleeping, w, engine::Zone::Head, 10);
+    CHECK(sleeping.activity == Activity::Sleep);
+    sleeping = engine::OnClickZone(sleeping, w, engine::Zone::Head, 300);
+    CHECK(sleeping.activity == Activity::WakeUp);
+}
+
+static void TestFriends() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    w.friendCount = 1;
+    w.friends[0] = {505, false, false, 1, 1};
+    // Standing on top of each other: one moves away.
+    CatState s = CatWith({80, 30, 50});
+    s = engine::ChooseNext(s, w, 10);
+    CHECK(s.activity == Activity::Walk);
+    CHECK(fabs(s.targetX - 505) > engine::CatWidth(w));
+
+    // Next to an awake friend: says hello.
+    w.friends[0].x = 500 + engine::CatWidth(w);
+    CatState hello = engine::ChooseNext(CatWith({80, 30, 50}), w, 10);
+    CHECK(hello.effect == engine::Effect::Hearts);
+    CHECK(hello.meetings[1] == 1);
+
+    // A friend comes running: sooner or later it runs too.
+    w.friends[0] = {500 - engine::CatWidth(w) * 2, false, true, 1, 1};
+    CatState tag = CatWith({80, 30, 50});
+    tag.me.playfulness = 1.4;
+    bool ran = false;
+    for (int i = 0; i < 200 && !ran; i++) {
+        tag = engine::ReactToFriends(tag, w, 10 + i * 30, 0.03);
+        ran = tag.activity == Activity::Trot;
+    }
+    CHECK(ran);
+    CHECK(tag.targetX > 500);
+}
+
+
+static void DecodeFrameOf(int anim, uint32_t* out) {
+    int i = sprites::kAnims[anim].firstFrame;
+    CHECK(cat::DecodeRleFrame(sprites::kFrameData + sprites::kFrameOffsets[i],
+                              sprites::kFrameOffsets[i + 1] - sprites::kFrameOffsets[i],
+                              sprites::kPalette, std::size(sprites::kPalette), out, kPixels));
+}
+
+static void TestClickSpots() {
+    static uint32_t f[kPixels];
+    using cat::Spot;
+    DecodeFrameOf(sprites::kSit, f);
+    const cat::Anchor& sit = sprites::kFrameAnchors[sprites::kAnims[sprites::kSit].firstFrame];
+    CHECK(cat::SpotAt(f, sit, sit.x, sit.y + 1) == Spot::Head);
+    CHECK(cat::SpotAt(f, sit, sit.x, sit.y + 6) == Spot::Face);
+    CHECK(cat::SpotAt(f, sit, 2, 25) == Spot::Tail);
+    CHECK(cat::SpotAt(f, sit, 12, 25) == Spot::Belly);
+    CHECK(cat::SpotAt(f, sit, 10, 20) == Spot::Back);
+
+    DecodeFrameOf(sprites::kWalk, f);
+    const cat::Anchor& walk = sprites::kFrameAnchors[sprites::kAnims[sprites::kWalk].firstFrame];
+    CHECK(cat::SpotAt(f, walk, walk.x, walk.y + 1) == Spot::Head);
+    CHECK(cat::SpotAt(f, walk, 14, 16) == Spot::Back);
+    CHECK(cat::SpotAt(f, walk, 14, 23) == Spot::Belly);
+    CHECK(cat::SpotAt(f, walk, 4, 10) == Spot::Tail);
+
+    DecodeFrameOf(sprites::kBelly, f);
+    const cat::Anchor& belly = sprites::kFrameAnchors[sprites::kAnims[sprites::kBelly].firstFrame];
+    CHECK(cat::SpotAt(f, belly, 12, 25) == Spot::Belly);
+    CHECK(cat::SpotAt(f, belly, belly.x, belly.y) == Spot::Head);
+
+    // The extras stay inside the canvas wherever the head is.
+    static uint32_t canvas[cat::kCanvasWidth * cat::kCanvasHeight + 1];
+    canvas[cat::kCanvasWidth * cat::kCanvasHeight] = 0x12345678;
+    for (int hx = -10; hx < 45; hx += 3) {
+        cat::DrawPlaster(canvas, hx, hx - 5, hx % 2 != 0);
+        cat::DrawDizzyStars(canvas, hx, hx - 8, (uint64_t)hx * 97);
+    }
+    cat::DrawLoveBar(canvas, 0, 100);
+    cat::DrawLoveBar(canvas, cat::kCanvasHeight - 2, 0);
+    CHECK(canvas[cat::kCanvasWidth * cat::kCanvasHeight] == 0x12345678);
+}
+
 int main() {
+    TestClickSpots();
     TestComputeScale();
     TestPremultiply();
     TestDecodeRleFrame();
@@ -1459,6 +1683,11 @@ int main() {
     TestStayHere();
     TestInviteButterfly();
     TestImportFromTaskbarCat();
+    TestPetsReactInTheirOwnTime();
+    TestLoveMeter();
+    TestThrowAndHardLanding();
+    TestClickZones();
+    TestFriends();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
