@@ -124,21 +124,25 @@ def put(layer, pixels, ch):
 
 # --- parts ------------------------------------------------------------------
 
-def head(cx, cy, eyes="open", mouth=None):
+def head(cx, cy, eyes="open", mouth=None, ear=None):
     """Profile head facing right, ears included. (cx, cy) is the skull centre.
 
     eyes: open | closed | happy (^ shape). mouth: None | small | wide | yawn.
     """
     HEAD_LOG.append((cx, cy - 4.5, True))
     layer = blank()
-    fill_triangle(layer, (cx - 3.2, cy - 1.5), (cx - 2.2, cy - 6.5), (cx + 0.2, cy - 3), "o")
+    back_tip = (cx - 4.4, cy - 5.0) if ear == "flick" else (cx - 2.2, cy - 6.5)
+    fill_triangle(layer, (cx - 3.2, cy - 1.5), back_tip, (cx + 0.2, cy - 3), "o")
     fill_triangle(layer, (cx - 0.2, cy - 3), (cx + 2.0, cy - 6.8), (cx + 3.4, cy - 1.8), "o")
     fill_ellipse(layer, cx, cy, 4.4, 3.8, "o")
     fill_ellipse(layer, cx + 2.6, cy + 1.6, 1.9, 1.5, "c")  # muzzle
     layer = recolour(layer, "d", lambda x, y: y == int(cy - 3) and x in (int(cx) - 1, int(cx) + 1))
     layer = outlined(layer)
     ex, ey = int(cx + 1), int(cy - 1)
-    layer = put(layer, [(int(cx - 2), int(cy - 4)), (int(cx + 2), int(cy - 4))], "p")  # inner ears
+    inner = [(int(cx + 2), int(cy - 4))]
+    if ear != "flick":
+        inner.append((int(cx - 2), int(cy - 4)))
+    layer = put(layer, inner, "p")  # inner ears
     if eyes == "open":
         layer = put(layer, [(ex, ey), (ex, ey + 1)], "b")
         layer = put(layer, [(ex + 1, ey)], "g")
@@ -223,40 +227,40 @@ def walk_frame(i, count=6):
 
 
 def sit_frame(tail_tip=(2.5, 23.5), eyes="open", mouth=None, near_lift=0.0,
-              far_lift=0.0, head_dy=0.0, head_dx=0.0):
+              far_lift=0.0, head_dy=0.0, head_dx=0.0, ear=None, chest=0.0):
     haunch = blank()
     fill_ellipse(haunch, 13.0, 25.0, 6.2, 5.6, "o")
     haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
     haunch = outlined(haunch)
 
     torso = blank()
-    fill_ellipse(torso, 17.5, 20.5, 4.6, 6.6, "o")
-    fill_ellipse(torso, 20.4, 19.8, 1.9, 3.2, "c")  # chest
+    fill_ellipse(torso, 17.5, 20.5, 4.6 + chest, 6.6, "o")
+    fill_ellipse(torso, 20.4 + chest, 19.8, 1.9, 3.2, "c")  # chest
     torso = outlined(torso)
 
     tail_layer = tail([(8.0, 28.5), (4.5, 29.5), (2.5, 27.0), tail_tip])
     far_front = leg((18.5, 23.0), (18.5, 29.5 - far_lift), "d", paw="d")
     near_front = leg((20.5, 22.0), (20.8, 29.5 - near_lift), "o")
-    face = head(21.0 + head_dx, 11.5 + head_dy, eyes, mouth)
+    face = head(21.0 + head_dx, 11.5 + head_dy, eyes, mouth, ear)
     return stack(tail_layer, haunch, far_front, torso, near_front, face)
 
 
-def curled_frame(breath, head_up=False):
+def curled_frame(breath, head_up=False, tail_twitch=0.0, ear=None):
     ry = 5.0 + breath * 0.7
     body = blank()
     fill_ellipse(body, 14.5, 30.6 - ry, 10.2, ry, "o")
     body = tabby_stripes(body, int(30.6 - 2 * ry), every=3, depth=2)
     body = outlined(body)
 
-    tail_layer = tail([(5.5, 28.8), (12.0, 29.6), (19.5, 29.4)], width=2.4)
+    tail_layer = tail([(5.5, 28.8), (12.0, 29.6), (19.5, 29.4 - tail_twitch)], width=2.4)
     if head_up:
         face = head(23.0, 21.0, eyes="open")
     else:
-        face = head(23.0, 24.5 - breath * 0.5, eyes="closed")
+        face = head(23.0, 24.5 - breath * 0.5, eyes="closed", ear=ear)
     return stack(body, tail_layer, face)
 
 
-def loaf_frame():
+def loaf_frame(eyes="open", ear=None):
     body = blank()
     fill_ellipse(body, 14.0, 25.6, 9.0, 5.0, "o")
     body = tabby_stripes(body, 21, every=3, depth=2)
@@ -266,7 +270,7 @@ def loaf_frame():
     fill_stroke(paws, [(18.5, 29.5), (23.5, 29.5)], 2.0, "l")
     paws = outlined(paws)
     tail_layer = tail([(5.5, 28.5), (2.5, 29.5), (1.8, 27.5)], width=2.0)
-    return stack(tail_layer, body, paws, head(22.0, 18.5))
+    return stack(tail_layer, body, paws, head(22.0, 18.5, eyes=eyes, ear=ear))
 
 
 def crouch_frame(wiggle=0):
@@ -670,10 +674,16 @@ def animation_specs():
         ("loaf", 1000, True, [F(loaf_frame)]),
         ("crouch", 150, True, [F(crouch_frame, 0), F(crouch_frame, 1)]),
         ("pounce", 130, False, [F(pounce_launch_frame), F(pounce_air_frame), F(crouch_frame, 0)]),
-        ("happy", 350, True, [F(sit_frame, eyes="happy"), F(sit_frame, (1.5, 22.5), eyes="happy")]),
-        ("meow", 160, False, [F(sit_frame, mouth="small"),
-                              F(sit_frame, eyes="closed", mouth="wide"),
-                              F(sit_frame, mouth="small")]),
+        # Purring: eyes squeezed shut, leaning into your hand and back, the
+        # tail tip curling slowly.
+        ("happy", 300, True, [F(sit_frame, eyes="happy"),
+                              F(sit_frame, (1.8, 22.8), eyes="happy", head_dx=0.5, head_dy=0.2),
+                              F(sit_frame, (1.2, 22.0), eyes="happy", head_dx=0.9, head_dy=0.4,
+                                chest=0.4),
+                              F(sit_frame, (1.8, 22.8), eyes="happy", head_dx=0.5, head_dy=0.2)]),
+        ("meow", 160, False, [F(sit_frame, mouth="small", head_dy=-0.5),
+                              F(sit_frame, eyes="closed", mouth="wide", head_dy=-1.5),
+                              F(sit_frame, mouth="small", head_dy=-0.5)]),
         ("roll", 220, False, [F(side_lying_frame), F(belly_up_frame, 0)]),
         ("belly", 320, True, [F(belly_up_frame, 0), F(belly_up_frame, 1)]),
         ("dangle", 260, True, [F(dangle_frame, 0), F(dangle_frame, 1)]),
@@ -708,6 +718,16 @@ def animation_specs():
         ("eat", 220, True, [F(eat_frame, 0), F(eat_frame, 1), F(eat_frame, 2)]),
         ("bowl", 1000, True, [F(bowl_frame, True), F(bowl_frame, False)]),
         ("blink", 140, False, [F(sit_frame, eyes="closed")]),
+        # Little things a sitting cat does, picked one at a time by the mod.
+        ("sit_idle", 1000, True, [F(sit_frame, ear="flick"),
+                                  F(sit_frame, head_dy=-1.0, head_dx=-0.4),
+                                  F(sit_frame, head_dx=-1.4, head_dy=0.4),
+                                  F(sit_frame, eyes="happy"),
+                                  F(sit_frame, chest=0.5)]),
+        ("sleep_idle", 1000, True, [F(curled_frame, 0, tail_twitch=1.6),
+                                    F(curled_frame, 1, ear="flick")]),
+        ("loaf_idle", 1000, True, [F(loaf_frame, eyes="closed"), F(loaf_frame, ear="flick"),
+                                   F(loaf_frame, eyes="happy")]),
     ]
 
 

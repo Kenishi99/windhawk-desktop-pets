@@ -175,8 +175,8 @@
   },
   {
     "name": "happy",
-    "frames": 2,
-    "ms": 350,
+    "frames": 4,
+    "ms": 300,
     "loop": true,
     "anchors": [
       [
@@ -185,7 +185,17 @@
         true
       ],
       [
-        21,
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
         7,
         true
       ]
@@ -199,17 +209,17 @@
     "anchors": [
       [
         21,
-        7,
+        6,
         true
       ],
       [
         21,
-        7,
+        6,
         true
       ],
       [
         21,
-        7,
+        6,
         true
       ]
     ]
@@ -649,6 +659,80 @@
       [
         21,
         7,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "sit_idle",
+    "frames": 5,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        20,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "sleep_idle",
+    "frames": 2,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      [
+        23,
+        20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "loaf_idle",
+    "frames": 3,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
         true
       ]
     ]
