@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.7.0
+// @version         0.8.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -28,8 +28,9 @@ you for that lovely little cat.
 The cat has moods. Energy, boredom and a need for attention
 drift over time and decide what it does next: strolls, the odd burst of
 zoomies, sitting, loafing, and naps when it gets tired (more of them at
-night). If you leave the PC for 5 minutes it curls up and sleeps until you
-come back.
+night). Naps look different each time: curled up, stretched out on its side
+with a paw twitching in a dream, or a quick doze in the loaf. If you leave
+the PC for 5 minutes it goes to sleep until you come back.
 
 Playing with it:
 
@@ -67,18 +68,20 @@ same moment. There's a love meter too: petting, treats and playing make your
 pet like you more, from Shy over Curious and Friends to Close and Best
 friends. Hover a pet and the tooltip tells you where you two are at. The
 more it likes you, the more often it comes to say hi, and it learns the
-times you're usually around. With more than one pet they visit each other,
-nap next to each other and play tag.
+times you're usually around. With more than one pet they visit each other
+and say hi nose to nose, nap next to each other and play tag.
 
 Windows are furniture too. A pet sees a window close enough above the
 taskbar, walks a bit to the side, looks up, wiggles its bum and jumps up
 onto it. Up there it walks along, naps or just enjoys the view, and hops
 back down when it feels like it (or when you have food). Higher windows get
-climbed one after the other. Move the window and it rides along, close or
-cover it and it slips down, no harm done. Cats also stand up and scratch
+climbed one after the other. Move the window and it rides along, flat on
+its tummy and holding on, close or cover it and it slips down, no harm done.
+Sitting right at the end of a window, it likes to peek over the edge. Cats also stand up and scratch
 the side of a window they can reach, or the edge of the screen.
 
-Between all that it grooms, scratches behind its ears, kneads before a nap,
+Between all that it has a proper wash (paws, face, ears, chest and flank),
+scratches behind its ears, kneads before a nap,
 chases its own tail when bored, and stretches and yawns when it wakes up.
 
 Toys: now and then a butterfly flutters along the taskbar. The cat watches
@@ -90,7 +93,8 @@ from the right-click menu to toss it a ball of yarn; click the ball to send
 it rolling, right-click it (or the cat) to put it away. Once in a while the cat leaves you a gift (a toy mouse): click
 it to collect it.
 
-When music is playing it sits and bobs along to the beat (it listens to
+When music is playing it sits and bobs its head side to side to the beat,
+tapping its paws (it listens to
 everything your PC plays, so videos and games count too). Around 8:00 and
 19:00 it gets hungry and asks for a treat (right-click, "Give a treat"). A
 bowl shows up, it has a sniff, eats, licks its lips and has a wash.
