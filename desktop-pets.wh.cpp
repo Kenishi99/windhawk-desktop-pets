@@ -3143,6 +3143,9 @@ struct CatState {
     uint64_t cursorStillSinceMs;
     uint64_t sniffCooldownUntilMs;
     bool sniffOnArrival;
+    // Up on a window: holding on while it's dragged, peeking over the edge.
+    uint64_t ridingUntilMs;
+    bool byTheDrop;
 };
 
 enum SleepPose { kCurledUp, kOnItsSide, kDozing };
@@ -3475,6 +3478,9 @@ inline int Facing(const CatState& s, uint64_t now) {
     return s.dir;
 }
 
+inline bool IsSittingAnim(int anim);
+inline bool IsStandingAnim(int anim);
+
 inline int CurrentFrame(const CatState& s, uint64_t now) {
     if (now < s.startMs && s.leadCount > 0) {
         uint64_t into;
@@ -3485,6 +3491,17 @@ inline int CurrentFrame(const CatState& s, uint64_t now) {
     }
     const cat::AnimInfo& anim = sprites::kAnims[s.anim];
     uint64_t elapsed = AnimElapsed(s, now);
+    if (now < s.ridingUntilMs && s.floor > 0 && s.activity != Activity::Sleep &&
+        (IsSittingAnim(s.anim) || IsStandingAnim(s.anim))) {
+        return sprites::kAnims[sprites::kCrouch].firstFrame;  // low and holding on
+    }
+    if (s.byTheDrop && s.anim == sprites::kSit && elapsed > 1500) {
+        // Peeks over the edge now and then.
+        uint64_t t = now + s.me.reflexMs;
+        if (SlotDice(t / 2600, s.me.reflexMs + 3) < 45 && t % 2600 < 1600) {
+            return sprites::kAnims[sprites::kSitIdle].firstFrame + 5;
+        }
+    }
     if (s.watching && s.anim == sprites::kSit && elapsed > 600) {
         // Eyes up, on the butterfly.
         return sprites::kAnims[sprites::kSitIdle].firstFrame + 1;
@@ -4744,6 +4761,9 @@ inline CatState FollowPerch(CatState s, World& w, uint64_t now) {
     double width = CatWidth(w);
     bool moved = l && (fabs(l->x0 - s.perchX0) > 0.5 || fabs(l->height - s.floor) > 0.5);
     if (l && w.rideWindows) {
+        if (moved) {
+            s.ridingUntilMs = now + 450;  // flattens itself and holds on
+        }
         double dx = l->x0 - s.perchX0;
         s.x += dx;
         s.targetX += dx;
@@ -4765,6 +4785,9 @@ inline CatState FollowPerch(CatState s, World& w, uint64_t now) {
     }
     w.minX = LedgeMinX(*l);
     w.maxX = LedgeMaxX(*l, w);
+    // Sitting right at the end it faces: worth a look down.
+    s.byTheDrop = (s.dir > 0 && MaxX(w) - s.x < width * 0.35) ||
+                  (s.dir < 0 && s.x - w.minX < width * 0.35);
     return s;
 }
 
@@ -5335,6 +5358,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     if (s.edgePlanned && s.activity != Activity::Walk) {
         s.edgePlanned = false;
     }
+    s.byTheDrop = false;
     s = FollowPerch(s, w, now);
     if (s.floor > 0) {
         w.chaseCursor = false;  // the cursor is down on the taskbar

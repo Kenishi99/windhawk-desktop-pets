@@ -1854,6 +1854,27 @@ static void TestWindowMovesAndCloses() {
     w.ledges[0].height += 10;
     CatState rode = engine::Step(s, 33, 0.033, w);
     CHECK(fabs(rode.x - 400) < 1.0 && rode.floor == 74 && rode.perchId == 7);
+    // Holds on, low, while the window moves, and sits up again after.
+    int crouch = sprites::kAnims[sprites::kCrouch].firstFrame;
+    if (rode.activity == Activity::Sit || rode.activity == Activity::Loaf) {
+        CHECK(engine::CurrentFrame(rode, 100) == crouch);
+        CHECK(engine::CurrentFrame(rode, 2000) != crouch);
+    }
+
+    // Sitting at the very end of the window, it peeks down now and then.
+    engine::World edge = ClimbWorld();
+    CatState peek = PerchedCat(edge);
+    peek.x = edge.ledges[0].x1 - engine::CatWidth(edge);
+    peek.dir = 1;
+    peek = engine::StartSit(peek, 0);
+    peek.untilMs = 600000;
+    int down = sprites::kAnims[sprites::kSitIdle].firstFrame + 5;
+    int peeks = 0;
+    for (uint64_t now = 33; now < 60000; now += 33) {
+        peek = engine::Step(peek, now, 0.033, edge);
+        peeks += peek.byTheDrop && engine::CurrentFrame(peek, now) == down;
+    }
+    CHECK(peeks > 50);
 
     // Hops off instead when riding is off.
     w.rideWindows = false;
