@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.8.0
+// @version         0.8.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -8249,10 +8249,10 @@ void PaintPopup(Popup& p) {
     swprintf(line, std::size(line), L"%ls, day %d", engine::MoodName(c.state),
              cat::DayOfLife(Birthday(c), LocalDay()));
     r = {textX, y0 + (int)lround(22 * k), inner.right - pad, y0 + (int)lround(40 * k)};
-    PopupText(dc, line, r, small, RGB(150, 130, 138), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    PopupText(dc, line, r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     if (c.settings.loveMeter) {
         r = {textX, barY + (int)lround(12 * k), inner.right - pad, barY + (int)lround(30 * k)};
-        PopupText(dc, engine::LoveLevelName(c.state.love), r, small, RGB(214, 84, 136),
+        PopupText(dc, engine::LoveLevelName(c.state.love), r, small, RGB(196, 60, 116),
                   DT_LEFT | DT_SINGLELINE);
     }
     ULONGLONG now = GetTickCount64();
@@ -8267,12 +8267,15 @@ void PaintPopup(Popup& p) {
         RECT tr = b.rect;
         tr.left += (int)lround(26 * k);
         tr.right -= (int)lround(6 * k);
-        PopupText(dc, b.text, tr, label, b.enabled ? RGB(90, 58, 70) : RGB(185, 170, 176),
+        PopupText(dc, b.text, tr, label, b.enabled ? RGB(90, 58, 70) : RGB(165, 145, 153),
                   DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     DeleteObject(big);
     DeleteObject(small);
     DeleteObject(label);
+    // GDI may still hold the text back in its batch. Let it write first, or
+    // the alpha fix below runs too early and the text comes out see-through.
+    GdiFlush();
     for (int i = 0; i < w * h; i++) {
         if (solid[i]) {
             bits[i] |= 0xFF000000;
@@ -8366,8 +8369,23 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
     p.k = c.dpi / 96.0f;
     float k = p.k;
     p.count = std::min(count, (int)std::size(p.buttons));
-    int width = (int)lround(300 * k);
+    // Wide enough that every button label fits in its column.
+    int labelW = 0;
+    if (HDC measure = CreateCompatibleDC(nullptr)) {
+        HFONT font = PopupFont(k, 12, false);
+        HGDIOBJ old = SelectObject(measure, font);
+        for (int i = 0; i < p.count; i++) {
+            SIZE size = {};
+            GetTextExtentPoint32(measure, buttons[i].text, (int)wcslen(buttons[i].text), &size);
+            labelW = std::max(labelW, (int)size.cx);
+        }
+        SelectObject(measure, old);
+        DeleteObject(font);
+        DeleteDC(measure);
+    }
     int pad = (int)lround(16 * k);
+    int needed = 2 * (labelW + (int)lround(26 * k + 6 * k + 4 * k)) + 2 * pad + (int)lround(6 * k);
+    int width = std::max((int)lround(300 * k), needed);
     int tail = (int)lround(12 * k);
     int headerH = (int)lround(64 * k + 2 * 16 * k);
     ULONGLONG now = GetTickCount64();
@@ -8401,7 +8419,9 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
         int col = i % 2, row = i / 2;
         int bx = pad + col * (columnW + gap);
         int by = bodyTop + headerH + row * (buttonH + gap);
-        b.rect = {bx, by, bx + columnW, by + buttonH};
+        // An odd one out at the end gets the whole row.
+        bool alone = i == p.count - 1 && col == 0;
+        b.rect = {bx, by, alone ? width - pad : bx + columnW, by + buttonH};
         p.buttons[i] = b;
     }
 
