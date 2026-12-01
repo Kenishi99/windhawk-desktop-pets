@@ -446,15 +446,46 @@ def stretch_frame(full):
     return stack(tail_layer, rear[1], front[0], body, rear[0], front[1], face)
 
 
+def mirrored(layer):
+    """Mirror a layer left to right across the whole cell."""
+    return [row[::-1] for row in layer]
+
+
 def groom_frame(stage):
-    """Licking a raised front paw (stages 0, 1) or wiping the face (stage 2)."""
+    """A wash, one pose per stage.
+
+    0, 1: licking a raised front paw (tongue out, tongue in)
+    2: wiping the paw over the face   3: and over the ear
+    4, 5: licking the chest           6, 7: head turned back, licking the flank
+    """
     tail_layer, haunch, torso, far_front = sit_parts()
-    paw = [(23.5, 14.5), (23.5, 14.5), (23.0, 10.5)][stage]
-    face = head(21.5, 12.5, eyes="closed")
-    near_front = leg((20.5, 21.5), paw, "o")
-    frame = stack(tail_layer, haunch, far_front, torso, face, near_front)
-    if stage == 0:
-        frame = put(frame, [(int(paw[0]) + 1, int(paw[1]) - 1)], "p")  # tongue
+    if stage <= 3:
+        paw = [(23.5, 14.5), (23.5, 14.5), (23.0, 10.5), (19.8, 7.2)][stage]
+        # For the ear the head dips down and sideways into the paw.
+        face = head(22.4, 13.4, eyes="closed") if stage == 3 else head(21.5, 12.5, eyes="closed")
+        near_front = leg((20.5, 21.5), paw, "o")
+        if stage == 3:
+            # The paw goes up behind the head, only its tip shows by the ear.
+            return stack(tail_layer, haunch, far_front, torso, near_front, face)
+        frame = stack(tail_layer, haunch, far_front, torso, face, near_front)
+        if stage == 0:
+            frame = put(frame, [(int(paw[0]) + 1, int(paw[1]) - 1)], "p")  # tongue
+        return frame
+    near_front = leg((20.5, 22.0), (20.8, 29.5), "o")
+    if stage <= 5:
+        # Chin tucked down, licking the chest fur.
+        face = head(21.6, 15.8 + (stage - 4) * 0.4, eyes="closed")
+        frame = stack(tail_layer, haunch, far_front, torso, near_front, face)
+        if stage == 4:
+            frame = put(frame, [(23, 19), (24, 19)], "p")
+        return frame
+    # Looking back over the shoulder, nose buried in the flank.
+    cx, cy = 13.5 + (stage - 6) * 0.5, 17.5 + (stage - 6) * 0.5
+    face = mirrored(head(32.0 - cx, cy, eyes="closed"))
+    HEAD_LOG[-1] = (cx, cy - 4.5, True)
+    frame = stack(tail_layer, haunch, far_front, torso, near_front, face)
+    if stage == 6:
+        frame = put(frame, [(int(cx) - 3, int(cy) + 2)], "p")
     return frame
 
 
@@ -756,8 +787,8 @@ def animation_specs():
                               F(sit_frame, eyes="closed", mouth="yawn", head_dy=-1.2),
                               F(sit_frame, eyes="closed", mouth="yawn", head_dy=-1.2),
                               F(sit_frame, eyes="closed", mouth="small", head_dy=-0.6)]),
-        ("groom", 240, True, [F(groom_frame, 0), F(groom_frame, 1), F(groom_frame, 0),
-                              F(groom_frame, 2)]),
+        # Played piece by piece by the mod: paw, face, ear, chest, flank.
+        ("groom", 240, True, [F(groom_frame, i) for i in range(8)]),
         ("scratch", 90, True, [F(scratch_frame, 0), F(scratch_frame, 1)]),
         ("knead", 260, True, [F(sit_frame, eyes="happy", near_lift=2.0),
                               F(sit_frame, eyes="happy", far_lift=2.0)]),

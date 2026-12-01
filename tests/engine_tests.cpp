@@ -800,6 +800,22 @@ static void TestSelfCareHappens() {
     CHECK(groom.untilMs >= engine::kGroomMinMs && groom.untilMs <= engine::kGroomMaxMs);
     CatState after = engine::Step(groom, groom.untilMs, 0.0, w);
     CHECK(after.activity != Activity::Groom || after.startMs == groom.untilMs);
+
+    // A wash starts with the paw, stays inside the groom row and isn't the
+    // same every time: over a few washes the chest and the flank turn up.
+    const cat::AnimInfo& row = sprites::kAnims[sprites::kGroom];
+    bool chest = false, flank = false;
+    for (uint64_t start = 1000; start < 41000; start += 1000) {
+        CatState wash = engine::StartGroom(CatWith({80, 30, 50}), start);
+        CHECK(engine::CurrentFrame(wash, wash.startMs) - row.firstFrame <= 1);
+        for (uint64_t t = 0; t < engine::kGroomMaxMs; t += 50) {
+            int f = engine::CurrentFrame(wash, wash.startMs + t) - row.firstFrame;
+            CHECK(f >= 0 && f < row.frameCount);
+            chest = chest || f == 4;
+            flank = flank || f == 6;
+        }
+    }
+    CHECK(chest && flank);
 }
 
 static void TestKneading() {
