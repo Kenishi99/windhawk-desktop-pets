@@ -1600,11 +1600,36 @@ static void TestFriends() {
     CHECK(s.activity == Activity::Walk);
     CHECK(fabs(s.targetX - 505) > engine::CatWidth(w));
 
-    // Next to an awake friend: says hello.
-    w.friends[0].x = 500 + engine::CatWidth(w);
+    // Near an awake friend: steps up close, then nose to nose, then hearts.
+    w.friends[0].x = 500 + engine::CatWidth(w) * 1.2;
     CatState hello = engine::ChooseNext(CatWith({80, 30, 50}), w, 10);
-    CHECK(hello.effect == engine::Effect::Hearts);
+    CHECK(hello.activity == Activity::Walk);
+    CHECK(fabs(w.friends[0].x - hello.targetX - engine::CatWidth(w) * engine::kBoopWidths) < 1.0);
+    w.friends[0].x = 500 + engine::CatWidth(w) * engine::kBoopWidths;
+    hello = engine::ChooseNext(CatWith({80, 30, 50}), w, 10);
+    CHECK(hello.activity == Activity::Greet && hello.dir == 1);
     CHECK(hello.meetings[1] == 1);
+    int boop = sprites::kAnims[sprites::kBoop].firstFrame;
+    CHECK(engine::CurrentFrame(hello, hello.startMs + 600) == boop + 1);
+    hello = engine::Step(hello, hello.untilMs, 0.03, w);
+    CHECK(hello.activity == Activity::Sit && hello.effect == engine::Effect::Hearts);
+
+    // The friend leans in to say hi: this one answers with a boop.
+    w.friends[0].greeting = true;
+    w.friends[0].dir = -1;
+    CatState answer = engine::StartSit(CatWith({80, 30, 50}), 0);
+    answer.greetCooldownUntilMs = 1000000;  // even right after another hello
+    for (int i = 0; i < 100 && answer.activity != Activity::Greet; i++) {
+        answer = engine::ReactToFriends(answer, w, 2000 + i * 30, 0.03);
+    }
+    CHECK(answer.activity == Activity::Greet && answer.dir == 1);
+    w.friends[0].dir = 1;  // looking the other way: nothing to answer
+    CatState ignore = engine::StartSit(CatWith({80, 30, 50}), 0);
+    for (int i = 0; i < 100; i++) {
+        ignore = engine::ReactToFriends(ignore, w, 2000 + i * 30, 0.03);
+    }
+    CHECK(ignore.activity != Activity::Greet);
+    w.friends[0].greeting = false;
 
     // A friend comes running: sooner or later it runs too.
     w.friends[0] = {500 - engine::CatWidth(w) * 2, false, true, 1, 1};

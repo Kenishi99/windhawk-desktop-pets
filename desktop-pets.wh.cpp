@@ -787,7 +787,7 @@ constexpr uint32_t kPalette[] = {
     0xFF7A4FB5,  // witch purple
 };
 
-constexpr int kFrameCount = 117;
+constexpr int kFrameCount = 119;
 
 // One past the last frame is the end of the data.
 constexpr uint16_t kFrameOffsets[] = {
@@ -800,7 +800,7 @@ constexpr uint16_t kFrameOffsets[] = {
     15437, 15539, 15638, 15884, 16140, 16399, 16666, 16908, 17173, 17432, 17692, 17776,
     17882, 17982, 18083, 18188, 18453, 18721, 18990, 19262, 19508, 19755, 19991, 20231,
     20474, 20711, 20794, 20871, 20955, 21197, 21440, 21696, 21947, 22193, 22437, 22689,
-    22830, 22978, 23211, 23413, 23647, 23824, 24002, 24183, 24417, 24635,
+    22830, 22978, 23211, 23413, 23647, 23824, 24002, 24183, 24417, 24635, 24889, 25133,
 };
 
 constexpr uint8_t kFrameData[] = {
@@ -2343,7 +2343,38 @@ constexpr uint8_t kFrameData[] = {
     0x13, 0x11, 0x62, 0x01, 0x52, 0x01, 0x22, 0x01, 0x70, 0x01, 0x13, 0x21, 0x62, 0x01, 0x52, 0x01,
     0x12, 0x01, 0x70, 0x01, 0x42, 0x01, 0x62, 0x01, 0x42, 0x01, 0x22, 0x01, 0x70, 0x01, 0x42, 0x01,
     0x62, 0x51, 0x24, 0x01, 0x80, 0x01, 0x02, 0x21, 0x00, 0x21, 0x22, 0x21, 0x00, 0x01, 0x03, 0x11,
-    0x04, 0x01, 0xA0, 0x01, 0x60, 0x21, 0x40, 0x01, 0x10, 0x01, 0x80,
+    0x04, 0x01, 0xA0, 0x01, 0x60, 0x21, 0x40, 0x01, 0x10, 0x01, 0x80, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30, 0x01, 0x20, 0x01, 0xF0, 0x90, 0x01, 0x02, 0x01, 0x00,
+    0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x12, 0x11, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x06, 0x02, 0x01,
+    0x02, 0x06, 0x02, 0x01, 0xF0, 0x70, 0x01, 0x02, 0x03, 0x02, 0x03, 0x12, 0x01, 0xF0, 0x60, 0x01,
+    0x72, 0x01, 0xF0, 0x40, 0x01, 0x42, 0x07, 0x09, 0x12, 0x01, 0xF0, 0x40, 0x01, 0x42, 0x07, 0x02,
+    0x05, 0x02, 0x01, 0xF0, 0x30, 0x21, 0x42, 0x15, 0x06, 0x01, 0xF0, 0x10, 0x11, 0x12, 0x01, 0x42,
+    0x25, 0x01, 0xF0, 0x00, 0x01, 0x42, 0x01, 0x42, 0x11, 0xF0, 0x10, 0x01, 0x52, 0x41, 0xF0, 0x20,
+    0x01, 0x52, 0x25, 0x01, 0xF0, 0x40, 0x01, 0x52, 0x25, 0x01, 0xF0, 0x10, 0x31, 0x52, 0x25, 0x01,
+    0xF0, 0x00, 0x01, 0x22, 0x01, 0x52, 0x31, 0xA0, 0x01, 0x30, 0x01, 0x22, 0x03, 0x01, 0x42, 0x01,
+    0x22, 0x01, 0x90, 0x01, 0x03, 0x01, 0x10, 0x01, 0x22, 0x03, 0x02, 0x01, 0x42, 0x01, 0x22, 0x01,
+    0x80, 0x01, 0x23, 0x01, 0x00, 0x01, 0x12, 0x03, 0x12, 0x01, 0x42, 0x01, 0x22, 0x01, 0x80, 0x01,
+    0x23, 0x01, 0x00, 0x01, 0x02, 0x03, 0x22, 0x03, 0x01, 0x32, 0x01, 0x22, 0x01, 0x80, 0x01, 0x22,
+    0x01, 0x00, 0x01, 0x03, 0x22, 0x03, 0x02, 0x01, 0x32, 0x01, 0x22, 0x01, 0x80, 0x01, 0x22, 0x01,
+    0x00, 0x01, 0x62, 0x11, 0x12, 0x01, 0x22, 0x01, 0x90, 0x01, 0x12, 0x21, 0x82, 0x31, 0x12, 0x01,
+    0x90, 0x01, 0x42, 0x01, 0x72, 0x01, 0x13, 0x01, 0x12, 0x01, 0xA0, 0x01, 0x42, 0x01, 0x62, 0x01,
+    0x13, 0x01, 0x14, 0x01, 0xB0, 0x01, 0x02, 0x21, 0x00, 0x21, 0x12, 0x31, 0x03, 0x01, 0x04, 0x01,
+    0xD0, 0x01, 0x60, 0x11, 0x30, 0x01, 0x00, 0x01, 0xA0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0x90, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01,
+    0x02, 0x01, 0x00, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x06, 0x02, 0x01, 0x02, 0x06, 0x01, 0xF0,
+    0x80, 0x01, 0x02, 0x03, 0x02, 0x03, 0x02, 0x01, 0xF0, 0x70, 0x01, 0x62, 0x01, 0xF0, 0x50, 0x01,
+    0x82, 0x01, 0xF0, 0x40, 0x01, 0x42, 0x11, 0x12, 0x01, 0xF0, 0x00, 0x41, 0x42, 0x25, 0x06, 0x01,
+    0xF0, 0x01, 0x32, 0x01, 0x42, 0x35, 0x01, 0xE0, 0x01, 0x52, 0x01, 0x42, 0x15, 0x01, 0xE0, 0x01,
+    0x72, 0x11, 0x12, 0x21, 0xF0, 0x01, 0x62, 0x15, 0x21, 0xF0, 0x20, 0x01, 0x52, 0x35, 0x01, 0xF0,
+    0x00, 0x21, 0x62, 0x35, 0x01, 0xF0, 0x01, 0x12, 0x01, 0x62, 0x21, 0x05, 0x01, 0x80, 0x11, 0x30,
+    0x01, 0x22, 0x01, 0x52, 0x01, 0x22, 0x11, 0x70, 0x01, 0x13, 0x01, 0x10, 0x01, 0x22, 0x03, 0x02,
+    0x01, 0x42, 0x01, 0x22, 0x01, 0x80, 0x01, 0x13, 0x01, 0x10, 0x01, 0x12, 0x03, 0x12, 0x01, 0x42,
+    0x01, 0x22, 0x01, 0x80, 0x01, 0x12, 0x01, 0x10, 0x01, 0x02, 0x03, 0x22, 0x01, 0x42, 0x01, 0x22,
+    0x01, 0x80, 0x01, 0x12, 0x01, 0x10, 0x01, 0x03, 0x22, 0x03, 0x02, 0x01, 0x32, 0x01, 0x22, 0x01,
+    0x80, 0x01, 0x22, 0x01, 0x00, 0x01, 0x62, 0x01, 0x22, 0x01, 0x22, 0x01, 0x90, 0x01, 0x12, 0x21,
+    0x72, 0x41, 0x12, 0x01, 0x90, 0x01, 0x42, 0x01, 0x72, 0x01, 0x13, 0x01, 0x12, 0x01, 0xA0, 0x01,
+    0x42, 0x01, 0x62, 0x01, 0x13, 0x01, 0x14, 0x01, 0xB0, 0x01, 0x02, 0x21, 0x00, 0x21, 0x12, 0x31,
+    0x03, 0x01, 0x04, 0x01, 0xD0, 0x01, 0x60, 0x11, 0x30, 0x01, 0x00, 0x01, 0xA0,
 };
 
 enum Anim {
@@ -2389,6 +2420,7 @@ enum Anim {
     kJump,
     kLoafIdle,
     kSettle,
+    kBoop,
     kAnimCount,
 };
 
@@ -2511,6 +2543,8 @@ constexpr cat::Anchor kFrameAnchors[kFrameCount] = {
     {22, 14, true},  // loaf_idle
     {21, 10, true},  // settle
     {22, 12, true},  // settle
+    {23, 8, true},  // boop
+    {24, 8, true},  // boop
 };
 
 // first frame, frame count, ms per frame, loops
@@ -2557,6 +2591,7 @@ constexpr cat::AnimInfo kAnims[kAnimCount] = {
     {109, 3, 150, false},  // jump
     {112, 3, 1000, true},  // loaf_idle
     {115, 2, 120, false},  // settle
+    {117, 2, 220, false},  // boop
 };
 
 }  // namespace sprites
@@ -2663,6 +2698,9 @@ constexpr int kMaxDancePercent = 200;
 constexpr double kHungryMeowWeight = 40.0;
 constexpr double kHungrySeekWeight = 60.0;
 constexpr uint64_t kGiftStaysMs = 30 * 60 * 1000;
+// Friends saying hello.
+constexpr double kBoopWidths = 0.85;  // nose to nose at this distance
+constexpr uint64_t kBoopMs = 1500;
 
 enum class Activity {
     Walk, Trot, Sit, Loaf, LieDown, Sleep, WakeUp,
@@ -2672,6 +2710,7 @@ enum class Activity {
     LookUp, Ready, Leap,  // jumping onto (and off) windows
     ScratchUp,            // up on the hind legs, scratching an edge
     Eat,
+    Greet,                // nose to nose with another pet
 };
 
 enum class ToyKind { None, Butterfly, Yarn, Gift, Bowl };
@@ -2730,6 +2769,7 @@ struct FriendView {
     int dir;
     int id;  // stable index of that pet
     double floor;  // what it stands on, 0 = the taskbar
+    bool greeting;  // leaning in for a nose boop
 };
 
 // The top edge of a window a pet can jump onto. x0/x1 are where the edge
@@ -2902,6 +2942,7 @@ struct CatState {
     bool batHit;  // the paw has already touched the toy this swat
     bool groomNext;   // licks its lips, then washes
     bool watching;    // a butterfly is close, eyes up and on it
+    uint64_t answerCooldownUntilMs;  // just booped noses, no boop back yet
 };
 
 inline CatState AddLove(CatState s, const World& w, double amount, uint64_t now);
@@ -2940,6 +2981,7 @@ inline const wchar_t* ActivityName(Activity a) {
         case Activity::Leap: return L"leap";
         case Activity::ScratchUp: return L"scratch an edge";
         case Activity::Eat: return L"eat";
+        case Activity::Greet: return L"greet";
     }
     return L"?";
 }
@@ -3275,6 +3317,11 @@ inline int CurrentFrame(const CatState& s, uint64_t now) {
     if (s.anim == sprites::kGroom) {
         return anim.firstFrame + GroomFrame(s, elapsed);
     }
+    if (s.anim == sprites::kBoop) {
+        // Leans in, holds the nose touch with eyes shut, leans back.
+        bool touching = elapsed >= (uint64_t)anim.frameMs && elapsed + 300 < kBoopMs;
+        return anim.firstFrame + (touching ? 1 : 0);
+    }
     if (s.anim == sprites::kEat) {
         // A sniff first, then chewing.
         if (elapsed < kSniffMs) {
@@ -3370,6 +3417,7 @@ inline bool IsSittingAnim(int anim) {
         case sprites::kBlink:
         case sprites::kLoaf:
         case sprites::kBat:
+        case sprites::kBoop:
             return true;
         default:
             return false;
@@ -4168,16 +4216,26 @@ inline CatState StartWalkToFriend(CatState s, const World& w, uint64_t now,
     return StartWalkTo(s, w, now, f.x + side * CatWidth(w) * 0.9, trot);
 }
 
-inline CatState GreetFriend(CatState s, const FriendView& f, uint64_t now) {
+
+// Hello! Steps up close first if needed, then leans in nose to nose.
+inline CatState GreetFriend(CatState s, const World& w, const FriendView& f, uint64_t now,
+                            bool inPlace = false) {
+    double width = CatWidth(w);
+    double side = s.x < f.x ? -1.0 : 1.0;
+    double spot = Clamp(f.x + side * width * kBoopWidths, w.minX, MaxX(w));
+    if (!inPlace && fabs(s.x - f.x) > width * 0.95 && fabs(spot - s.x) > 2.0 &&
+        !w.stayStill) {
+        return StartWalkTo(s, w, now, spot, false);  // greets once there
+    }
     s.rng = NextRandom(s.rng);
     s.greetCooldownUntilMs = now + RandomBetween(s.rng, 120000, 360000);
     if (f.id >= 0 && f.id <= kMaxFriends) {
         s.meetings[f.id]++;
     }
-    s = StartSit(s, now);
     s.dir = f.x > s.x ? 1 : -1;
-    s.effect = Effect::Hearts;
-    s.effectStartMs = now;
+    s.answerCooldownUntilMs = now + 20000;  // so two pets don't boop forever
+    s = Enter(s, Activity::Greet, sprites::kBoop, false, now);
+    s.untilMs = s.startMs + kBoopMs;
     return s;
 }
 
@@ -4550,7 +4608,7 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     }
     // Just walked up to a friend that's awake: say hello.
     if (f && !f->asleep && friendDistance < width * 1.4 && now >= s.greetCooldownUntilMs) {
-        return GreetFriend(s, *f, now);
+        return GreetFriend(s, w, *f, now);
     }
 
     bool night = IsSleepyTime(w);
@@ -5183,6 +5241,14 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return StepLeap(s, now, w);
         case Activity::ScratchUp:
             return now < s.untilMs ? s : StartSit(s, now);
+        case Activity::Greet:
+            if (now < s.untilMs) {
+                return s;
+            }
+            s = StartSit(s, now);
+            s.effect = Effect::Hearts;
+            s.effectStartMs = now;
+            return s;
         case Activity::Eat:
             if (now < s.untilMs) {
                 s.toy.half = now > s.startMs + (s.untilMs - s.startMs) / 2;
@@ -5220,6 +5286,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Leap: return L"jumping";
         case Activity::ScratchUp: return L"sharpening claws";
         case Activity::Eat: return L"eating";
+        case Activity::Greet: return L"saying hi";
         default: break;
     }
     if (s.toy.perched) return L"wearing a butterfly";
@@ -5254,6 +5321,7 @@ inline uint32_t TickIntervalMs(const CatState& s) {
         case Activity::Meow:
         case Activity::Alert:
         case Activity::Yawn:
+        case Activity::Greet:
             return kCalmTickMs;
         default:
             return kFastTickMs;
@@ -5429,6 +5497,22 @@ inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now) {
 // Tag: when a friend comes running at this pet, it runs off too (after its
 // own reflex, and only if it's in the mood).
 inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    // A friend leaning in to say hi gets a nose boop back.
+    bool canAnswer = (IsPastime(s.activity) || s.activity == Activity::Purr ||
+                      s.activity == Activity::Meow) &&
+                     now >= s.answerCooldownUntilMs;
+    for (int i = 0; w.meetFriends && canAnswer && i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double d = s.x - f.x;
+        bool atMe = f.greeting && fabs(d) < CatWidth(w) * 1.4 && (d > 0) == (f.dir > 0);
+        if (!atMe) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 4.0 * dtSeconds) {
+            return GreetFriend(s, w, f, now, true);
+        }
+    }
     if (!w.meetFriends || !IsPastime(s.activity) || s.activity == Activity::Trot ||
         IsHurt(s, now) || s.needs.energy < 40 || w.stayStill) {
         return s;
@@ -7227,6 +7311,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.x = o.x;
         f.asleep = o.activity == engine::Activity::Sleep;
         f.trotting = o.activity == engine::Activity::Trot;
+        f.greeting = o.activity == engine::Activity::Greet;
         f.dir = o.dir;
         f.id = other->index;
         f.floor = o.floor;

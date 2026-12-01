@@ -843,5 +843,23 @@
         true
       ]
     ]
+  },
+  {
+    "name": "boop",
+    "frames": 2,
+    "ms": 220,
+    "loop": false,
+    "anchors": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        8,
+        true
+      ]
+    ]
   }
 ]

@@ -834,6 +834,10 @@ def animation_specs():
         ("loaf_idle", 1000, True, [F(loaf_frame, eyes="closed"), F(loaf_frame, ear="flick"),
                                    F(loaf_frame, eyes="happy")]),
         ("settle", 120, False, [F(settle_frame, 0), F(settle_frame, 1)]),
+        # Saying hello to another pet: leaning in, then nose to nose.
+        ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
+                              F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
+                                chest=0.5)]),
     ]
 
 
