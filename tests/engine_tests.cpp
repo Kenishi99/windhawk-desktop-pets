@@ -820,6 +820,36 @@ static void TestSelfCareHappens() {
     CHECK(chest && flank);
 }
 
+// Naps come in three looks, and each one gets in and out of it properly.
+static void TestSleepPoses() {
+    engine::World w = MakeWorld();
+    int seen[3] = {};
+    for (uint32_t seed = 1; seed <= 200; seed++) {
+        CatState s = engine::StartLieDown(engine::StartSit(CatWith({30, 30, 50}, seed), 0), 10,
+                                          false);
+        seen[s.sleepPose]++;
+        uint64_t now = 10;
+        s = Run(s, w, now, 10000, [](const CatState& c) { return c.activity == Activity::Sleep; },
+                &now);
+        CHECK(s.activity == Activity::Sleep);
+        int expected = s.sleepPose == engine::kOnItsSide ? sprites::kSleepSide
+                       : s.sleepPose == engine::kDozing  ? sprites::kDoze
+                                                         : sprites::kSleep;
+        CHECK(s.anim == expected);
+        if (s.sleepPose == engine::kOnItsSide) {
+            CHECK(s.leadCount == 1 && s.leadAnims[0] == sprites::kSprawl);
+            CatState up = engine::StartWakeUp(s, now + 100);
+            CHECK(up.leadCount == 1 && up.leadAnims[0] == sprites::kSprawl);
+        }
+        if (s.sleepPose == engine::kDozing) {
+            CHECK(engine::StartWakeUp(s, now + 100).anim == sprites::kBlink);
+        }
+        CatState away = engine::StartLieDown(CatWith({30, 30, 50}, seed), 0, true);
+        CHECK(away.sleepPose != engine::kDozing);  // long sleeps aren't dozes
+    }
+    CHECK(seen[0] > 60 && seen[1] > 30 && seen[2] > 20);
+}
+
 static void TestKneading() {
     engine::World w = MakeWorld();
     CatState bed = engine::StartKnead(CatWith({30, 30, 50}), 0, true);
@@ -1971,6 +2001,7 @@ int main() {
     TestStayHere();
     TestInviteButterfly();
     TestButterflyLandsOnPet();
+    TestSleepPoses();
     TestImportFromTaskbarCat();
     TestPetsReactInTheirOwnTime();
     TestLoveMeter();

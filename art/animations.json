@@ -845,6 +845,65 @@
     ]
   },
   {
+    "name": "sleep_side",
+    "frames": 3,
+    "ms": 1100,
+    "loop": true,
+    "anchors": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "sprawl",
+    "frames": 1,
+    "ms": 260,
+    "loop": false,
+    "anchors": [
+      [
+        23,
+        19,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "doze",
+    "frames": 3,
+    "ms": 1300,
+    "loop": true,
+    "anchors": [
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        17,
+        true
+      ]
+    ]
+  },
+  {
     "name": "run",
     "frames": 6,
     "ms": 70,

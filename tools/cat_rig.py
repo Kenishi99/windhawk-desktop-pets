@@ -376,6 +376,39 @@ def side_lying_frame():
     return stack(tail_layer, body, legs, head(24.0, 25.0))
 
 
+def side_sleep_frame(breath, twitch=0.0, head_up=False):
+    """Sprawled out on its side, fast asleep: legs stretched out in front,
+    head flat on the floor, belly rising and falling."""
+    legs = blank()
+    fill_stroke(legs, [(19.0, 28.0), (28.0 + twitch, 29.0 - twitch)], 2.0, "o")  # front
+    fill_stroke(legs, [(8.0, 28.0), (3.5, 29.4)], 2.0, "o")  # back, stretched out
+    legs = recolour(legs, "l", lambda x, y: x >= 26 + twitch or x <= 4)
+    legs = outlined(legs)
+    body = blank()
+    fill_ellipse(body, 13.5, 26.2 - breath * 0.4, 9.6, 4.0 + breath * 0.5, "o")
+    body = tabby_stripes(body, 22, depth=2)
+    body = recolour(body, "c", lambda x, y: y >= 28)
+    body = outlined(body)
+    tail_layer = tail([(4.5, 26.0), (1.5, 24.5), (0.8, 22.5)], width=2.0)
+    face = head(23.0, 22.5, eyes="open") if head_up else head(23.5, 25.5, eyes="closed")
+    frame = stack(tail_layer, legs, body, face)
+    # Flat on the floor: down by one row so the belly touches it.
+    HEAD_LOG[-1] = (HEAD_LOG[-1][0], HEAD_LOG[-1][1] + 1, HEAD_LOG[-1][2])
+    return [blank()[0]] + frame[:-1]
+
+
+def doze_frame(nod):
+    """Dozing in the loaf, head slowly sinking."""
+    body = blank()
+    fill_ellipse(body, 14.5, 25.2, 9.0, 5.0, "o")
+    body = tabby_stripes(body, 20, every=3, depth=2)
+    body = recolour(body, "c", lambda x, y: x >= 20 and y >= 25)
+    body = outlined(body)
+    tail_layer = tail([(6.0, 28.8), (12.0, 29.7), (18.5, 29.5)], width=2.2)
+    face = head(22.0, 19.5 + nod, eyes="closed")
+    return stack(tail_layer, body, face)
+
+
 def belly_up_frame(kick=0):
     paws = blank()
     for hip_x, tip_dx in ((10.5, -1), (13.5, 0), (17.5, 1), (20.5, 0)):
@@ -863,6 +896,10 @@ def animation_specs():
                                    F(loaf_frame, eyes="happy")]),
         ("settle", 120, False, [F(settle_frame, 0), F(settle_frame, 1)]),
         # Saying hello to another pet: leaning in, then nose to nose.
+        ("sleep_side", 1100, True, [F(side_sleep_frame, 0), F(side_sleep_frame, 1),
+                                    F(side_sleep_frame, 0, twitch=1.5)]),
+        ("sprawl", 260, False, [F(side_sleep_frame, 0, head_up=True)]),
+        ("doze", 1300, True, [F(doze_frame, 0.0), F(doze_frame, 0.8), F(doze_frame, 2.0)]),
         ("run", 70, True, [F(run_frame, i) for i in range(6)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
