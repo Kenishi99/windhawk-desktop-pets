@@ -2536,6 +2536,10 @@ constexpr uint64_t kButterflyStaysMs = 90000;
 constexpr uint64_t kButterflyFleeMs = 8000;
 constexpr double kButterfliesPerHour = 12.0;  // while the cat is awake
 constexpr uint32_t kCatchChancePercent = 35;
+constexpr double kButterflyLandsPerSecond = 0.12;  // near a pet sitting still
+constexpr uint64_t kPerchMinMs = 4000;
+constexpr uint64_t kPerchMaxMs = 10000;
+constexpr double kWatchWidths = 6.0;
 constexpr double kYarnFrictionPerScale = 220.0;  // px/s^2
 constexpr double kYarnBounce = 0.6;
 constexpr double kBatMinPerScale = 160.0;
@@ -2577,6 +2581,8 @@ struct Toy {
     uint64_t untilMs;      // gone after this
     uint64_t playUntilMs;  // yarn: the cat plays with it until then
     bool fleeing;          // butterfly that has been pounced at
+    bool perched;          // butterfly resting on the pet's head
+    uint64_t perchUntilMs;
     bool empty;            // bowl: licked clean
     bool half;             // bowl: half eaten
 };
@@ -2788,6 +2794,7 @@ struct CatState {
     int batsInRow;
     bool batHit;  // the paw has already touched the toy this swat
     bool groomNext;   // licks its lips, then washes
+    bool watching;    // a butterfly is close, eyes up and on it
 };
 
 inline CatState AddLove(CatState s, const World& w, double amount, uint64_t now);
@@ -3117,6 +3124,10 @@ inline int CurrentFrame(const CatState& s, uint64_t now) {
     }
     const cat::AnimInfo& anim = sprites::kAnims[s.anim];
     uint64_t elapsed = AnimElapsed(s, now);
+    if (s.watching && s.anim == sprites::kSit && elapsed > 600) {
+        // Eyes up, on the butterfly.
+        return sprites::kAnims[sprites::kSitIdle].firstFrame + 1;
+    }
     if (s.anim == sprites::kSit || s.anim == sprites::kLoaf || s.anim == sprites::kSleep) {
         int idle = IdleFrame(s, now, elapsed);
         if (idle >= 0) {
@@ -3571,19 +3582,79 @@ inline CatState MaybeSpawnButterfly(CatState s, const World& w, uint64_t now,
     return RandomUnit(s.rng) < chance ? SpawnButterfly(s, w, now) : s;
 }
 
+inline bool IsRestingStill(Activity a) {
+    return a == Activity::Sit || a == Activity::Loaf || a == Activity::Sleep;
+}
+
+// A butterfly near a pet that sits still may land on its head for a little
+// while. It takes off when the pet moves, or when it has rested enough.
+inline CatState StepButterfly(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    s.watching = false;
+    if (s.toy.kind != ToyKind::Butterfly) {
+        return s;
+    }
+    double catWidth = CatWidth(w);
+    double d = ToyCenter(s, w) - (s.x + catWidth / 2);
+    Toy& t = s.toy;
+    if (t.perched) {
+        if (IsRestingStill(s.activity) && now < t.perchUntilMs && w.toysEnabled) {
+            // Sits between the ears and goes wherever the head goes.
+            POINT head = HeadOnCanvas(s, now);
+            int top = head.y - cat::kEffectHeadroom;
+            t.x = s.x + (head.x - cat::kSpriteSize / 2) * w.scale;
+            t.lift = s.floor + s.lift + (cat::kSpriteSize - 1 - top) * w.scale;
+            t.untilMs = now + kButterflyStaysMs;
+            s.watching = true;
+            return s;
+        }
+        t.perched = false;
+        t.spawnMs = now;
+        t.baseLift = t.lift - s.floor;
+        t.fleeing = true;  // up and away, no hunting it right now
+        s.rng = NextRandom(s.rng);
+        t.vx = ((s.rng & 1) ? 1 : -1) * kButterflySpeedPerScale * w.scale;
+        t.untilMs = now + kButterflyFleeMs;
+        s.huntCooldownUntilMs = now + kHuntCooldownMs;
+        return s;
+    }
+    s.watching = !t.fleeing && fabs(d) < catWidth * kWatchWidths;
+    if (t.fleeing || !IsRestingStill(s.activity) || fabs(d) > catWidth * 1.5 ||
+        now < t.spawnMs + 3000 || s.floor > 0) {
+        return s;
+    }
+    s.rng = NextRandom(s.rng);
+    if (RandomUnit(s.rng) < kButterflyLandsPerSecond * dtSeconds) {
+        t.perched = true;
+        s.rng = NextRandom(s.rng);
+        t.perchUntilMs = now + RandomBetween(s.rng, kPerchMinMs, kPerchMaxMs);
+        t.vx = s.dir * fabs(t.vx);
+    }
+    return s;
+}
+
 inline Toy StepToy(Toy t, double dtSeconds, const World& w, uint64_t now) {
     if (t.kind != ToyKind::None && now >= t.untilMs) {
         return Toy{};
     }
     switch (t.kind) {
         case ToyKind::Butterfly: {
-            t.x += t.vx * dtSeconds;
+            if (t.perched) {
+                return t;  // the pet carries it, see StepButterfly
+            }
+            constexpr double kTau = 2 * 3.14159265358979;
+            double age = (double)(now - t.spawnMs);
+            // It doesn't fly in a straight line: it dawdles, nearly stops in
+            // the air for a moment, then hurries on, and drifts up and down.
+            double hurry = 0.5 + 0.5 * sin(age / 2700.0 * kTau + 1.3);
+            double pace = t.fleeing ? 1.0 : 0.15 + 0.85 * hurry * hurry;
+            t.x += t.vx * pace * dtSeconds;
             if (t.fleeing) {
                 t.baseLift += kButterflyFleeClimbPerScale * w.scale * dtSeconds;
             }
-            double phase = (double)(now - t.spawnMs) / kButterflyBobMs;
-            double bob = sin(phase * 2 * 3.14159265358979) * kButterflyBobPerScale * w.scale;
-            t.lift = t.baseLift + bob > 0 ? t.baseLift + bob : 0;
+            double bob = sin(age / kButterflyBobMs * kTau) * kButterflyBobPerScale * w.scale;
+            double drift = sin(age / 4300.0 * kTau) * 4.0 * w.scale;
+            double lift = t.baseLift + bob + drift;
+            t.lift = lift > 2.0 * w.scale ? lift : 2.0 * w.scale;
             double margin = CatWidth(w) * 2;
             if (t.x < w.minX - margin || t.x > MaxX(w) + margin) {
                 return Toy{};
@@ -3617,8 +3688,21 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
     double d = ToyCenter(s, w) - (s.x + catWidth / 2);
     switch (s.toy.kind) {
         case ToyKind::Butterfly:
+            if (s.toy.perched) {
+                return s;
+            }
+            if (s.activity == Activity::Sit && now > s.startMs + 1200 &&
+                (d >= 0 ? 1 : -1) != s.dir && fabs(d) > catWidth * 0.7 &&
+                fabs(d) < catWidth * kWatchWidths) {
+                // Turns round to keep it in sight.
+                uint64_t until = s.untilMs;
+                s.dir = -s.dir;
+                s = Enter(s, Activity::Sit, sprites::kSit, false, now);
+                s.untilMs = until;
+                return s;
+            }
             if (w.stayStill || s.toy.fleeing || now < s.huntCooldownUntilMs ||
-                s.activity == Activity::Bat) {
+                s.activity == Activity::Bat || s.toy.x < w.minX || s.toy.x > MaxX(w)) {
                 return s;
             }
             if (fabs(d) < catWidth * kHuntWidths && fabs(d) > catWidth * 0.5) {
@@ -3710,8 +3794,16 @@ inline CatState ResolveToyHunt(CatState s, const World& w, uint64_t now) {
     double d = ToyCenter(s, w) - (s.x + CatWidth(w) / 2);
     s.rng = NextRandom(s.rng);
     if (fabs(d) < CatWidth(w) && s.rng % 100 < kCatchChancePercent) {
-        s.toy = Toy{};
+        // Got it! It flutters out between the paws, not a scale missing.
         s.proud = true;
+        s.toy.x = s.x + s.dir * CatWidth(w) * 0.3;
+        s.toy.baseLift = 1.0 * w.scale;
+        s.toy.fleeing = true;
+        // Off into the open, not into the end of the range.
+        int away = s.x - w.minX < CatWidth(w) ? 1 : MaxX(w) - s.x < CatWidth(w) ? -1 : s.dir;
+        s.toy.vx = away * kButterflySpeedPerScale * w.scale;
+        s.toy.untilMs = now + kButterflyFleeMs;
+        s.huntCooldownUntilMs = now + kButterflyFleeMs;
         return s;
     }
     s.toy.fleeing = true;
@@ -3788,6 +3880,10 @@ inline ToyDraw CurrentToyFrame(const CatState& s, uint64_t now, int scale) {
     switch (s.toy.kind) {
         case ToyKind::Butterfly: {
             const cat::AnimInfo& a = sprites::kAnims[sprites::kButterfly];
+            if (s.toy.perched) {
+                // Resting: the wings open and close slowly.
+                return {a.firstFrame + (now % 1600 < 1100 ? 0 : 1), s.toy.vx < 0};
+            }
             return {a.firstFrame + cat::FrameInAnim(a, now - s.toy.spawnMs), s.toy.vx < 0};
         }
         case ToyKind::Yarn: {
@@ -4815,6 +4911,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     bool userAway = IsUserAway(w);
 
     s.toy = StepToy(s.toy, dtSeconds, w, now);
+    s = StepButterfly(s, w, now, dtSeconds);
     s = MaybeSpawnButterfly(s, w, now, dtSeconds);
     if (userAway && IsPastime(s.activity)) {
         return StartLieDown(s, now, true);

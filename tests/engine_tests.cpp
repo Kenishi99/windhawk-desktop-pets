@@ -909,11 +909,46 @@ static void TestCatHuntsButterfly() {
         s = RunUntil(s, w, &now, 5000, [](const CatState& c) {
             return c.activity == Activity::Land || c.activity == Activity::Meow;
         });
-        caught += s.toy.kind == engine::ToyKind::None;
-        escaped += s.toy.kind == engine::ToyKind::Butterfly && s.toy.fleeing;
+        caught += s.proud || s.activity == Activity::Meow;
+        escaped += !(s.proud || s.activity == Activity::Meow) &&
+                   s.toy.kind == engine::ToyKind::Butterfly && s.toy.fleeing;
     }
     CHECK(caught + escaped == 120);
     CHECK(caught > 15 && caught < 70);  // roughly kCatchChancePercent
+}
+
+// A butterfly may rest on the head of a pet that sits still, rides along
+// with it and flies off once the pet gets going.
+static void TestButterflyLandsOnPet() {
+    engine::World w = ToyWorld();
+    w.stayStill = true;  // no hunting, just sitting
+    int landed = 0;
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        CatState s = engine::StartSit(CatWith({80, 30, 50}, seed, 500), 0);
+        s.untilMs = 600000;
+        s = engine::SpawnButterfly(s, w, 0);
+        s.toy.x = s.x;
+        s.toy.vx = 0.0;
+        s.toy.spawnMs = 0;
+        uint64_t now = 3000;
+        for (int i = 0; i < 3000 && !s.toy.perched; i++) {
+            now += 33;
+            s = engine::StepButterfly(s, w, now, 0.033);
+        }
+        if (!s.toy.perched) {
+            continue;
+        }
+        landed++;
+        CHECK(s.watching);
+        s = engine::StepButterfly(s, w, now + 33, 0.033);
+        double headTop = s.toy.lift / w.scale;
+        CHECK(headTop > 10 && headTop < 32);  // up on the head, not on the floor
+        CHECK(fabs(s.toy.x - s.x) < engine::CatWidth(w) * 0.5);
+        s = engine::StartWalk(s, w, now + 66, false);
+        s = engine::StepButterfly(s, w, now + 99, 0.033);
+        CHECK(!s.toy.perched && s.toy.fleeing);
+    }
+    CHECK(landed >= 15);
 }
 
 static void TestCaughtButterflyMakesCatProud() {
@@ -922,15 +957,16 @@ static void TestCaughtButterflyMakesCatProud() {
     s.toy.x = 500;
     s = engine::StartLand(s, 0);
     s.huntingToy = true;
-    for (uint32_t seed = 1; seed < 500 && s.toy.kind != engine::ToyKind::None; seed++) {
+    for (uint32_t seed = 1; seed < 500 && !s.proud; seed++) {
         CatState attempt = s;
         attempt.rng = seed;
         attempt = engine::ResolveToyHunt(attempt, w, 0);
-        if (attempt.toy.kind == engine::ToyKind::None) {
+        if (attempt.proud) {
             s = attempt;
         }
     }
-    CHECK(s.toy.kind == engine::ToyKind::None && s.proud);
+    // Caught, then let go: it flutters off up and away, unharmed.
+    CHECK(s.proud && s.toy.kind == engine::ToyKind::Butterfly && s.toy.fleeing);
     s = engine::Step(s, engine::kLandMs, 0.03, w);
     CHECK(s.activity == Activity::Meow && s.effect == engine::Effect::Hearts);
 }
@@ -1907,6 +1943,7 @@ int main() {
     TestDates();
     TestStayHere();
     TestInviteButterfly();
+    TestButterflyLandsOnPet();
     TestImportFromTaskbarCat();
     TestPetsReactInTheirOwnTime();
     TestLoveMeter();
