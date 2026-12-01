@@ -21,7 +21,9 @@ and purr out loud (off by default).
 1. Copy all of `desktop-pets.wh.cpp`.
 2. First time: Windhawk, **Create a New Mod**, select all, paste, **Compile Mod**, **Exit Editing Mode**.
    Updating: **Installed Mods**, Desktop Pets, **Details**, **Edit**, select all, paste, **Compile Mod**.
-3. Settings are under the mod's **Details**, then **Settings**.
+3. Settings: right-click a pet and pick **Settings...** for the pets' own settings
+   window, or use the mod's **Details**, then **Settings** in Windhawk. Both change
+   the same settings. Whatever was changed last wins.
 
 ## What's where
 
@@ -60,6 +62,10 @@ The tests write the synthesised sounds to `build/*.wav` so you can listen to the
   why it can be tested without a screen.
 - Sprites are generated from shapes, run-length encoded into the source, and
   decoded once at startup.
+- `prefs` lists every setting once (key, label, range, page). Windhawk's settings
+  and the settings window both go through it. Values changed in the window are
+  kept in the mod's storage together with the Windhawk value they replaced, so a
+  later change in Windhawk is noticed and wins.
 - Sounds are synthesised at startup (pitch contour plus moving vowel formants for
   the meow, filtered pulsing noise for the purr) and played from memory.
 

@@ -1980,6 +1980,236 @@ static void TestGetsUpAndLiesDownSmoothly() {
     CHECK(early.x == s.x);
 }
 
+// Switching habits off in the settings really keeps them away.
+static void TestHabitsCanBeSwitchedOff() {
+    engine::World w = MakeWorld();
+    w.chaseTail = false;
+    w.kneading = false;
+    w.grooming = false;
+    w.sleepOnSide = false;
+    w.dozing = false;
+    w.gifts = false;
+    w.toysEnabled = true;
+    bool sawTail = false, sawKnead = false, sawGroom = false, sawOtherPose = false;
+    bool sawGift = false, slept = false;
+    for (uint32_t seed = 1; seed <= 6; seed++) {
+        CatState s = CatWith({60, 90, 40}, seed);
+        uint64_t now = 1000;
+        for (int i = 0; i < 6 * 60 * 60 * 30 / 6; i++) {  // about an hour, coarse ticks
+            now += 200;
+            s = engine::Step(s, now, 0.2, w);
+            sawTail = sawTail || s.activity == Activity::ChaseTail;
+            sawKnead = sawKnead || s.activity == Activity::Knead;
+            sawGroom = sawGroom || s.activity == Activity::Groom;
+            sawGift = sawGift || s.toy.kind == engine::ToyKind::Gift;
+            if (s.activity == Activity::Sleep) {
+                slept = true;
+                sawOtherPose = sawOtherPose || s.sleepPose != engine::kCurledUp;
+            }
+        }
+    }
+    CHECK(!sawTail);
+    CHECK(!sawKnead);
+    CHECK(!sawGroom);
+    CHECK(!sawGift);
+    CHECK(slept);
+    CHECK(!sawOtherPose);
+}
+
+static void TestNightAndMealHours() {
+    CHECK(engine::IsNight(23, 22, 6) && engine::IsNight(2, 22, 6) && !engine::IsNight(6, 22, 6));
+    CHECK(engine::IsNight(14, 13, 15) && !engine::IsNight(15, 13, 15) && !engine::IsNight(12, 13, 15));
+    CHECK(!engine::IsNight(3, 5, 5));  // same start and end: no night at all
+    CHECK(cat::MealKey(10, 7, 7, 18) == 20);
+    CHECK(cat::MealKey(10, 18, 7, 18) == 21);
+    CHECK(cat::MealKey(10, 8, 7, 18) == -1);
+}
+
+static void TestSettingsTable() {
+    using namespace prefs;
+    for (int i = 0; i < kOptionCount; i++) {
+        const Option& o = kOptions[i];
+        CHECK(o.label && o.label[0]);
+        CHECK(o.page >= 0 && o.page < kPageCount);
+        if (o.kind == Kind::Heading) {
+            CHECK(!o.key);
+            continue;
+        }
+        CHECK(o.key && o.key[0]);
+        CHECK((o.flag != nullptr) == (o.kind == Kind::Toggle));
+        CHECK((o.number != nullptr) == (o.kind != Kind::Toggle));
+        CHECK(FindOption(o.key) == i);  // keys are unique
+        int v = Get(o, kDefaultSettings);
+        CHECK(v >= o.min && v <= o.max);
+        CHECK(ClampValue(o, v) == v);
+        if (o.kind == Kind::Number) {
+            CHECK(o.step > 0 && (o.max - o.min) % o.step == 0);
+            CHECK(o.unit != nullptr);
+        }
+        if (o.kind == Kind::Choice) {
+            CHECK(o.choiceCount == o.max + 1);
+        }
+        if (o.needs) {
+            int n = FindOption(o.needs);
+            CHECK(n >= 0 && n != i);
+            if (n >= 0) {
+                CHECK(kOptions[n].page == o.page);  // greyed out next to what it needs
+            }
+        }
+        // Set and Get agree, and clamp.
+        Settings s = kDefaultSettings;
+        Set(o, s, o.max + 1000);
+        CHECK(Get(o, s) == o.max);
+        Set(o, s, o.min - 1000);
+        CHECK(Get(o, s) == (o.kind == Kind::Toggle ? 1 : o.min));
+    }
+    // Every page but the two special ones has settings.
+    for (int p = 0; p < kPageCount; p++) {
+        int count = 0;
+        for (int i = 0; i < kOptionCount; i++) {
+            count += kOptions[i].page == p && kOptions[i].kind != Kind::Heading;
+        }
+        CHECK((count > 0) == (p != kPagePets && p != kPageAbout));
+    }
+    Settings s = kDefaultSettings;
+    CHECK(IsActive(kOptions[FindOption(L"leftMargin")], s) == false);
+    s.roamZone = 2;
+    CHECK(IsActive(kOptions[FindOption(L"leftMargin")], s));
+    CHECK(IsActive(kOptions[FindOption(L"soundVolume")], s) == false);
+
+    wchar_t text[32];
+    FormatValue(kOptions[FindOption(L"nightStartHour")], 7, text, 32);
+    CHECK(wcscmp(text, L"07:00") == 0);
+    FormatValue(kOptions[FindOption(L"idleNapMinutes")], 0, text, 32);
+    CHECK(wcscmp(text, L"Never") == 0);
+    FormatValue(kOptions[FindOption(L"opacity")], 80, text, 32);
+    CHECK(wcscmp(text, L"80%") == 0);
+    FormatValue(kOptions[FindOption(L"catSize")], 3, text, 32);
+    CHECK(wcscmp(text, L"Large") == 0);
+}
+
+static void TestOverridesAndWindhawk() {
+    using prefs::kNoValue;
+    using prefs::Resolve;
+    // Nothing set in the window: Windhawk's value.
+    CHECK(Resolve(kNoValue, kNoValue, 5).value == 5 && !Resolve(kNoValue, kNoValue, 5).overridden);
+    // Set in the window while Windhawk said 5: the window wins.
+    CHECK(Resolve(9, 5, 5).value == 9 && Resolve(9, 5, 5).overridden && !Resolve(9, 5, 5).stale);
+    // Changed in Windhawk since: Windhawk wins and the old one goes.
+    CHECK(Resolve(9, 5, 7).value == 7 && Resolve(9, 5, 7).stale);
+    // Set back to what Windhawk says: nothing to keep.
+    CHECK(Resolve(5, 5, 5).value == 5 && !Resolve(5, 5, 5).overridden && Resolve(5, 5, 5).stale);
+
+    prefs::PetDef a[2] = {{L"Mango", 0, 0, false}, {L"Pixel", 2, 0, true}};
+    prefs::PetDef b[2] = {{L"Mango", 0, 0, false}, {L"Pixel", 3, 0, true}};
+    int sa = prefs::LineupSignature(a, 2);
+    CHECK(sa == prefs::LineupSignature(a, 2));
+    CHECK(sa != prefs::LineupSignature(b, 2));
+    CHECK(sa != prefs::LineupSignature(a, 1));
+    CHECK(sa >= 0 && sa != kNoValue);
+}
+
+static void TestFormatDate() {
+    wchar_t text[16];
+    for (int day : {1, 59, 365, 10957, 11016, 18000, 20454, 20789}) {
+        cat::FormatDate(day, text, 16);
+        CHECK(cat::ParseDate(text) == day);
+    }
+    cat::FormatDate(cat::DaysFromCivil(2024, 2, 29), text, 16);
+    CHECK(wcscmp(text, L"2024-02-29") == 0);
+    cat::FormatDate(0, text, 16);
+    CHECK(text[0] == L'\0');
+}
+
+static bool Inside(const prefs::ui::Box& inner, const prefs::ui::Box& outer) {
+    return inner.l >= outer.l && inner.r <= outer.r && inner.t >= outer.t && inner.b <= outer.b;
+}
+
+static bool Overlap(const prefs::ui::Box& a, const prefs::ui::Box& b) {
+    return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+}
+
+static void TestSettingsLayout() {
+    using namespace prefs::ui;
+    for (double k : {1.0, 1.25, 1.5, 2.0}) {
+        for (int size = 0; size < 2; size++) {
+            int w = Px(k, size == 0 ? kMinWidth : kDefaultWidth);
+            int h = Px(k, size == 0 ? kMinHeight : kDefaultHeight);
+            for (int page = 0; page < prefs::kPageCount; page++) {
+                Layout L = Compute(page, w, h, k, 0, page == prefs::kPagePets ? 8 : 0);
+                CHECK(L.contentHeight > 0);
+                for (int i = 0; i < prefs::kPageCount; i++) {
+                    CHECK(Inside(L.nav[i], L.sidebar));
+                    Target t = HitTest(L, page, (L.nav[i].l + L.nav[i].r) / 2,
+                                       (L.nav[i].t + L.nav[i].b) / 2);
+                    CHECK(t.hit == Hit::Nav && t.index == i);
+                }
+                for (int i = 0; i < L.rowCount; i++) {
+                    const Row& r = L.rows[i];
+                    CHECK(r.box.l >= L.sidebar.r && r.box.r <= w);
+                    CHECK(r.text.Width() >= Px(k, 150));  // room for the label
+                    CHECK(!Overlap(r.text, r.reset));
+                    if (i > 0) {
+                        CHECK(r.box.t >= L.rows[i - 1].box.b);
+                    }
+                    const prefs::Option& o = prefs::kOptions[r.option];
+                    auto centre = [&](const Box& b) {
+                        return HitTest(L, page, (b.l + b.r) / 2, (b.t + b.b) / 2);
+                    };
+                    CHECK(centre(r.reset).hit == Hit::Reset);
+                    if (o.kind == prefs::Kind::Toggle) {
+                        CHECK(Inside(r.toggle, r.box));
+                        CHECK(centre(r.toggle).hit == Hit::Toggle && centre(r.toggle).index == r.option);
+                    } else if (o.kind == prefs::Kind::Number) {
+                        CHECK(Inside(r.plus, r.box) && Inside(r.minus, r.box) && Inside(r.value, r.box));
+                        CHECK(!Overlap(r.minus, r.track) && !Overlap(r.track, r.plus) &&
+                              !Overlap(r.value, r.minus));
+                        CHECK(centre(r.minus).hit == Hit::Minus);
+                        CHECK(centre(r.plus).hit == Hit::Plus);
+                        CHECK(centre(r.track).hit == Hit::Track);
+                        CHECK(SliderValue(o, r.track, r.track.l - 50) == o.min);
+                        CHECK(SliderValue(o, r.track, r.track.r + 50) == o.max);
+                        int mid = SliderValue(o, r.track, (r.track.l + r.track.r) / 2);
+                        CHECK(mid > o.min && mid < o.max);
+                        CHECK((mid - o.min) % o.step == 0);
+                    } else {
+                        CHECK(Inside(r.choice, r.box));
+                        CHECK(centre(r.choice).hit == Hit::Choice);
+                    }
+                }
+                for (int i = 0; i < L.petCount; i++) {
+                    const PetCard& c = L.pets[i];
+                    CHECK(Inside(c.name, c.box) && Inside(c.birthday, c.box));
+                    CHECK(!Overlap(c.name, c.birthday));
+                    for (int j = 0; j < prefs::kCoatCount; j++) {
+                        CHECK(Inside(c.coats[j], c.box));
+                        Target t = HitTest(L, page, (c.coats[j].l + c.coats[j].r) / 2,
+                                           (c.coats[j].t + c.coats[j].b) / 2);
+                        CHECK(t.hit == Hit::PetCoat && t.index == i && t.sub == j);
+                    }
+                    CHECK(c.sameAge.Empty() == (i == 0));
+                    if (i > 0) {
+                        CHECK(Inside(c.remove, c.box) && !Overlap(c.remove, c.sameAgeLabel));
+                        CHECK(!Overlap(c.remove, c.birthday));
+                    }
+                }
+                if (page == prefs::kPageAbout) {
+                    CHECK(L.resetButton.r <= w - Px(k, 32));
+                }
+                // Scrolled to the end, the last thing is on screen.
+                int most = MaxScroll(L);
+                Layout end = Compute(page, w, h, k, most, page == prefs::kPagePets ? 8 : 0);
+                if (end.rowCount > 0) {
+                    CHECK(end.rows[end.rowCount - 1].box.b <= h);
+                }
+                if (page == prefs::kPagePets) {
+                    CHECK(end.addPet.b <= h);
+                }
+            }
+        }
+    }
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2069,6 +2299,12 @@ int main() {
     TestThrowAndHardLanding();
     TestClickZones();
     TestFriends();
+    TestHabitsCanBeSwitchedOff();
+    TestNightAndMealHours();
+    TestSettingsTable();
+    TestOverridesAndWindhawk();
+    TestFormatDate();
+    TestSettingsLayout();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
