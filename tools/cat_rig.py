@@ -490,12 +490,17 @@ def groom_frame(stage):
 
 
 def scratch_frame(k):
-    """Sitting, scratching behind the ear with a back leg."""
+    """Sitting, scratching behind the ear: the hind leg folds up past the
+    shoulder and the foot rubs behind the ear (k = where the foot is)."""
     tail_layer, haunch, torso, far_front = sit_parts()
     near_front = leg((20.5, 22.0), (20.8, 29.5), "o")
-    face = head(21.5, 12.0, eyes="happy")
-    back_leg = leg((12.5, 24.0), (17.0 + k, 10.5 - k), "o")
-    return stack(tail_layer, haunch, far_front, torso, near_front, face, back_leg)
+    face = head(21.8, 12.6, eyes="happy")
+    foot = [(17.5, 10.0), (18.5, 11.5), (17.0, 11.2)][k]
+    back_leg = blank()
+    fill_stroke(back_leg, [(12.5, 25.0), (18.5, 20.5), foot], 2.4, "o")
+    back_leg = outlined(recolour(back_leg, "l",
+                                 lambda x, y: math.hypot(x + 0.5 - foot[0], y + 0.5 - foot[1]) < 1.7))
+    return stack(tail_layer, haunch, far_front, torso, back_leg, near_front, face)
 
 
 def scratch_up_frame(k):
@@ -698,11 +703,17 @@ def gift_frame():
 
 
 def dance_frame(step):
-    """Sitting and bobbing to music: head and tail sway together."""
-    sway = [-1.0, 0.0, 1.0, 0.0][step]
-    tips = [(1.0, 21.5), (2.5, 21.0), (4.0, 21.5), (2.5, 21.0)]
-    return sit_frame(tips[step], eyes="happy", head_dx=sway, head_dy=abs(sway) * 0.6,
-                     near_lift=1.0 if step == 1 else 0.0)
+    """Bobbing to the beat, two beats per loop: the head dips to one side with
+    a paw tapping, comes up, then dips to the other side."""
+    dx = [-1.2, -0.6, 0.0, 0.6, 1.2, 0.6, 0.0, -0.6][step]
+    dy = [1.2, 0.3, -0.8, 0.3, 1.2, 0.3, -0.8, 0.3][step]
+    tips = [(0.5, 22.0), (1.5, 20.5), (2.5, 19.5), (3.5, 20.5),
+            (4.5, 22.0), (3.5, 20.5), (2.5, 19.5), (1.5, 20.5)]
+    near = {0: 2.0, 1: 1.0}.get(step, 0.0)
+    far = {4: 2.0, 5: 1.0}.get(step, 0.0)
+    eyes = "open" if step in (2, 6) else "happy"
+    return sit_frame(tips[step], eyes=eyes, head_dx=dx, head_dy=dy, near_lift=near,
+                     far_lift=far, chest=0.4 if dy > 1 else 0.0)
 
 
 NOTE = ["..ww.", "..w.w", "..w..", "www..", "www.."]
@@ -789,7 +800,8 @@ def animation_specs():
                               F(sit_frame, eyes="closed", mouth="small", head_dy=-0.6)]),
         # Played piece by piece by the mod: paw, face, ear, chest, flank.
         ("groom", 240, True, [F(groom_frame, i) for i in range(8)]),
-        ("scratch", 90, True, [F(scratch_frame, 0), F(scratch_frame, 1)]),
+        ("scratch", 80, True, [F(scratch_frame, 0), F(scratch_frame, 1), F(scratch_frame, 2),
+                               F(scratch_frame, 1)]),
         ("knead", 260, True, [F(sit_frame, eyes="happy", near_lift=2.0),
                               F(sit_frame, eyes="happy", far_lift=2.0)]),
         ("zzz", 600, True, [F(glyph_frame, Z_BIG), F(glyph_frame, Z_SMALL)]),
@@ -797,7 +809,7 @@ def animation_specs():
         ("butterfly", 120, True, [F(butterfly_frame, True), F(butterfly_frame, False)]),
         ("yarn", 1000, True, [F(yarn_frame, 0), F(yarn_frame, 1)]),
         ("gift", 1000, True, [F(gift_frame)]),
-        ("dance", 300, True, [F(dance_frame, i) for i in range(4)]),
+        ("dance", 150, True, [F(dance_frame, i) for i in range(8)]),
         ("note", 400, True, [F(glyph_frame, NOTE)]),
         ("fish", 1000, True, [F(glyph_frame, FISH_BUBBLE)]),
         ("hat_witch", 1000, True, [F(hat_frame, "witch")]),
