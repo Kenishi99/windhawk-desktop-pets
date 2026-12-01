@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.6.2
+// @version         0.7.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -18,8 +18,8 @@
 
 ![Desktop Pets](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/main/art/preview.gif)
 
-An orange pixel-art cat that lives on the Windows 11 taskbar, and soon some
-friends for it too.
+Little pixel-art cats that live on the Windows 11 taskbar. One orange cat to
+start with, and up to 7 friends in six coats if you like.
 
 Desktop Pets started out from [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
 by viraj-rgb. The cat and most of what it does come from there, so a big thank
@@ -79,8 +79,11 @@ the side of a window they can reach, or the edge of the screen.
 Between all that it grooms, scratches behind its ears, kneads before a nap,
 chases its own tail when bored, and stretches and yawns when it wakes up.
 
-Toys: now and then a butterfly flutters along the taskbar and the cat
-stalks it (it catches one about a third of the time). Pick "Play with yarn"
+Toys: now and then a butterfly flutters along the taskbar. The cat watches
+it, stalks it and pounces. When it catches one (about a third of the time)
+it lets it go again right away, so no butterfly ever gets hurt. Sitting
+still pays off too: sometimes a butterfly lands on its head and rests
+there for a bit. Pick "Play with yarn"
 from the right-click menu to toss it a ball of yarn; click the ball to send
 it rolling, right-click it (or the cat) to put it away. Once in a while the cat leaves you a gift (a toy mouse): click
 it to collect it.
@@ -109,7 +112,7 @@ renaming one starts it fresh.
 Coming from Taskbar Cat? The first time Desktop Pets starts, it offers to
 bring your cat over: its age, gifts, mood and name. You see exactly what
 changes before anything happens. You can do it again any time with
-"Bring over from Taskbar Cat..." in the right-click menu, and it only ever
+"From Taskbar Cat..." in the right-click popup, and it only ever
 adds: the older birthday and the higher gift count are kept. Taskbar Cat
 itself isn't touched, so you can always go back to it.
 
@@ -5095,7 +5098,8 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
 inline const wchar_t* MoodName(const CatState& s) {
     switch (s.activity) {
         case Activity::Sleep:
-        case Activity::LieDown: return L"asleep";
+        case Activity::LieDown:
+            return s.toy.perched ? L"napping, butterfly on top" : L"asleep";
         case Activity::Purr:
         case Activity::BellyUp: return L"happy";
         case Activity::Crouch:
@@ -5114,6 +5118,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Eat: return L"eating";
         default: break;
     }
+    if (s.toy.perched) return L"wearing a butterfly";
     if (s.hungry) return L"hungry";
     if (s.needs.energy < kTiredEnergy) return L"sleepy";
     if (s.needs.affection > kClingyAffection) return L"wants attention";

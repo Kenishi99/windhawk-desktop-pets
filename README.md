@@ -3,7 +3,7 @@
 ![Desktop Pets](art/preview.gif)
 
 A Windhawk mod with little pixel-art pets that live on the Windows 11 taskbar.
-Right now it's the orange cat, more pets are on the way.
+Right now that's cats: the orange one, plus up to 7 friends in six coats.
 
 This is based on [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
 by viraj-rgb. The cat, its art and most of what it does come from there.
@@ -13,7 +13,7 @@ It wanders, sits, loafs, grooms, scratches, kneads, chases its tail and naps
 belly roll, drag to pick it up by the scruff. Move the cursor fast near it and
 it pounces. It reacts to new windows and flashing taskbar buttons, greets you
 when you come back, dances to music, asks for food at mealtimes, plays with
-yarn, stalks butterflies, leaves you gifts, wears seasonal hats, and can meow
+yarn, stalks butterflies (and lets them go again), leaves you gifts, wears seasonal hats, and can meow
 and purr out loud (off by default).
 
 ## Install or update in Windhawk
