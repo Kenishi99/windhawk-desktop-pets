@@ -49,6 +49,8 @@ Playing with it:
   plaster and a little limp for a few minutes. It always heals, and a treat
   helps.
 - **Whizz the cursor** along the taskbar near it: it may crouch, wiggle and pounce.
+- **Rest the cursor** on the taskbar near it: after a moment it comes over
+  for a sniff, and if it likes you it rubs against it and purrs.
 - **Right-click** it for a little speech bubble: its portrait, mood, age,
   how much it likes you, and buttons to pet it, give a treat, nap or wake
   up, play with yarn, let a butterfly in, move over, "Stay here" (it keeps
@@ -202,6 +204,9 @@ auto-hidden taskbar or a fullscreen app.
   $name: React to new windows and flashing taskbar buttons
 - chaseCursor: true
   $name: Pounce on a fast-moving cursor
+- sniffCursor: true
+  $name: Come over to sniff a resting cursor
+  $description: Leave the cursor still on the taskbar near a pet and it comes to have a sniff
 - toys: true
   $name: Butterfly visits and gifts
   $description: The yarn ball from the right-click menu works either way
@@ -2882,6 +2887,10 @@ constexpr double kHungryMeowWeight = 40.0;
 constexpr double kHungrySeekWeight = 60.0;
 constexpr uint64_t kGiftStaysMs = 30 * 60 * 1000;
 constexpr double kRunStride = 1.6;  // a running frame covers this many walking ones
+// Sniffing a cursor that rests close to the pet's face.
+constexpr double kSniffReachWidths = 2.5;
+constexpr uint64_t kSniffAfterMs = 700;
+constexpr double kStillCursorPerScale = 40.0;
 // Friends saying hello.
 constexpr double kBoopWidths = 0.85;  // nose to nose at this distance
 constexpr uint64_t kBoopMs = 1500;
@@ -2895,6 +2904,7 @@ enum class Activity {
     ScratchUp,            // up on the hind legs, scratching an edge
     Eat,
     Greet,                // nose to nose with another pet
+    Sniff,                // sniffing your cursor
 };
 
 enum class ToyKind { None, Butterfly, Yarn, Gift, Bowl };
@@ -3000,6 +3010,7 @@ struct World {
     uint32_t idleNapSeconds;  // nap when the user is away this long; 0 = never
     bool nightAware;          // sleepier at night
     bool chaseCursor;         // hunts a fast cursor
+    bool sniffCursor;         // sniffs a cursor resting nearby
     ActivityLevel activityLevel;
     bool stayStill;
     bool cursorOnTaskbar;
@@ -3128,6 +3139,10 @@ struct CatState {
     bool watching;    // a butterfly is close, eyes up and on it
     uint64_t answerCooldownUntilMs;  // just booped noses, no boop back yet
     int sleepPose;    // SleepPose: how it sleeps this time
+    // Your cursor resting near its face gets a sniff.
+    uint64_t cursorStillSinceMs;
+    uint64_t sniffCooldownUntilMs;
+    bool sniffOnArrival;
 };
 
 enum SleepPose { kCurledUp, kOnItsSide, kDozing };
@@ -3169,6 +3184,7 @@ inline const wchar_t* ActivityName(Activity a) {
         case Activity::ScratchUp: return L"scratch an edge";
         case Activity::Eat: return L"eat";
         case Activity::Greet: return L"greet";
+        case Activity::Sniff: return L"sniff";
     }
     return L"?";
 }
@@ -4800,12 +4816,40 @@ inline CatState StartScratchEdge(CatState s, const World& w, uint64_t now, const
     return StartWalkTo(s, w, now, spot, false);
 }
 
+// Where the pet stands to put its nose to a cursor at cursorX.
+inline double SniffSpot(const CatState& s, const World& w) {
+    double side = w.cursorX >= s.x + CatWidth(w) / 2 ? 1.0 : -1.0;
+    return Clamp(w.cursorX - CatWidth(w) / 2 - side * CatWidth(w) * 0.42, w.minX, MaxX(w));
+}
+
+inline bool CursorRestsNearby(const CatState& s, const World& w) {
+    double d = fabs(w.cursorX - (s.x + CatWidth(w) / 2));
+    return w.sniffCursor && w.cursorOnTaskbar && !w.hovered && s.floor <= 0 &&
+           w.cursorSpeed < kStillCursorPerScale * w.scale && d > CatWidth(w) * 0.3 &&
+           d < CatWidth(w) * kSniffReachWidths;
+}
+
+inline CatState StartSniff(CatState s, const World& w, uint64_t now) {
+    s.sniffOnArrival = false;
+    s.dir = w.cursorX >= s.x + CatWidth(w) / 2 ? 1 : -1;
+    s = Enter(s, Activity::Sniff, sprites::kBoop, false, now);
+    s.untilMs = s.startMs + kBoopMs;
+    return s;
+}
+
 inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     const Needs& n = s.needs;
     const Personality& me = s.me;
     bool hurt = IsHurt(s, now);
     double width = CatWidth(w);
 
+    // Walked over to your cursor: a sniff, if it's still there.
+    if (s.sniffOnArrival) {
+        s.sniffOnArrival = false;
+        if (CursorRestsNearby(s, w) || fabs(SniffSpot(s, w) - s.x) < 4.0 * w.scale) {
+            return StartSniff(s, w, now);
+        }
+    }
     // Arrived where we wanted to nap (a favourite spot or next to a friend).
     if (s.napOnArrival) {
         s.napOnArrival = false;
@@ -5205,6 +5249,27 @@ inline CatState ReactToCursor(CatState s, const World& w, uint64_t now, double d
             return StartCrouch(s, w, now);
         }
     }
+    // Your cursor sits still near it: it comes over for a sniff.
+    if (CursorRestsNearby(s, w)) {
+        if (!s.cursorStillSinceMs) {
+            s.cursorStillSinceMs = now;
+        }
+    } else {
+        s.cursorStillSinceMs = 0;
+    }
+    if (interruptible && !wary && s.cursorStillSinceMs && !s.sniffOnArrival &&
+        now - s.cursorStillSinceMs >= kSniffAfterMs + s.me.reflexMs &&
+        now >= s.sniffCooldownUntilMs) {
+        s.rng = NextRandom(s.rng);
+        s.sniffCooldownUntilMs = now + RandomBetween(s.rng, 45000, 120000);
+        double spot = SniffSpot(s, w);
+        if (fabs(spot - s.x) > 3.0 * w.scale && !w.stayStill) {
+            s = StartWalkTo(s, w, now, spot, false);
+            s.sniffOnArrival = true;
+            return s;
+        }
+        return StartSniff(s, w, now);
+    }
     bool watching = s.activity == Activity::Sit || s.activity == Activity::Loaf ||
                     s.activity == Activity::Purr || s.activity == Activity::Meow;
     if (watching && CursorIsNear(s, w)) {
@@ -5463,6 +5528,17 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return StepLeap(s, now, w);
         case Activity::ScratchUp:
             return now < s.untilMs ? s : StartSit(s, now);
+        case Activity::Sniff:
+            if (now < s.untilMs) {
+                return s;
+            }
+            // Smells like you: a happy cat rubs against it and purrs.
+            if (!w.loveEnabled || s.love >= 40) {
+                s = StartPurr(s, now, 1800);
+                s = AddLove(s, w, 0.5, now);
+                return s;
+            }
+            return StartSit(s, now);
         case Activity::Greet:
             if (now < s.untilMs) {
                 return s;
@@ -5510,6 +5586,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::ScratchUp: return L"sharpening claws";
         case Activity::Eat: return L"eating";
         case Activity::Greet: return L"saying hi";
+        case Activity::Sniff: return L"curious";
         default: break;
     }
     if (s.toy.perched) return L"wearing a butterfly";
@@ -5545,6 +5622,7 @@ inline uint32_t TickIntervalMs(const CatState& s) {
         case Activity::Alert:
         case Activity::Yawn:
         case Activity::Greet:
+        case Activity::Sniff:
             return kCalmTickMs;
         default:
             return kFastTickMs;
@@ -6211,6 +6289,7 @@ struct Settings {
     bool sleepierAtNight;
     bool reactToWindows;
     bool chaseCursor;
+    bool sniffCursor;
     bool toys;
     bool danceToMusic;
     bool mealtimes;
@@ -6246,6 +6325,7 @@ constexpr Settings kDefaultSettings = {
     .sleepierAtNight = true,
     .reactToWindows = true,
     .chaseCursor = true,
+    .sniffCursor = true,
     .toys = true,
     .danceToMusic = true,
     .mealtimes = true,
@@ -6468,6 +6548,7 @@ int CountPets() {
     s.sleepierAtNight = Wh_GetIntSetting(L"sleepierAtNight") != 0;
     s.reactToWindows = Wh_GetIntSetting(L"reactToWindows") != 0;
     s.chaseCursor = Wh_GetIntSetting(L"chaseCursor") != 0;
+    s.sniffCursor = Wh_GetIntSetting(L"sniffCursor") != 0;
     s.toys = Wh_GetIntSetting(L"toys") != 0;
     s.danceToMusic = Wh_GetIntSetting(L"danceToMusic") != 0;
     s.mealtimes = Wh_GetIntSetting(L"mealtimes") != 0;
@@ -7492,6 +7573,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.idleNapSeconds = (uint32_t)set.idleNapMinutes * 60;
     w.nightAware = set.sleepierAtNight;
     w.chaseCursor = set.chaseCursor;
+    w.sniffCursor = set.sniffCursor;
     w.toysEnabled = set.toys;
     bool wasPlaying = c.music.playing;
     g_audio.enabled = set.danceToMusic;

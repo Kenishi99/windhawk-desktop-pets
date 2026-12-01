@@ -143,6 +143,7 @@ static engine::World MakeWorld(int hour = kDayHour, uint32_t idle = 0,
     w.idleNapSeconds = engine::kIdleNapSeconds;
     w.nightAware = true;
     w.chaseCursor = true;
+    w.sniffCursor = true;
     w.activityLevel = engine::ActivityLevel::Normal;
     return w;
 }
@@ -848,6 +849,44 @@ static void TestSleepPoses() {
         CHECK(away.sleepPose != engine::kDozing);  // long sleeps aren't dozes
     }
     CHECK(seen[0] > 60 && seen[1] > 30 && seen[2] > 20);
+}
+
+// Leave the cursor resting on the taskbar near a pet: it comes over, sniffs
+// it and, if it likes you, rubs against it purring.
+static void TestSniffsRestingCursor() {
+    engine::World w = MakeWorld();
+    w.cursorOnTaskbar = true;
+    w.loveEnabled = true;
+    w.cursorX = 500 + engine::CatWidth(w) * 2.0;  // a bit to the right
+    w.cursorSpeed = 0;
+    CatState s = engine::StartSit(CatWith({80, 30, 50}), 0);
+    s.untilMs = 600000;
+    s.love = 60;
+    uint64_t now = 0;
+    bool sniffed = false, purred = false;
+    for (int i = 0; i < 400 && !purred; i++) {
+        now += 33;
+        s = engine::Step(s, now, 0.033, w);
+        if (s.activity == Activity::Sniff) {
+            sniffed = true;
+            CHECK(s.dir == 1);
+            double nose = s.x + engine::CatWidth(w) / 2 + engine::CatWidth(w) * 0.42;
+            CHECK(fabs(nose - w.cursorX) < 4.0);
+        }
+        purred = sniffed && s.activity == Activity::Purr;
+    }
+    CHECK(sniffed && purred);
+
+    // A moving cursor, or one right on top of the pet, gets no sniff.
+    w.cursorSpeed = 300;
+    CatState busy = engine::StartSit(CatWith({80, 30, 50}), 0);
+    busy.untilMs = 600000;
+    now = 0;
+    for (int i = 0; i < 200; i++) {
+        now += 33;
+        busy = engine::Step(busy, now, 0.033, w);
+        CHECK(busy.activity != Activity::Sniff && !busy.sniffOnArrival);
+    }
 }
 
 static void TestKneading() {
@@ -2002,6 +2041,7 @@ int main() {
     TestInviteButterfly();
     TestButterflyLandsOnPet();
     TestSleepPoses();
+    TestSniffsRestingCursor();
     TestImportFromTaskbarCat();
     TestPetsReactInTheirOwnTime();
     TestLoveMeter();
