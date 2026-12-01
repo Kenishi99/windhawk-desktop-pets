@@ -226,6 +226,34 @@ def walk_frame(i, count=6):
     return stack(tail_layer, far_back, far_front, body, near_back, near_front, head(25.0, 14.5 + bob))
 
 
+def run_frame(i):
+    """A bounding run for zoomies and tag, six frames: gathered, pushing off,
+    stretched out in the air, front paws landing, back legs swinging under."""
+    # (body centre y, body length, back feet, front feet, head, tail tip)
+    poses = [
+        (20.5, 6.8, [(13.0, 29.5), (15.0, 29.5)], [(17.5, 29.5), (19.5, 29.5)], (24.0, 15.5), (3.5, 13.5)),
+        (19.5, 8.4, [(6.5, 28.5), (8.5, 29.5)], [(23.5, 27.0), (25.5, 28.0)], (25.5, 14.0), (2.5, 15.0)),
+        (18.5, 8.8, [(6.0, 25.5), (8.0, 26.5)], [(25.5, 25.0), (27.0, 26.0)], (26.0, 13.0), (2.0, 16.0)),
+        (19.5, 8.2, [(9.0, 26.5), (11.0, 27.5)], [(22.5, 29.5), (24.0, 29.5)], (25.5, 14.5), (2.5, 14.5)),
+        (20.5, 7.4, [(12.0, 28.0), (14.0, 28.5)], [(19.5, 29.5), (21.0, 29.5)], (24.5, 15.5), (3.0, 13.0)),
+        (21.0, 6.8, [(14.0, 29.5), (16.0, 29.5)], [(18.5, 29.0), (20.5, 29.5)], (24.0, 16.0), (4.0, 12.5)),
+    ]
+    cy, half, back, front, face, tip = poses[i]
+    hip_x, shoulder_x = 15.5 - half + 2.5, 15.5 + half - 2.0
+    far_back = leg((hip_x + 1.0, cy + 2.0), back[1], "d", paw="d")
+    far_front = leg((shoulder_x + 1.0, cy + 2.0), front[1], "d", paw="d")
+    near_back = leg((hip_x, cy + 2.0), back[0], "o")
+    near_front = leg((shoulder_x, cy + 2.0), front[0], "o")
+    body = blank()
+    fill_ellipse(body, 15.5, cy, half, 4.2, "o")
+    body = tabby_stripes(body, int(cy - 4.2))
+    body = recolour(body, "l", lambda x, y: y >= cy + 2.2)
+    body = recolour(body, "c", lambda x, y: x >= 15.5 + half - 3 and y >= cy)
+    body = outlined(body)
+    tail_layer = tail([(15.5 - half + 0.5, cy - 1.0), ((15.5 - half + tip[0]) / 2, (cy + tip[1]) / 2 - 1.0), tip])
+    return stack(tail_layer, far_back, far_front, body, near_back, near_front, head(*face))
+
+
 def sit_frame(tail_tip=(2.5, 23.5), eyes="open", mouth=None, near_lift=0.0,
               far_lift=0.0, head_dy=0.0, head_dx=0.0, ear=None, chest=0.0):
     haunch = blank()
@@ -835,6 +863,7 @@ def animation_specs():
                                    F(loaf_frame, eyes="happy")]),
         ("settle", 120, False, [F(settle_frame, 0), F(settle_frame, 1)]),
         # Saying hello to another pet: leaning in, then nose to nose.
+        ("run", 70, True, [F(run_frame, i) for i in range(6)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),

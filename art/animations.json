@@ -845,6 +845,44 @@
     ]
   },
   {
+    "name": "run",
+    "frames": 6,
+    "ms": 70,
+    "loop": true,
+    "anchors": [
+      [
+        24,
+        11,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        8,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        24,
+        11,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ]
+    ]
+  },
+  {
     "name": "boop",
     "frames": 2,
     "ms": 220,

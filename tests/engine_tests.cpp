@@ -49,11 +49,13 @@ static void TestDecodeRleFrame() {
     CHECK(!cat::DecodeRleFrame(badIndex, 1, palette, 2, out, 4));
 }
 
-// Frames that leave the floor on purpose: mid-pounce, dangling, hearts.
+// Frames that leave the floor on purpose: mid-pounce, dangling, hearts, the
+// moment in a run when all four paws are up.
 static bool IsAirborneFrame(int frame) {
     for (int anim : {sprites::kPounce, sprites::kDangle, sprites::kHeart, sprites::kAlert,
                      sprites::kZzz, sprites::kButterfly, sprites::kNote, sprites::kFish,
-                     sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty, sprites::kJump}) {
+                     sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty, sprites::kJump,
+                     sprites::kRun}) {
         const cat::AnimInfo& info = sprites::kAnims[anim];
         if (frame >= info.firstFrame && frame < info.firstFrame + info.frameCount) {
             return true;
