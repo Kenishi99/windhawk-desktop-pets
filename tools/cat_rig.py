@@ -410,18 +410,27 @@ def doze_frame(nod):
 
 
 def belly_up_frame(kick=0):
+    """On its back, tummy up: paws folded in the air like little bent
+    sticks, head tipped back, tail flopped out. kick moves the paws."""
     paws = blank()
-    for hip_x, tip_dx in ((10.5, -1), (13.5, 0), (17.5, 1), (20.5, 0)):
-        fill_stroke(paws, [(hip_x, 24.0), (hip_x + tip_dx + kick, 19.5)], 2.2, "o")
+    # (hip, knee, paw) for back far, back near, front far, front near.
+    legs = [((10.0, 25.0), (8.5, 20.5), (10.0 - kick, 18.5)),
+            ((12.0, 25.0), (11.5, 20.0), (13.0 + kick, 18.0)),
+            ((18.0, 25.0), (19.0, 20.0), (17.5 + kick, 18.5)),
+            ((20.0, 25.0), (21.5, 20.5), (20.5 - kick, 18.5))]
+    for hip, knee, paw in legs:
+        fill_stroke(paws, [hip, knee, paw], 2.2, "o")
     paws = recolour(paws, "l", lambda x, y: y <= 19)
     paws = outlined(paws)
     body = blank()
-    fill_ellipse(body, 15.0, 27.0, 9.5, 4.2, "o")
-    body = recolour(body, "c", lambda x, y: y <= 26)
+    fill_ellipse(body, 15.0, 27.2, 9.2, 4.0, "o")
+    body = recolour(body, "c", lambda x, y: y <= 26.5 and 8 <= x <= 22)
+    body = recolour(body, "d", lambda x, y: y >= 29 and x % 4 == 1)
     body = outlined(body)
-    face = flipped_vertically(head(24.5, 21.0, eyes="happy"), 24.5)
-    HEAD_LOG[-1] = (24.5, 28.0, False)  # upside down: no hats
-    tail_layer = tail([(6.0, 29.0), (2.5, 29.5), (1.2, 27.5 + kick)], width=2.0)
+    # Head rolled to the side, looking at you, happy.
+    face = head(24.8, 25.8, eyes="happy")
+    HEAD_LOG[-1] = (24.8, 21.3, False)  # lying down: no hats
+    tail_layer = tail([(6.0, 29.0), (2.5, 29.5), (1.0, 27.5 + kick)], width=2.0)
     return stack(paws, tail_layer, body, face)
 
 
