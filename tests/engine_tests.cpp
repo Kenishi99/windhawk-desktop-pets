@@ -2115,7 +2115,11 @@ static void TestSettingsTable() {
         }
         CHECK(o.key && o.key[0]);
         CHECK((o.flag != nullptr) == (o.kind == Kind::Toggle));
-        CHECK((o.number != nullptr) == (o.kind != Kind::Toggle));
+        CHECK((o.number != nullptr) == (o.kind != Kind::Toggle && o.kind != Kind::Text));
+        CHECK((o.text != nullptr) == (o.kind == Kind::Text));
+        if (o.kind == Kind::Text) {
+            continue;
+        }
         CHECK(FindOption(o.key) == i);  // keys are unique
         int v = Get(o, kDefaultSettings);
         CHECK(v >= o.min && v <= o.max);
@@ -2127,6 +2131,9 @@ static void TestSettingsTable() {
         if (o.kind == Kind::Choice) {
             CHECK(o.choiceCount == o.max + 1);
         }
+        if (o.kind == Kind::Flags) {
+            CHECK(o.max == (1 << o.choiceCount) - 1);
+        }
         if (o.needs) {
             int n = FindOption(o.needs);
             CHECK(n >= 0 && n != i);
@@ -2137,9 +2144,11 @@ static void TestSettingsTable() {
         // Set and Get agree, and clamp.
         Settings s = kDefaultSettings;
         Set(o, s, o.max + 1000);
-        CHECK(Get(o, s) == o.max);
+        CHECK(Get(o, s) == (o.kind == Kind::Flags ? ((o.max + 1000) & o.max) : o.max));
         Set(o, s, o.min - 1000);
-        CHECK(Get(o, s) == (o.kind == Kind::Toggle ? 1 : o.min));
+        if (o.kind != Kind::Flags) {
+            CHECK(Get(o, s) == (o.kind == Kind::Toggle ? 1 : o.min));
+        }
     }
     // Every page but the two special ones has settings.
     for (int p = 0; p < kPageCount; p++) {
@@ -2252,7 +2261,8 @@ static void TestSettingsLayout() {
                         CHECK((mid - o.min) % o.step == 0);
                     } else {
                         CHECK(Inside(r.choice, r.box));
-                        CHECK(centre(r.choice).hit == Hit::Choice);
+                        CHECK(centre(r.choice).hit ==
+                              (o.kind == prefs::Kind::Text ? Hit::None : Hit::Choice));
                     }
                 }
                 for (int i = 0; i < L.petCount; i++) {
@@ -2286,6 +2296,66 @@ static void TestSettingsLayout() {
             }
         }
     }
+}
+
+static void TestIgnoredApps() {
+    using prefs::IsIgnoredApp;
+    int defaults = prefs::kDefaultSettings.ignoreApps;
+    CHECK(IsIgnoredApp(L"ms-teams.exe", defaults, L""));
+    CHECK(IsIgnoredApp(L"Zoom.exe", defaults, L""));  // case doesn't matter
+    CHECK(!IsIgnoredApp(L"Discord.exe", defaults, L""));  // listed, not picked
+    CHECK(IsIgnoredApp(L"Discord.exe", defaults | 1 << 6, L""));
+    CHECK(!IsIgnoredApp(L"spotify.exe", defaults, L""));
+    CHECK(IsIgnoredApp(L"vlc.exe", 0, L"obs64.exe, VLC"));  // ".exe" may be left out
+    CHECK(IsIgnoredApp(L"obs64.exe", 0, L" obs64.exe ;vlc"));
+    CHECK(!IsIgnoredApp(L"vlc2.exe", 0, L"vlc"));
+    CHECK(!IsIgnoredApp(L"chrome.exe", 0, L""));
+    // The presets and the window's choices line up.
+    const prefs::Option& o = prefs::kOptions[prefs::FindOption(L"ignoreApps")];
+    CHECK(o.choiceCount == prefs::kAppPresetCount);
+    for (int i = 0; i < o.choiceCount && i < prefs::kAppPresetCount; i++) {
+        CHECK(wcscmp(o.choices[i].id, prefs::kAppPresets[i].id) == 0);
+    }
+    wchar_t text[64];
+    prefs::FormatValue(o, 0x3F, text, 64);
+    CHECK(wcscmp(text, L"Teams, Zoom +4") == 0);
+    prefs::FormatValue(o, 0, text, 64);
+    CHECK(wcscmp(text, L"None") == 0);
+}
+
+// Music keeps going, talking comes in bursts with pauses.
+static void TestTellsMusicFromTalking() {
+    static cat::VoiceGuess g;
+    g = {};
+    // Music: a steady level with a beat on top.
+    for (int i = 0; i < 400; i++) {
+        double beat = i % 12 < 2 ? 0.25 : 0.0;
+        cat::UpdateVoiceGuess(g, 0.35 + 0.1 * sin(i * 0.7) + beat);
+        CHECK(!g.talking);
+    }
+    // Talking: syllables a few times a second, short pauses, longer ones
+    // between sentences.
+    uint32_t rng = 7;
+    bool talking = false;
+    for (int i = 0; i < 400; i++) {
+        rng = rng * 1103515245 + 12345;
+        int inSentence = i % 75;  // 3 s sentences...
+        bool pause = inSentence > 60 || (i % 6) >= 4;  // ...with gaps between words
+        double level = pause ? 0.01 * ((rng >> 16) % 3) : 0.2 + 0.3 * ((rng >> 16) % 100) / 100.0;
+        cat::UpdateVoiceGuess(g, level);
+        talking = talking || g.talking;
+    }
+    CHECK(talking && g.talking);
+    // Music again: it changes its mind.
+    for (int i = 0; i < 300; i++) {
+        cat::UpdateVoiceGuess(g, 0.4 + 0.1 * sin(i * 0.5));
+    }
+    CHECK(!g.talking);
+    // Silence is neither.
+    for (int i = 0; i < 300; i++) {
+        cat::UpdateVoiceGuess(g, 0.0);
+    }
+    CHECK(!g.talking);
 }
 
 int main() {
@@ -2384,6 +2454,8 @@ int main() {
     TestOverridesAndWindhawk();
     TestFormatDate();
     TestSettingsLayout();
+    TestIgnoredApps();
+    TestTellsMusicFromTalking();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

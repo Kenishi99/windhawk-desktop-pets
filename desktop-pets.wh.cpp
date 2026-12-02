@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.9.3
+// @version         0.9.4
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -101,8 +101,13 @@ it rolling, right-click it (or the cat) to put it away. Once in a while the cat 
 it to collect it.
 
 When music is playing it sits and bobs its head side to side to the beat,
-tapping its paws (it listens to
-everything your PC plays, so videos and games count too). Around 8:00 and
+tapping its paws. It listens to every sound output of the PC, app by app.
+Calls and meetings don't count (Teams, Zoom, Webex, Skype, Slack and GoTo
+are left out, Discord and WhatsApp can be, and you can add any .exe), and
+neither do fullscreen apps like games. It also tries to tell music from
+talking, so a podcast or a talking YouTube video doesn't make it dance.
+That's a best guess from how the sound comes and goes, so a quiet song
+with long pauses might pass for talking now and then. Around 8:00 and
 19:00 (or whenever you set its mealtimes) it gets hungry and asks for a treat (right-click, "Give a treat"). A
 bowl shows up, it has a sniff, eats, licks its lips and has a wash.
 It wears a witch hat in late October, a Santa hat in December, and a party
@@ -267,7 +272,36 @@ fullscreen app.
   $name: Leave gifts
 - danceToMusic: true
   $name: Dance when music is playing
-  $description: Any sound counts, including videos, calls and games
+  $description: Listens to every sound output, app by app
+- musicNotTalk: true
+  $name: Only music, not talking
+  $description: >-
+    A best guess from how the sound comes and goes, so podcasts and talking
+    videos don't count
+- ignoreApps:
+  - teams: true
+    $name: Microsoft Teams
+  - zoom: true
+    $name: Zoom
+  - webex: true
+    $name: Webex
+  - skype: true
+    $name: Skype
+  - slack: true
+    $name: Slack
+  - goto: true
+    $name: GoTo Meeting
+  - discord: false
+    $name: Discord
+  - whatsapp: false
+    $name: WhatsApp
+  $name: Sound from these apps doesn't count as music
+- ignoreExes: ""
+  $name: More apps whose sound doesn't count
+  $description: .exe names separated by commas, like vlc.exe, obs64.exe
+- ignoreFullscreenAudio: true
+  $name: Sound from fullscreen apps doesn't count
+  $description: Like games, or a video in fullscreen
 - mealtimes: true
   $name: Mealtimes (asks for a treat)
 - breakfastHour: 8
@@ -356,6 +390,7 @@ fullscreen app.
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <audiopolicy.h>
 #include <mmdeviceapi.h>
 #include <mmsystem.h>
 #include <shellapi.h>
@@ -369,6 +404,7 @@ fullscreen app.
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <cwctype>
 #include <iterator>
 #include <new>
 #include <vector>
@@ -764,6 +800,53 @@ inline MusicDetector UpdateMusic(MusicDetector m, double peak, double dtSeconds,
     }
     m.average = m.average * 0.95 + peak * 0.05;
     return m;
+}
+
+// Talking or music? Speech comes in bursts, with short pauses between
+// words and sentences where the level drops to almost nothing. Music keeps
+// going. Fed the output level every kVoiceSampleMs.
+constexpr int kVoiceSamples = 150;      // the last 6 seconds
+constexpr int kVoiceSampleMs = 40;
+constexpr double kVoiceDipLevel = 0.15;  // of the usual loud level
+constexpr double kTalkDipShare = 0.2;   // this much pause and it's talking
+constexpr double kMusicDipShare = 0.1;  // this little and it's music again
+
+struct VoiceGuess {
+    float samples[kVoiceSamples];
+    int next;
+    int count;
+    bool talking;
+};
+
+inline void UpdateVoiceGuess(VoiceGuess& g, double peak) {
+    g.samples[g.next] = (float)peak;
+    g.next = (g.next + 1) % kVoiceSamples;
+    if (g.count < kVoiceSamples) {
+        g.count++;
+    }
+    if (g.count < kVoiceSamples / 2) {
+        return;
+    }
+    float sorted[kVoiceSamples];
+    for (int i = 0; i < g.count; i++) {
+        sorted[i] = g.samples[i];
+    }
+    std::sort(sorted, sorted + g.count);
+    double loud = sorted[g.count * 9 / 10];  // a spike doesn't count
+    if (loud < kMusicThreshold) {
+        g.talking = false;  // nothing much playing at all
+        return;
+    }
+    int dips = 0;
+    for (int i = 0; i < g.count; i++) {
+        dips += sorted[i] < loud * kVoiceDipLevel;
+    }
+    double share = (double)dips / g.count;
+    if (share > kTalkDipShare) {
+        g.talking = true;
+    } else if (share < kMusicDipShare) {
+        g.talking = false;
+    }
 }
 
 // The cat sits on the bottom edge of the taskbar, wherever it is docked.
@@ -6604,6 +6687,11 @@ struct Settings {
     bool purrSound;
     bool peekOverEdges;
     int hiddenTaskbar;  // HiddenTaskbar
+    // Music detection.
+    int ignoreApps;  // bits of kAppPresets
+    wchar_t ignoreExes[256];  // more .exe names, comma-separated
+    bool ignoreFullscreenAudio;
+    bool musicNotTalk;
 };
 
 // What pets do while an auto-hiding taskbar is tucked away.
@@ -6670,7 +6758,76 @@ constexpr Settings kDefaultSettings = {
     .purrSound = true,
     .peekOverEdges = true,
     .hiddenTaskbar = kKeepOnWindows,
+    .ignoreApps = 0x3F,  // the meeting apps, see kAppPresets
+    .ignoreExes = L"",
+    .ignoreFullscreenAudio = true,
+    .musicNotTalk = true,
 };
+
+// Apps whose sound doesn't count as music, to pick from.
+struct AppPreset {
+    const wchar_t* id;
+    const wchar_t* label;
+    const wchar_t* exes;  // comma-separated
+};
+
+constexpr AppPreset kAppPresets[] = {
+    {L"teams", L"Microsoft Teams", L"ms-teams.exe,teams.exe,msteams.exe"},
+    {L"zoom", L"Zoom", L"zoom.exe"},
+    {L"webex", L"Webex", L"webex.exe,ciscocollabhost.exe,atmgr.exe,webexmta.exe"},
+    {L"skype", L"Skype", L"skype.exe"},
+    {L"slack", L"Slack", L"slack.exe"},
+    {L"goto", L"GoTo Meeting", L"g2mcomm.exe,gotomeeting.exe,goto.exe"},
+    {L"discord", L"Discord", L"discord.exe"},
+    {L"whatsapp", L"WhatsApp", L"whatsapp.exe,whatsapp.root.exe"},
+};
+constexpr int kAppPresetCount = (int)(sizeof(kAppPresets) / sizeof(kAppPresets[0]));
+
+// Whether exe (a file name) is in a comma-separated list. Names may leave
+// out the ".exe", case doesn't matter.
+inline bool ExeInList(const wchar_t* exe, const wchar_t* list) {
+    size_t exeLen = wcslen(exe);
+    const wchar_t* p = list;
+    while (*p) {
+        while (*p == L' ' || *p == L',' || *p == L';') {
+            p++;
+        }
+        const wchar_t* start = p;
+        while (*p && *p != L',' && *p != L';') {
+            p++;
+        }
+        const wchar_t* end = p;
+        while (end > start && end[-1] == L' ') {
+            end--;
+        }
+        size_t len = end - start;
+        auto same = [](const wchar_t* a, const wchar_t* b, size_t n) {
+            for (size_t i = 0; i < n; i++) {
+                if (towlower(a[i]) != towlower(b[i])) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        if (len > 0 && len == exeLen && same(start, exe, len)) {
+            return true;
+        }
+        if (len > 0 && len + 4 == exeLen && same(start, exe, len) &&
+            same(exe + len, L".exe", 4)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool IsIgnoredApp(const wchar_t* exe, int presetMask, const wchar_t* custom) {
+    for (int i = 0; i < kAppPresetCount; i++) {
+        if ((presetMask >> i & 1) && ExeInList(exe, kAppPresets[i].exes)) {
+            return true;
+        }
+    }
+    return custom && ExeInList(exe, custom);
+}
 
 // The pages of the settings window.
 enum Page : int {
@@ -6712,7 +6869,9 @@ constexpr PageInfo kPages[kPageCount] = {
      0xFFC0B4BA},
 };
 
-enum class Kind : uint8_t { Heading, Toggle, Number, Choice };
+enum class Kind : uint8_t { Heading, Toggle, Number, Choice, Flags, Text };
+
+constexpr int kTextChars = 256;
 
 struct Choice {
     const wchar_t* id;     // the value in the Windhawk settings
@@ -6734,6 +6893,7 @@ struct Option {
     int choiceCount;
     const wchar_t* needs;  // only matters while this other option...
     int needsValue;        // ...has this value
+    wchar_t (Settings::*text)[kTextChars];
 };
 
 constexpr Option Heading(Page page, const wchar_t* label) {
@@ -6762,6 +6922,30 @@ constexpr Option Pick(Page page, const wchar_t* key, int Settings::*number, cons
             .number = number, .min = 0, .max = (int)N - 1, .step = 1, .choices = choices,
             .choiceCount = (int)N};
 }
+
+// Several choices, each on or off (stored as bits). In Windhawk each one is
+// its own switch, "<key>.<choice id>".
+template <size_t N>
+constexpr Option PickSome(Page page, const wchar_t* key, int Settings::*number,
+                          const wchar_t* label, const wchar_t* help, const Choice (&choices)[N],
+                          const wchar_t* needs = nullptr) {
+    return {.kind = Kind::Flags, .page = page, .key = key, .label = label, .help = help,
+            .number = number, .min = 0, .max = (1 << N) - 1, .step = 1, .choices = choices,
+            .choiceCount = (int)N, .needs = needs, .needsValue = 1};
+}
+
+constexpr Option TextField(Page page, const wchar_t* key, wchar_t (Settings::*text)[kTextChars],
+                           const wchar_t* label, const wchar_t* help,
+                           const wchar_t* needs = nullptr) {
+    return {.kind = Kind::Text, .page = page, .key = key, .label = label, .help = help,
+            .needs = needs, .needsValue = 1, .text = text};
+}
+
+constexpr Choice kAppChoices[] = {
+    {L"teams", L"Teams"},           {L"zoom", L"Zoom"},       {L"webex", L"Webex"},
+    {L"skype", L"Skype"},           {L"slack", L"Slack"},     {L"goto", L"GoTo"},
+    {L"discord", L"Discord"},       {L"whatsapp", L"WhatsApp"},
+};
 
 constexpr Choice kSizeChoices[] = {
     {L"auto", L"Automatic"}, {L"1", L"Small"}, {L"2", L"Medium"}, {L"3", L"Large"},
@@ -6885,7 +7069,16 @@ constexpr Option kOptions[] = {
     Toggle(kPageToys, L"gifts", &S::gifts, L"Leave you gifts", L"A toy mouse to collect",
            L"toys"),
     Toggle(kPageToys, L"danceToMusic", &S::danceToMusic, L"Dance to music",
-           L"Any sound counts, videos and games too"),
+           L"They listen to every sound output of the PC"),
+    Toggle(kPageToys, L"musicNotTalk", &S::musicNotTalk, L"Only music, not talking",
+           L"A best guess from how the sound comes and goes", L"danceToMusic"),
+    PickSome(kPageToys, L"ignoreApps", &S::ignoreApps, L"Not from these apps",
+             L"Calls and meetings don't count as music", kAppChoices, L"danceToMusic"),
+    TextField(kPageToys, L"ignoreExes", &S::ignoreExes, L"More apps to leave out",
+              L".exe names with commas, like vlc.exe, obs64.exe", L"danceToMusic"),
+    Toggle(kPageToys, L"ignoreFullscreenAudio", &S::ignoreFullscreenAudio,
+           L"Not from fullscreen apps", L"Like games, or a video in fullscreen",
+           L"danceToMusic"),
     Heading(kPageToys, L"Sounds"),
     Toggle(kPageToys, L"sounds", &S::sounds, L"Sounds",
            L"Quiet during Do Not Disturb and fullscreen apps"),
@@ -6926,6 +7119,9 @@ inline int ClampValue(const Option& o, int v) {
     if (o.kind == Kind::Toggle) {
         return v != 0;
     }
+    if (o.kind == Kind::Flags) {
+        return v & o.max;
+    }
     return v < o.min ? o.min : (v > o.max ? o.max : v);
 }
 
@@ -6956,6 +7152,27 @@ inline bool IsActive(const Option& o, const Settings& s) {
 inline void FormatValue(const Option& o, int v, wchar_t* out, int chars) {
     if (o.kind == Kind::Choice) {
         swprintf(out, chars, L"%ls", v >= 0 && v < o.choiceCount ? o.choices[v].label : L"?");
+    } else if (o.kind == Kind::Flags) {
+        // The first two picked, and how many more.
+        int shown = 0, more = 0, used = 0;
+        out[0] = L'\0';
+        for (int i = 0; i < o.choiceCount; i++) {
+            if (!(v >> i & 1)) {
+                continue;
+            }
+            if (shown < 2) {
+                used += swprintf(out + used, chars - used, L"%ls%ls", shown ? L", " : L"",
+                                 o.choices[i].label);
+                shown++;
+            } else {
+                more++;
+            }
+        }
+        if (more) {
+            swprintf(out + used, chars - used, L" +%d", more);
+        } else if (!shown) {
+            swprintf(out, chars, L"None");
+        }
     } else if (o.kind == Kind::Toggle) {
         swprintf(out, chars, L"%ls", v ? L"On" : L"Off");
     } else if (v == 0 && o.zeroText) {
@@ -7205,7 +7422,8 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
                            mid + Px(k, 12)};
                 controlLeft = r.value.l;
             } else {
-                r.choice = {right - Px(k, 200), mid - Px(k, 15), right, mid + Px(k, 15)};
+                int wide = o.kind == Kind::Text ? 260 : o.kind == Kind::Flags ? 220 : 200;
+                r.choice = {right - Px(k, wide), mid - Px(k, 15), right, mid + Px(k, 15)};
                 controlLeft = r.choice.l;
             }
             r.reset = {controlLeft - Px(k, 10 + 26), mid - Px(k, 13), controlLeft - Px(k, 10),
@@ -7257,8 +7475,8 @@ inline Target HitTest(const Layout& L, int page, int x, int y) {
                 return {Hit::Track, r.option};
             }
         }
-        if (r.choice.Contains(x, y)) {
-            return {Hit::Choice, r.option};
+        if (r.choice.Contains(x, y) && kOptions[r.option].kind != Kind::Text) {
+            return {Hit::Choice, r.option};  // a text field is a real edit box
         }
         return {};
     }
@@ -7467,6 +7685,15 @@ int WindhawkValue(const prefs::Option& o) {
 #ifdef WH_STANDALONE
     return prefs::Get(o, kDefaultSettings);
 #else
+    if (o.kind == prefs::Kind::Flags) {
+        int bits = 0;
+        for (int i = 0; i < o.choiceCount; i++) {
+            wchar_t name[96];
+            swprintf(name, std::size(name), L"%ls.%ls", o.key, o.choices[i].id);
+            bits |= (Wh_GetIntSetting(name) != 0) << i;
+        }
+        return bits;
+    }
     if (o.kind == prefs::Kind::Choice) {
         auto value = WindhawkUtils::StringSetting::make(o.key);
         for (int i = 0; i < o.choiceCount; i++) {
@@ -7498,11 +7725,49 @@ struct GlobalSettings {
     bool overridden[prefs::kOptionCount] = {};
 };
 
+// A text option as it is in the Windhawk settings.
+void WindhawkText(const prefs::Option& o, wchar_t* out, size_t chars) {
+#ifdef WH_STANDALONE
+    wcsncpy(out, kDefaultSettings.*o.text, chars - 1);
+#else
+    auto value = WindhawkUtils::StringSetting::make(o.key);
+    wcsncpy(out, value, chars - 1);
+#endif
+    out[chars - 1] = L'\0';
+}
+
+// Same as for numbers: the window's text wins while Windhawk still says
+// what it said when it was set.
+bool ResolveText(const prefs::Option& o, Settings& windhawk, Settings& effective) {
+    wchar_t* base = windhawk.*o.text;
+    WindhawkText(o, base, prefs::kTextChars);
+    wcscpy(effective.*o.text, base);
+    OptionKeys keys(o);
+    // The base is stored with a "=" in front, so it's there even when empty.
+    wchar_t stored[prefs::kTextChars] = {}, storedBase[prefs::kTextChars + 2] = {};
+    if (Wh_GetStringValue(keys.base, storedBase, std::size(storedBase)) == 0) {
+        return false;  // nothing set in the window
+    }
+    Wh_GetStringValue(keys.value, stored, std::size(stored));
+    stored[std::size(stored) - 1] = L'\0';
+    if (wcscmp(storedBase + 1, base) != 0 || wcscmp(stored, base) == 0) {
+        Wh_DeleteValue(keys.value);
+        Wh_DeleteValue(keys.base);
+        return false;
+    }
+    wcscpy(effective.*o.text, stored);
+    return true;
+}
+
 GlobalSettings ReadGlobalSettings() {
     GlobalSettings g;
     for (int i = 0; i < prefs::kOptionCount; i++) {
         const prefs::Option& o = prefs::kOptions[i];
         if (!o.key) {
+            continue;
+        }
+        if (o.kind == prefs::Kind::Text) {
+            g.overridden[i] = ResolveText(o, g.windhawk, g.effective);
             continue;
         }
         int windhawk = WindhawkValue(o);
@@ -7533,6 +7798,22 @@ void StoreOption(int index, int value) {
     } else {
         Wh_SetIntValue(keys.value, value);
         Wh_SetIntValue(keys.base, windhawk);
+    }
+}
+
+void StoreText(int index, const wchar_t* text) {
+    const prefs::Option& o = prefs::kOptions[index];
+    wchar_t windhawk[prefs::kTextChars];
+    WindhawkText(o, windhawk, std::size(windhawk));
+    OptionKeys keys(o);
+    if (wcscmp(text, windhawk) == 0) {
+        Wh_DeleteValue(keys.value);
+        Wh_DeleteValue(keys.base);
+    } else {
+        wchar_t base[prefs::kTextChars + 2];
+        swprintf(base, std::size(base), L"=%ls", windhawk);
+        Wh_SetStringValue(keys.value, text);
+        Wh_SetStringValue(keys.base, base);
     }
 }
 
@@ -8351,15 +8632,30 @@ void UpdateCursorSpeed(MouseState& m, POINT cursor, double dt) {
 
 // IAudioMeterInformation. MinGW's endpointvolume.h only forward-declares it;
 // GetPeakValue is its first method, which is all the cat needs.
+// IAudioMeterInformation, declared here because not every SDK has it.
 struct AudioMeter : IUnknown {
     virtual HRESULT STDMETHODCALLTYPE GetPeakValue(float* peak) = 0;
 };
 constexpr IID kIidAudioMeter = {0xC02216F6, 0x8C67, 0x4B5B,
                                 {0x9D, 0x00, 0xD0, 0x08, 0xE7, 0x3E, 0x00, 0x64}};
 
-constexpr ULONGLONG kMeterRefreshMs = 30000;  // follow default-device changes
+// Which sounds count, set from the settings.
+struct AudioConfig {
+    int ignoreApps = 0;
+    wchar_t ignoreExes[prefs::kTextChars] = {};
+    bool ignoreFullscreen = true;
+};
 
-// The meter is read on its own thread. Calls into the audio service can
+constexpr ULONGLONG kSourcesRefreshMs = 2000;  // new apps, devices plugged in
+
+// Every app that plays sound, on every output, is measured on its own, so
+// the ones that shouldn't count can be left out.
+struct AudioSource {
+    AudioMeter* meter;
+    DWORD pid;
+};
+
+// The meters are read on their own thread. Calls into the audio service can
 // block (device changes, a busy service), and the cat's windows share input
 // processing with the taskbar, so the window thread must never wait on them.
 struct AudioWatcher {
@@ -8367,38 +8663,139 @@ struct AudioWatcher {
     HANDLE stop = nullptr;
     std::atomic<bool> enabled{false};
     std::atomic<float> loudest{0.0f};  // highest peak since the last TakePeak
+    std::atomic<bool> talking{false};  // sounds like talking, not music
+    std::atomic<int> configVersion{0};
+    SRWLOCK configLock = SRWLOCK_INIT;
+    AudioConfig config;
 };
 
 AudioWatcher g_audio;
-constexpr DWORD kAudioPollMs = 40;
+constexpr DWORD kAudioPollMs = cat::kVoiceSampleMs;
 constexpr DWORD kAudioIdleMs = 1000;  // while the meter isn't wanted
 
-AudioMeter* AcquireMeter() {
-    IMMDeviceEnumerator* devices = nullptr;
-    IMMDevice* device = nullptr;
-    AudioMeter* meter = nullptr;
-    HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
-                                  __uuidof(IMMDeviceEnumerator), (void**)&devices);
-    if (SUCCEEDED(hr)) {
-        hr = devices->GetDefaultAudioEndpoint(eRender, eConsole, &device);
-    }
-    if (SUCCEEDED(hr)) {
-        hr = device->Activate(kIidAudioMeter, CLSCTX_ALL, nullptr, (void**)&meter);
-    }
-    if (device) {
-        device->Release();
-    }
-    if (devices) {
-        devices->Release();
-    }
-    return SUCCEEDED(hr) ? meter : nullptr;
+void ConfigureAudio(const Settings& s) {
+    AcquireSRWLockExclusive(&g_audio.configLock);
+    g_audio.config.ignoreApps = s.ignoreApps;
+    wcscpy(g_audio.config.ignoreExes, s.ignoreExes);
+    g_audio.config.ignoreFullscreen = s.ignoreFullscreenAudio;
+    ReleaseSRWLockExclusive(&g_audio.configLock);
+    g_audio.configVersion++;
 }
 
-void ReleaseMeter(AudioMeter*& meter) {
-    if (meter) {
-        meter->Release();
-        meter = nullptr;
+// The file name of a process, like "zoom.exe".
+bool ProcessExeName(DWORD pid, wchar_t* out, DWORD chars) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        return false;
     }
+    wchar_t path[MAX_PATH] = {};
+    DWORD size = MAX_PATH;
+    bool ok = QueryFullProcessImageName(process, 0, path, &size) != FALSE;
+    CloseHandle(process);
+    if (!ok) {
+        return false;
+    }
+    const wchar_t* name = wcsrchr(path, L'\\');
+    wcsncpy(out, name ? name + 1 : path, chars - 1);
+    out[chars - 1] = L'\0';
+    return true;
+}
+
+void ReleaseSources(std::vector<AudioSource>& sources) {
+    for (AudioSource& source : sources) {
+        source.meter->Release();
+    }
+    sources.clear();
+}
+
+// Every app playing on every output, minus the ones left out, minus our own
+// sounds and Windows' system sounds.
+void FindSources(std::vector<AudioSource>& sources, const AudioConfig& config) {
+    ReleaseSources(sources);
+    IMMDeviceEnumerator* devices = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                                __uuidof(IMMDeviceEnumerator), (void**)&devices))) {
+        return;
+    }
+    IMMDeviceCollection* outputs = nullptr;
+    UINT outputCount = 0;
+    if (SUCCEEDED(devices->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &outputs))) {
+        outputs->GetCount(&outputCount);
+    }
+    DWORD self = GetCurrentProcessId();
+    for (UINT d = 0; d < outputCount; d++) {
+        IMMDevice* device = nullptr;
+        IAudioSessionManager2* manager = nullptr;
+        IAudioSessionEnumerator* sessions = nullptr;
+        int sessionCount = 0;
+        if (SUCCEEDED(outputs->Item(d, &device)) &&
+            SUCCEEDED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr,
+                                       (void**)&manager)) &&
+            SUCCEEDED(manager->GetSessionEnumerator(&sessions))) {
+            sessions->GetCount(&sessionCount);
+        }
+        for (int i = 0; i < sessionCount; i++) {
+            IAudioSessionControl* control = nullptr;
+            IAudioSessionControl2* control2 = nullptr;
+            AudioMeter* meter = nullptr;
+            DWORD pid = 0;
+            bool keep = SUCCEEDED(sessions->GetSession(i, &control)) &&
+                        SUCCEEDED(control->QueryInterface(__uuidof(IAudioSessionControl2),
+                                                          (void**)&control2)) &&
+                        control2->IsSystemSoundsSession() != S_OK &&
+                        SUCCEEDED(control2->GetProcessId(&pid)) && pid != self;
+            wchar_t exe[MAX_PATH] = {};
+            if (keep && ProcessExeName(pid, exe, MAX_PATH) &&
+                prefs::IsIgnoredApp(exe, config.ignoreApps, config.ignoreExes)) {
+                keep = false;
+            }
+            if (keep && SUCCEEDED(control->QueryInterface(kIidAudioMeter,
+                                                          (void**)&meter))) {
+                sources.push_back({meter, pid});
+            }
+            if (control2) {
+                control2->Release();
+            }
+            if (control) {
+                control->Release();
+            }
+        }
+        if (sessions) {
+            sessions->Release();
+        }
+        if (manager) {
+            manager->Release();
+        }
+        if (device) {
+            device->Release();
+        }
+    }
+    if (outputs) {
+        outputs->Release();
+    }
+    devices->Release();
+}
+
+// The app in front when it covers its whole screen (a game, a fullscreen
+// video), 0 otherwise.
+DWORD FullscreenAppPid() {
+    HWND front = GetForegroundWindow();
+    if (!front || front == GetShellWindow() || front == GetDesktopWindow()) {
+        return 0;
+    }
+    RECT r;
+    MONITORINFO mi = {sizeof(mi)};
+    if (!GetWindowRect(front, &r) ||
+        !GetMonitorInfo(MonitorFromWindow(front, MONITOR_DEFAULTTONEAREST), &mi)) {
+        return 0;
+    }
+    if (r.left > mi.rcMonitor.left || r.top > mi.rcMonitor.top ||
+        r.right < mi.rcMonitor.right || r.bottom < mi.rcMonitor.bottom) {
+        return 0;
+    }
+    DWORD pid = 0;
+    GetWindowThreadProcessId(front, &pid);
+    return pid;
 }
 
 void RaiseLoudest(float peak) {
@@ -8409,30 +8806,52 @@ void RaiseLoudest(float peak) {
 
 DWORD WINAPI AudioThread(LPVOID) {
     HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    AudioMeter* meter = nullptr;
+    std::vector<AudioSource> sources;
+    AudioConfig config;
+    int configVersion = -1;
     ULONGLONG refreshAt = 0;
     DWORD waitMs = kAudioPollMs;
+    static cat::VoiceGuess voice;  // big-ish, and there's only one thread
+    voice = {};
     while (WaitForSingleObject(g_audio.stop, waitMs) == WAIT_TIMEOUT) {
         waitMs = g_audio.enabled.load() ? kAudioPollMs : kAudioIdleMs;
         if (!g_audio.enabled.load()) {
-            ReleaseMeter(meter);
+            ReleaseSources(sources);
             refreshAt = 0;
+            voice = {};
+            g_audio.talking = false;
             continue;
         }
         ULONGLONG now = GetTickCount64();
-        if (now >= refreshAt) {  // also follows default-device changes
-            ReleaseMeter(meter);
-            meter = AcquireMeter();
-            refreshAt = now + kMeterRefreshMs;
+        if (g_audio.configVersion.load() != configVersion) {
+            configVersion = g_audio.configVersion.load();
+            AcquireSRWLockShared(&g_audio.configLock);
+            config = g_audio.config;
+            ReleaseSRWLockShared(&g_audio.configLock);
+            refreshAt = 0;
         }
+        if (now >= refreshAt) {
+            FindSources(sources, config);
+            refreshAt = now + kSourcesRefreshMs;
+        }
+        DWORD fullscreen = config.ignoreFullscreen ? FullscreenAppPid() : 0;
         float peak = 0;
-        if (meter && FAILED(meter->GetPeakValue(&peak))) {
-            ReleaseMeter(meter);
-            peak = 0;
+        for (const AudioSource& source : sources) {
+            float level = 0;
+            if (source.pid == fullscreen) {
+                continue;
+            }
+            if (FAILED(source.meter->GetPeakValue(&level))) {
+                refreshAt = 0;  // gone, look again
+                continue;
+            }
+            peak = std::max(peak, level);
         }
+        cat::UpdateVoiceGuess(voice, peak);
+        g_audio.talking = voice.talking;
         RaiseLoudest(peak);
     }
-    ReleaseMeter(meter);
+    ReleaseSources(sources);
     if (SUCCEEDED(com)) {
         CoUninitialize();
     }
@@ -8692,6 +9111,9 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     bool wasPlaying = c.music.playing;
     g_audio.enabled = set.danceToMusic;
     double peak = TakePeak();
+    if (set.musicNotTalk && g_audio.talking.load()) {
+        peak = 0;  // someone's talking, that's not something to dance to
+    }
     // The cat's own meows and purring must not count as music.
     bool ownSound = c.purring || GetTickCount64() < c.soundEndsAt;
     if (!set.danceToMusic) {
@@ -9636,6 +10058,7 @@ void OfferImport(CatWindow& c, bool quiet);
 constexpr wchar_t kSettingsWindowClass[] = L"WindhawkDesktopPetsSettings";
 constexpr UINT_PTR kEditSubclassId = 1;
 constexpr int kEditIdBase = 100;  // name edits, birthday edits from +kMaxPets
+constexpr int kTextEditIdBase = 400;  // text settings, + option index
 
 constexpr uint32_t kPaper = 0xFFFFF7F0;
 constexpr uint32_t kSidebar = 0xFFFDE4EE;
@@ -9670,6 +10093,7 @@ struct SettingsWindow {
     HWND nameEdits[kMaxPets] = {};
     HWND birthdayEdits[kMaxPets] = {};
     int editCount = 0;
+    HWND textEdits[prefs::kOptionCount] = {};  // by option, for text settings
     HBRUSH editBrush = nullptr;
     bool tracking = false;
     bool closing = false;
@@ -9768,6 +10192,17 @@ void Relayout(SettingsWindow& sw) {
     }
     // The edit boxes sit inside the drawn fields.
     int pad = (int)lround(8 * sw.k);
+    for (int i = 0; i < sw.layout.rowCount; i++) {
+        const prefs::ui::Row& row = sw.layout.rows[i];
+        if (HWND edit = sw.textEdits[row.option]) {
+            EnableWindow(edit, prefs::IsActive(prefs::kOptions[row.option], sw.values.effective));
+            const prefs::ui::Box& f = row.choice;
+            int lineH = (int)lround(18 * sw.k);
+            SetWindowPos(edit, nullptr, f.l + pad + (int)lround(4 * sw.k), (f.t + f.b - lineH) / 2,
+                         f.Width() - 2 * pad - (int)lround(8 * sw.k), lineH,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     for (int i = 0; i < sw.editCount; i++) {
         const prefs::ui::PetCard& c = sw.layout.pets[i];
         for (int which = 0; which < 2; which++) {
@@ -9782,6 +10217,12 @@ void Relayout(SettingsWindow& sw) {
 }
 
 void DestroyEdits(SettingsWindow& sw) {
+    for (HWND& edit : sw.textEdits) {
+        if (edit) {
+            DestroyWindow(edit);
+            edit = nullptr;
+        }
+    }
     for (int i = 0; i < sw.editCount; i++) {
         DestroyWindow(sw.nameEdits[i]);
         DestroyWindow(sw.birthdayEdits[i]);
@@ -9812,6 +10253,11 @@ LRESULT CALLBACK EditSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 }
 
 void FillEdits(SettingsWindow& sw) {
+    for (int i = 0; i < prefs::kOptionCount; i++) {
+        if (sw.textEdits[i]) {
+            SetWindowText(sw.textEdits[i], sw.values.effective.*prefs::kOptions[i].text);
+        }
+    }
     for (int i = 0; i < sw.editCount; i++) {
         SetWindowText(sw.nameEdits[i], sw.pets[i].name);
         wchar_t date[16];
@@ -9823,10 +10269,27 @@ void FillEdits(SettingsWindow& sw) {
 // The pets page has real edit boxes for names and birthdays.
 void MakeEdits(SettingsWindow& sw) {
     DestroyEdits(sw);
+    HINSTANCE instance = (HINSTANCE)GetWindowLongPtr(sw.hwnd, GWLP_HINSTANCE);
+    for (int i = 0; i < prefs::kOptionCount; i++) {
+        const prefs::Option& o = prefs::kOptions[i];
+        if (o.kind != prefs::Kind::Text || o.page != sw.page) {
+            continue;
+        }
+        HWND edit = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0,
+                                   10, 10, sw.hwnd, (HMENU)(INT_PTR)(kTextEditIdBase + i),
+                                   instance, nullptr);
+        if (edit) {
+            SendMessage(edit, WM_SETFONT, (WPARAM)sw.fonts.value, FALSE);
+            SendMessage(edit, EM_SETLIMITTEXT, prefs::kTextChars - 1, 0);
+            SendMessage(edit, EM_SETCUEBANNER, TRUE, (LPARAM)L"none");
+            SetWindowSubclass(edit, EditSubclassProc, kEditSubclassId, 0);
+            sw.textEdits[i] = edit;
+        }
+    }
     if (sw.page != prefs::kPagePets) {
+        FillEdits(sw);
         return;
     }
-    HINSTANCE instance = (HINSTANCE)GetWindowLongPtr(sw.hwnd, GWLP_HINSTANCE);
     int count = std::min((int)sw.pets.size(), kMaxPets);
     for (int i = 0; i < count; i++) {
         for (int which = 0; which < 2; which++) {
@@ -9872,6 +10335,26 @@ void ChangeOption(SettingsWindow& sw, int option, int value) {
     StoreOption(option, value);
     Wh_Log(L"Settings window: %ls = %d", o.key, value);
     ApplyChange(sw);
+}
+
+void CommitText(SettingsWindow& sw, int option) {
+    HWND edit = option >= 0 && option < prefs::kOptionCount ? sw.textEdits[option] : nullptr;
+    if (sw.closing || !edit) {
+        return;
+    }
+    bool cancelled = GetWindowLongPtr(edit, GWLP_USERDATA) != 0;
+    SetWindowLongPtr(edit, GWLP_USERDATA, 0);
+    wchar_t text[prefs::kTextChars] = {};
+    GetWindowText(edit, text, (int)std::size(text));
+    const prefs::Option& o = prefs::kOptions[option];
+    if (cancelled || wcscmp(text, sw.values.effective.*o.text) == 0) {
+        FillEdits(sw);
+        return;
+    }
+    StoreText(option, text);
+    Wh_Log(L"Settings window: %ls = %ls", o.key, text);
+    ApplyChange(sw);
+    FillEdits(sw);
 }
 
 void CommitPets(SettingsWindow& sw) {
@@ -9999,8 +10482,44 @@ void ResetEverything(SettingsWindow& sw) {
     Relayout(sw);
 }
 
+// Picking several: the menu stays open and each click ticks or unticks one.
+void ShowFlagsMenu(SettingsWindow& sw, int option) {
+    const prefs::Option& o = prefs::kOptions[option];
+    const prefs::ui::Row* row = nullptr;
+    for (int i = 0; i < sw.layout.rowCount; i++) {
+        if (sw.layout.rows[i].option == option) {
+            row = &sw.layout.rows[i];
+        }
+    }
+    POINT pt = {row ? row->choice.l : 0, row ? row->choice.b : 0};
+    ClientToScreen(sw.hwnd, &pt);
+    for (;;) {
+        HMENU menu = CreatePopupMenu();
+        if (!menu) {
+            return;
+        }
+        int bits = prefs::Get(o, sw.values.effective);
+        for (int i = 0; i < o.choiceCount; i++) {
+            AppendMenu(menu, MF_STRING | (bits >> i & 1 ? MF_CHECKED : 0), i + 1,
+                       o.choices[i].label);
+        }
+        UINT chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTBUTTON | TPM_NONOTIFY, pt.x,
+                                     pt.y, 0, sw.hwnd, nullptr);
+        DestroyMenu(menu);
+        if (chosen == 0 || !sw.hwnd) {
+            return;
+        }
+        ChangeOption(sw, option, bits ^ (1 << (chosen - 1)));
+        UpdateWindow(sw.hwnd);
+    }
+}
+
 void ShowChoiceMenu(SettingsWindow& sw, int option) {
     const prefs::Option& o = prefs::kOptions[option];
+    if (o.kind == prefs::Kind::Flags) {
+        ShowFlagsMenu(sw, option);
+        return;
+    }
     HMENU menu = CreatePopupMenu();
     if (!menu) {
         return;
@@ -10137,8 +10656,11 @@ void PaintShapes(SettingsWindow& sw) {
                     active ? (hot ? 0xFFE0607E : kPink) : kPinkPale);
             int inner = knob - (int)lround(3 * k);
             FillBox(sw, {knobX - inner, mid - inner, knobX + inner, mid + inner}, inner, 0xFFFFFFFF);
-        } else if (o.kind == prefs::Kind::Choice) {
+        } else if (o.kind == prefs::Kind::Choice || o.kind == prefs::Kind::Flags) {
             DrawRound(sw, row.choice, active, IsHot(sw, Hit::Choice, row.option));
+        } else if (o.kind == prefs::Kind::Text) {
+            FillBox(sw, row.choice, 10 * k, kCardEdge);
+            FillBox(sw, Inset(row.choice, 1), 9 * k, 0xFFFFFFFF);
         }
     }
 
@@ -10241,7 +10763,7 @@ void PaintTexts(SettingsWindow& sw) {
                  DT_CENTER | DT_SINGLELINE | DT_VCENTER);
             Text(sw, L"+", row.plus, f.label, active ? kInk : kFaded,
                  DT_CENTER | DT_SINGLELINE | DT_VCENTER);
-        } else if (o.kind == prefs::Kind::Choice) {
+        } else if (o.kind == prefs::Kind::Choice || o.kind == prefs::Kind::Flags) {
             Box b = Inset(row.choice, 0);
             b.l += (int)lround(14 * k);
             b.r -= (int)lround(28 * k);
@@ -10336,7 +10858,11 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
         const prefs::Option& o = prefs::kOptions[t.index];
         int v = prefs::Get(o, sw.values.effective);
         if (t.hit == Hit::Reset) {
-            if (sw.values.overridden[t.index]) {
+            if (sw.values.overridden[t.index] && o.kind == prefs::Kind::Text) {
+                StoreText(t.index, sw.values.windhawk.*o.text);
+                ApplyChange(sw);
+                FillEdits(sw);
+            } else if (sw.values.overridden[t.index]) {
                 ChangeOption(sw, t.index, prefs::Get(o, sw.values.windhawk));
             }
             return;
@@ -10538,7 +11064,9 @@ LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
             }
             return 0;
         case WM_COMMAND:
-            if (HIWORD(wParam) == EN_KILLFOCUS) {
+            if (HIWORD(wParam) == EN_KILLFOCUS && LOWORD(wParam) >= kTextEditIdBase) {
+                CommitText(sw, LOWORD(wParam) - kTextEditIdBase);
+            } else if (HIWORD(wParam) == EN_KILLFOCUS) {
                 int id = LOWORD(wParam) - kEditIdBase;
                 if (id >= 0 && id < 2 * kMaxPets) {
                     CommitEdit(sw, id % kMaxPets, id >= kMaxPets);
@@ -11036,6 +11564,9 @@ void ReloadAllSettings() {
         }
         return;
     }
+    if (now.count > 0) {
+        ConfigureAudio(now.settings[0]);
+    }
     for (int i = 0; i < g_petCount; i++) {
         CatWindow& c = *g_pets[i];
         c.settings = now.settings[i];
@@ -11068,6 +11599,9 @@ void FreePets() {
 // cat could be made.
 bool SpawnPets(HWND taskbar, HINSTANCE instance, UINT taskbarCreatedMsg) {
     g_lineup = PetLineup::Read();
+    if (g_lineup.count > 0) {
+        ConfigureAudio(g_lineup.settings[0]);
+    }
     ULONGLONG now = GetTickCount64();
     for (int i = 0; i < g_lineup.count; i++) {
         CatWindow* c = new (std::nothrow) CatWindow();
