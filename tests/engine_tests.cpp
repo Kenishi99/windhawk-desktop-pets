@@ -3000,6 +3000,7 @@ static void TestSneakAttacks() {
             CHECK(v.activity == Activity::Trot && v.targetX > 500);
         }
         CHECK(v.pouncedAtMs == 33);
+        CHECK((v.thumpAtMs == v.startMs) == (species == 3));  // bunnies thump first
         CatState again = engine::StartSit(v, 100);
         again = engine::Step(again, 133, 0.033, w);
         CHECK(again.activity == Activity::Sit);  // only once

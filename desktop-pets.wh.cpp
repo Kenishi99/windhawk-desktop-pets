@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.19.3
+// @version         0.19.4
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -159,8 +159,8 @@ to each other and play tag.
 ![Sneak attack](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/sneak.gif)
 
 Cats, foxes and ferrets like to lie in wait for a friend walking by and
-pounce at them (landing just short, it's only a game). The bunny bolts,
-the dog is thrilled. Dogs ask for a game with a play bow.
+pounce at them (landing just short, it's only a game). The bunny thumps
+and bolts, the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/groom.gif)
 
@@ -4299,6 +4299,7 @@ struct CatState {
     uint64_t groomedFriendAtMs;
     uint64_t answeredAtMs;     // last time it meowed back at a friend
     uint64_t taggedAlongAtMs;  // last time it followed a friend
+    uint64_t thumpAtMs;        // a bunny thumped and bolted (a sound, no more)
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -8284,8 +8285,12 @@ inline CatState AmbushFriends(CatState s, const World& w, uint64_t now, double d
             if (w.stayStill) {
                 break;
             }
-            // A bunny is off like a shot, a dog is thrilled and zooms around.
+            // A bunny thumps and is off like a shot, a dog is thrilled and
+            // zooms around.
             s = StartWalkTo(s, w, now, s.x + away * width * (3 + RandomUnit(s.rng) * 3), true);
+            if (s.species == 3) {
+                s.thumpAtMs = s.startMs;  // marks this very run
+            }
         } else {
             s = Enter(s, Activity::Startle, sprites::kSit, false, now);
             s.dir = d >= 0 ? -1 : 1;  // looks round at them
@@ -8583,8 +8588,12 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
                 away = -away;  // cornered: dodge past them
             }
             s.friendPlayUntilMs = now + 20000;
-            return StartWalkTo(s, w, now, s.x + away * CatWidth(w) * (3 + RandomUnit(s.rng) * 3),
-                               true);
+            s = StartWalkTo(s, w, now, s.x + away * CatWidth(w) * (3 + RandomUnit(s.rng) * 3),
+                            true);
+            if (s.species == 3 && f.species == 1) {
+                s.thumpAtMs = s.startMs;  // a dog coming: thump, and run
+            }
+            return s;
         }
     }
     return s;
@@ -8980,6 +8989,21 @@ inline std::vector<int16_t> SynthSnuffle(double volume, uint32_t seed) {
         double puff = sin(kTau * 1.5 * t * 2);  // three puffs
         double env = puff > 0 ? puff * puff : 0;
         out[i] = ToSample((low - band) * 1.0 * volume * env);
+    }
+    return out;
+}
+
+// A bunny's warning thump: one back foot on the ground, a soft low thud.
+inline std::vector<int16_t> SynthThump(double volume) {
+    int count = (int)(kSampleRate * 0.14);
+    std::vector<int16_t> out(count);
+    double phase = 0;
+    for (int i = 0; i < count; i++) {
+        double t = (double)i / kSampleRate;
+        double f0 = Lerp(140, 55, std::min(1.0, t / 0.08));  // drops like a drum
+        phase += kTau * f0 / kSampleRate;
+        double env = exp(-t * 32.0) * std::min(1.0, t / 0.002);
+        out[i] = ToSample(sin(phase) * 0.5 * volume * env);
     }
     return out;
 }
@@ -10272,6 +10296,7 @@ struct CatWindow {
     cat::Hat renderedHat = cat::Hat::None;
     std::vector<uint8_t> meows[3];
     std::vector<uint8_t> trill;
+    std::vector<uint8_t> thump;  // bunnies only
     std::vector<uint8_t> purr;
     int soundsBuiltAt = -1;  // volume the buffers were made with, -1 = none
     bool purring = false;
@@ -12213,6 +12238,7 @@ void BuildSounds(CatWindow& c) {
         ForceStopSounds(c);  // PlaySound may still be reading the old buffers
     }
     double volume = c.settings.soundVolume / 100.0;
+    c.thump.clear();  // only bunnies thump
     switch (c.settings.species) {
         case prefs::kDog:
             c.meows[0] = sound::MakeWav(sound::SynthBark(1.0, volume, 0xB0A1));
@@ -12235,6 +12261,7 @@ void BuildSounds(CatWindow& c) {
             c.meows[2] = sound::MakeWav(sound::SynthSnuffle(volume, 0xB3));
             c.trill = c.meows[0];
             c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.5, 0x5EED));
+            c.thump = sound::MakeWav(sound::SynthThump(volume));
             break;
         case prefs::kRaccoon:
             c.meows[0] = sound::MakeWav(sound::SynthChitter(0.8, 6, volume));
@@ -12301,6 +12328,10 @@ void SoundFor(CatWindow& c, engine::Activity before, engine::Activity after) {
         Play(c, hello ? c.trill : c.meows[c.soundTurn++ % 3], false);
     } else if (after == Activity::Purr && c.settings.purrSound) {
         Play(c, c.purr, true);
+    } else if (after == Activity::Trot && c.state.thumpAtMs != 0 &&
+               c.state.thumpAtMs == c.state.startMs && c.thump.size() > sound::kWavHeaderBytes &&
+               c.settings.meowSound) {
+        Play(c, c.thump, false);
     }
 }
 

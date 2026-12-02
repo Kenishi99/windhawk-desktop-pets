@@ -143,8 +143,8 @@ to each other and play tag.
 ![Sneak attack](art/readme/sneak.gif)
 
 Cats, foxes and ferrets like to lie in wait for a friend walking by and
-pounce at them (landing just short, it's only a game). The bunny bolts,
-the dog is thrilled. Dogs ask for a game with a play bow.
+pounce at them (landing just short, it's only a game). The bunny thumps
+and bolts, the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](art/readme/groom.gif)
 
