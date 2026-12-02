@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.19.1
+// @version         0.19.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -175,10 +175,10 @@ and tags along behind it.
 Each animal has its own ways. The dog barks, wags its tail, pants when
 it's happy and stays down on the taskbar. The fox yips and climbs like a
 cat. The bunny hops instead of walking, does happy binkies and hardly
-makes a sound. The raccoon, in its bandit mask, chitters and loves the
-fish tank, the red panda twitters and climbs everything, and the ferret
-dooks happily, does its bouncy war dance when it's bored, sneaks up on
-friends and climbs too.
+makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
+tank and washes its paws at the fountain, the red panda twitters and
+climbs everything, and the ferret dooks happily, does its bouncy war dance
+when it's bored, sneaks up on friends and climbs too.
 
 ---
 
@@ -4288,6 +4288,7 @@ struct CatState {
     bool batHigh;              // at the cat tree, swiping at the dangling ball
     bool drinking;             // Nibble at the fountain rather than the grass
     bool warming;              // loafing by the heater
+    bool washing;              // a raccoon washing its paws at the fountain
     bool ambushing;            // crouched for (or pouncing at) a friend walking by
     int preyId;                // that friend
     double preyX;              // its middle, followed while crouching
@@ -6441,6 +6442,13 @@ inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t n
         case SpotKind::Fountain:
             s.x = stand;
             s.dir = facing;
+            s.rng = NextRandom(s.rng);
+            if (spot.kind == SpotKind::Fountain && s.species == 4 && s.rng % 100 < 50) {
+                // A raccoon would rather give its paws a good wash.
+                s = StartTimed(s, Activity::Groom, sprites::kGroom, now, 4000, 7000);
+                s.washing = true;
+                return s;
+            }
             s = StartTimed(s, Activity::Nibble, sprites::kEat, now, 3000, 5500);
             s.drinking = spot.kind == SpotKind::Fountain;
             return s;
@@ -7666,6 +7674,9 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     if (s.warming && s.activity != Activity::Loaf) {
         s.warming = false;
     }
+    if (s.washing && s.activity != Activity::Groom) {
+        s.washing = false;
+    }
     if (s.warming) {
         bool heaterHere = false;
         for (int i = 0; i < w.spotCount; i++) {
@@ -7990,6 +8001,9 @@ inline const wchar_t* MoodName(const CatState& s) {
     }
     if (s.warming && s.activity == Activity::Loaf) {
         return L"toasty";
+    }
+    if (s.washing && s.activity == Activity::Groom) {
+        return L"washing its paws";
     }
     switch (s.activity) {
         case Activity::Sleep:

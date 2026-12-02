@@ -2479,6 +2479,20 @@ static void TestFurnitureGetsUsed() {
     CHECK(d.activity == Activity::Nibble && d.drinking);
     CHECK(wcscmp(engine::MoodName(d), L"having a drink") == 0);
     CHECK(fabs(d.x - 700) > 10 && fabs(d.x - 700) < 40);  // beside it, not on it
+    // A raccoon sometimes washes its paws at the fountain instead.
+    bool washed = false;
+    for (uint32_t seed = 1; seed < 40 && !washed; seed++) {
+        CatState r = engine::OnSendToSpot(CatWith({60, 40, 50}, seed, 300), fw, 0, 1);
+        r.species = 4;
+        r = Run(r, fw, 0, 40000, [](const CatState& c) {
+            return c.activity == Activity::Nibble || c.washing;
+        });
+        if (r.washing) {
+            washed = r.activity == Activity::Groom &&
+                     wcscmp(engine::MoodName(r), L"washing its paws") == 0;
+        }
+    }
+    CHECK(washed);
     // The heater: a long, toasty loaf beside it.
     engine::World hw = MakeWorld();
     hw.spots[0] = {1, engine::SpotKind::Heater, 700, -1, 32};

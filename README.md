@@ -159,10 +159,10 @@ and tags along behind it.
 Each animal has its own ways. The dog barks, wags its tail, pants when
 it's happy and stays down on the taskbar. The fox yips and climbs like a
 cat. The bunny hops instead of walking, does happy binkies and hardly
-makes a sound. The raccoon, in its bandit mask, chitters and loves the
-fish tank, the red panda twitters and climbs everything, and the ferret
-dooks happily, does its bouncy war dance when it's bored, sneaks up on
-friends and climbs too.
+makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
+tank and washes its paws at the fountain, the red panda twitters and
+climbs everything, and the ferret dooks happily, does its bouncy war dance
+when it's bored, sneaks up on friends and climbs too.
 
 ---
 
