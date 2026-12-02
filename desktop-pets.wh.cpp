@@ -8712,6 +8712,11 @@ struct FrontLayer {
     int frame = -1;
     POINT offset = {};  // the furniture's cell, from the pet's surface origin
     int scale = 1;
+    // In the box nothing sticks out at the sides (the tail goes in too):
+    // below clipTop, only clipLeft..clipRight of the cell shows. Sprite px.
+    int clipTop = cat::kSpriteSize;
+    int clipLeft = 0;
+    int clipRight = cat::kSpriteSize;
 };
 
 struct CatWindow {
@@ -9747,6 +9752,11 @@ FrontLayer FrontFor(const CatWindow& c, POINT petOrigin) {
     front.frame = sprites::kAnims[shape.front].firstFrame;
     front.offset = {f.pos.x - petOrigin.x, f.pos.y - petOrigin.y};
     front.scale = f.scale;
+    if ((engine::SpotKind)(id - 1) == engine::SpotKind::Box) {
+        front.clipTop = 18;
+        front.clipLeft = shape.left;
+        front.clipRight = shape.right;
+    }
     return front;
 }
 
@@ -9765,8 +9775,14 @@ void PaintFront(const CatWindow& c, const FrontLayer& front) {
         }
         const uint32_t* srcRow = src + (fy / front.scale) * cat::kSpriteSize;
         uint32_t* dstRow = c.surface.bits + y * width;
+        bool clipRow = fy / front.scale >= front.clipTop;
         for (int x = 0; x < width; x++) {
             int fx = x - front.offset.x;
+            int sx = fx >= 0 ? fx / front.scale : -1;
+            if (clipRow && (fx < 0 || sx < front.clipLeft || sx >= front.clipRight)) {
+                dstRow[x] = 0;  // tucked away inside the box
+                continue;
+            }
             if (fx < 0 || fx >= side) {
                 continue;
             }
@@ -10639,6 +10655,7 @@ void Present(CatWindow& c, ULONGLONG now) {
     dst.y -= (LONG)(c.state.lift + c.state.floor + c.state.seatLift);
     FrontLayer front = FrontFor(c, dst);
     repaint = repaint || front.frame != c.renderedFront.frame ||
+              front.clipTop != c.renderedFront.clipTop ||
               (front.frame >= 0 && (front.offset.x != c.renderedFront.offset.x ||
                                     front.offset.y != c.renderedFront.offset.y));
     if (repaint) {
