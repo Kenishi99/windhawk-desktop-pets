@@ -599,6 +599,18 @@
     ]
   },
   {
+    "name": "tree",
+    "frames": 4,
+    "ms": 800,
+    "loop": true,
+    "anchors": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
     "name": "grass",
     "frames": 4,
     "ms": 900,

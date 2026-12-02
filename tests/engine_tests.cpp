@@ -818,7 +818,8 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kBox) || InAnim(i, sprites::kBoxFront) ||
             InAnim(i, sprites::kBed) || InAnim(i, sprites::kBedFront) ||
             InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
-            InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank)) {
+            InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
+            InAnim(i, sprites::kTree)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2408,18 +2409,19 @@ static engine::World FurnishedWorld() {
     engine::World w = MakeWorld();
     const engine::SpotKind kinds[] = {engine::SpotKind::Box, engine::SpotKind::Bed,
                                       engine::SpotKind::Cushion, engine::SpotKind::Post,
-                                      engine::SpotKind::Grass, engine::SpotKind::Tank};
-    for (int i = 0; i < 6; i++) {
-        w.spots[i] = {i + 1, kinds[i], 100.0 + 150.0 * i, -1, 32};
+                                      engine::SpotKind::Grass, engine::SpotKind::Tank,
+                                      engine::SpotKind::Tree};
+    for (int i = 0; i < 7; i++) {
+        w.spots[i] = {i + 1, kinds[i], 60.0 + 140.0 * i, -1, 32};
     }
-    w.spotCount = 6;
+    w.spotCount = 7;
     return w;
 }
 
 // Sent to each piece: it walks over and uses it the way it's meant.
 static void TestFurnitureGetsUsed() {
     engine::World w = FurnishedWorld();
-    for (int id = 1; id <= 6; id++) {
+    for (int id = 1; id <= 7; id++) {
         CatState s = engine::OnSendToSpot(CatWith({60, 40, 50}, 10 + id, 480), w, 0, id);
         CHECK(s.spotId == id);
         bool hopped = false, used = false;
@@ -2436,6 +2438,7 @@ static void TestFurnitureGetsUsed() {
                 case 3: used |= s.inSpot && s.activity == Activity::Loaf && s.seatLift == 4; break;
                 case 4: used |= s.activity == Activity::ScratchUp && s.spotId == 4; break;
                 case 5: used |= s.activity == Activity::Nibble; break;
+                case 7: used |= s.inSpot && s.activity == Activity::Sit && s.seatLift == 23; break;
                 default: used |= s.activity == Activity::Watch; break;
             }
             if (s.inSpot && s.activity != Activity::Hop) {
@@ -2443,8 +2446,8 @@ static void TestFurnitureGetsUsed() {
             }
         }
         CHECK(used);
-        CHECK(hopped == (id <= 3));
-        CHECK(maxSeat < 16);  // a little hop, not a leap
+        CHECK(hopped == (id <= 3 || id == 7));
+        CHECK(maxSeat < (id == 7 ? 40 : 16));  // a little hop, not a leap
         if (id == 4) {
             CHECK(s.needs.boredom < 40);
         }
@@ -2519,7 +2522,8 @@ static void TestFurnitureOnTheirOwn() {
 
     // Dropped right onto it: hops in once it's down.
     w.useFurniture = true;
-    CatState dropped = engine::OnDroppedOnSpot(CatWith({80, 40, 50}, 2, 600), 1);
+    CatState dropped = engine::OnDroppedOnSpot(CatWith({80, 40, 50}, 2, 600), w, 1);
+    CHECK(dropped.softFall);  // the bed is soft
     dropped = Run(dropped, w, 0, 5000, [](const CatState& c) { return c.inSpot && c.activity != Activity::Hop; });
     CHECK(dropped.inSpot && dropped.seatLift == 3);
     CatState held = engine::OnPickUp(dropped, 6000);

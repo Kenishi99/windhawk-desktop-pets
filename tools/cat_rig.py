@@ -860,8 +860,29 @@ def post_frame():
         for x in range(6, 26):
             layer[y][x] = "u"
     layer = put(layer, [(x, 28) for x in range(6, 26)], "t")
-    layer = put(layer, [(22, 4), (22, 5), (22, 6)], "r")  # a dangling pompom
-    layer = put(layer, [(21, 7), (22, 7), (23, 7), (22, 8)], "r")
+    layer = put(layer, [(21, 4), (21, 5)], "w")  # a pompom on a string
+    fill_ellipse(layer, 21.5, 7.6, 1.7, 1.7, "r")
+    return outlined(layer)
+
+
+def tree_frame(swing):
+    """A little cat tree: a base, a sisal pole and a cushioned platform on
+    top, with a ball dangling from it."""
+    layer = blank()
+    for y in range(12, 29):
+        for x in range(13, 19):
+            layer[y][x] = "u" if y % 3 == 0 else "t"
+    for y in range(28, 32):
+        for x in range(4, 28):
+            layer[y][x] = "u"
+    layer = put(layer, [(x, 28) for x in range(4, 28)], "t")
+    for y in range(9, 12):
+        for x in range(4, 28):
+            layer[y][x] = "u" if y == 11 else "p"
+    layer = put(layer, [(x, 9) for x in range(6, 26, 3)], "w")  # stitching
+    bx = 24 + swing
+    layer = put(layer, [(24, 12), (24 + (swing > 0), 13)], "w")
+    fill_ellipse(layer, bx + 0.5, 15.6, 1.6, 1.6, "r")
     return outlined(layer)
 
 
@@ -1023,6 +1044,7 @@ def animation_specs():
         ("bed_front", 1000, True, [F(bed_frame, True)]),
         ("cushion", 1000, True, [F(cushion_frame)]),
         ("post", 1000, True, [F(post_frame)]),
+        ("tree", 800, True, [F(tree_frame, 0), F(tree_frame, 1), F(tree_frame, 0), F(tree_frame, -1)]),
         ("grass", 900, True, [F(grass_frame, 0.0), F(grass_frame, 1.0), F(grass_frame, 0.0),
                               F(grass_frame, -1.0)]),
         ("tank", 700, True, [F(tank_frame, (10.0, 19.0, 1)), F(tank_frame, (14.0, 18.0, 1)),
