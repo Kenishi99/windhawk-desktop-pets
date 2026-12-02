@@ -432,51 +432,138 @@ static void TestHoverPurrsWithHearts() {
 static void TestLooksAtNearbyCursor() {
     CatState s = CatWith({80, 30, 50}, 1, 500);  // facing right
     s = engine::Step(s, 100, 0.03, CursorWorld(440, 0));
+    CHECK(s.dir == 1);  // not at once, a cursor just passing isn't worth it
+    s = engine::Step(s, 100 + engine::kLookTurnMs, 0.03, CursorWorld(440, 0));
     CHECK(s.dir == -1);
-    s = engine::Step(s, 200, 0.03, CursorWorld(600, 0));
+    s = engine::Step(s, 2000, 0.03, CursorWorld(600, 0));
+    s = engine::Step(s, 2000 + engine::kLookTurnMs, 0.03, CursorWorld(600, 0));
     CHECK(s.dir == 1);
-    s = engine::Step(s, 300, 0.03, CursorWorld(5, 0));  // too far to notice
+    s = engine::Step(s, 4000, 0.03, CursorWorld(5, 0));  // too far to notice
+    s = engine::Step(s, 4000 + engine::kLookTurnMs, 0.03, CursorWorld(5, 0));
     CHECK(s.dir == 1);
 }
 
-static void TestFastCursorTriggersHuntAndPounce() {
-    engine::World racing = CursorWorld(650, 2000);
+// Runs the engine with the cursor swinging back and forth around centre,
+// one swing every swingMs, until stop() says so.
+template <typename Stop>
+static CatState Wiggle(CatState s, engine::World w, double centre, double amplitude,
+                       uint64_t swingMs, uint64_t* now, uint64_t maxMs, Stop stop,
+                       double tickSeconds = 0.033) {
+    uint64_t start = *now;
+    uint64_t stepMs = (uint64_t)(tickSeconds * 1000);
+    while (*now < start + maxMs && !stop(s)) {
+        *now += stepMs;
+        double phase = (double)((*now - start) % (2 * swingMs)) / swingMs;  // 0..2
+        double tri = phase < 1 ? phase : 2 - phase;                       // 0..1..0
+        w.cursorX = centre - amplitude + 2 * amplitude * tri;
+        s = engine::Step(s, *now, tickSeconds, w);
+    }
+    return s;
+}
+
+static void TestWigglingCursorMeansPlaytime() {
+    engine::World w = CursorWorld(650, 0);
     CatState s = CatWith({80, 30, 50}, 1, 500);
     uint64_t now = 0;
-    s = RunUntil(s, racing, &now, 10000,
-                 [](const CatState& c) { return c.activity == Activity::Crouch; });
+    // Far off, it trots closer first.
+    s = Wiggle(s, w, 650, 40, 300, &now, 10000,
+               [](const CatState& c) { return c.activity == Activity::Trot; });
+    CHECK(s.activity == Activity::Trot && s.chasingCursor);
+    s = Wiggle(s, w, 650, 40, 300, &now, 10000,
+               [](const CatState& c) { return c.activity == Activity::Crouch; });
     CHECK(s.activity == Activity::Crouch);
     CHECK(s.dir == 1);
-
-    s = RunUntil(s, racing, &now, 5000,
-                 [](const CatState& c) { return c.activity == Activity::Pounce; });
+    CHECK(650 - (s.x + cat::kSpriteSize / 2.0) < cat::kSpriteSize * engine::kChaseWidths + 1);
+    s = Wiggle(s, w, 650, 40, 300, &now, 5000,
+               [](const CatState& c) { return c.activity == Activity::Pounce; });
     CHECK(s.activity == Activity::Pounce);
-    CHECK(fabs(s.targetX - (650 - cat::kSpriteSize / 2.0)) < 1e-9);
-
     double highest = 0;
-    s = RunUntil(s, racing, &now, 5000, [&highest](const CatState& c) {
+    s = Wiggle(s, w, 650, 40, 300, &now, 5000, [&highest](const CatState& c) {
         highest = c.lift > highest ? c.lift : highest;
         return c.activity != Activity::Pounce;
     });
     CHECK(highest > 5);
     CHECK(s.activity == Activity::Land && s.lift == 0);
     CHECK(fabs(s.x - s.targetX) < 1e-9);
+    // Keep playing and it goes again, not only once.
+    s = Wiggle(s, w, s.x + 16 + 60, 40, 300, &now, 15000,
+               [](const CatState& c) { return c.activity == Activity::Crouch; });
+    CHECK(s.activity == Activity::Crouch);
 
-    // Cooldown: no second hunt straight away.
-    s = engine::StartSit(s, now);
-    CatState again = Run(s, racing, now, engine::kHuntCooldownMs - 2000,
-                         [](const CatState& c) { return c.activity == Activity::Crouch; });
-    CHECK(again.activity != Activity::Crouch);
+    // Follows the cursor when it moves away while playing.
+    CatState f = CatWith({80, 30, 50}, 2, 500);
+    uint64_t t = 0;
+    f = Wiggle(f, w, 700, 40, 300, &t, 10000,
+               [](const CatState& c) { return c.activity == Activity::Trot; });
+    CHECK(f.activity == Activity::Trot && f.targetX > 560);
+    double was = f.x;
+    f = Wiggle(f, w, was - 130, 40, 300, &t, 3000,
+               [](const CatState& c) { return c.dir == -1 && c.chasingCursor; });
+    CHECK(f.dir == -1 && f.chasingCursor && f.targetX < was);  // turned round after it
 }
 
-static void TestNoHuntWhenSlowTiredOrClose() {
-    auto crouched = [](const CatState& c) { return c.activity == Activity::Crouch; };
-    CHECK(Run(CatWith({80, 30, 50}, 1, 500), CursorWorld(650, 50), 0, 3000, crouched)
-              .activity != Activity::Crouch);  // slow cursor
-    CHECK(Run(CatWith({80, 30, 50}, 1, 500), CursorWorld(510, 2000), 0, 3000, crouched)
-              .activity != Activity::Crouch);  // cursor right on top of it
-    CHECK(Run(CatWith({20, 30, 50}, 1, 500), CursorWorld(650, 2000), 0, 3000, crouched)
-              .activity != Activity::Crouch);  // too tired
+static void TestPassingCursorIsNotPlay() {
+    auto playing = [](const CatState& c) {
+        return c.activity == Activity::Crouch || c.chasingCursor;
+    };
+    // Straight past at speed, on the way to a taskbar button, and back.
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        engine::World w = CursorWorld(0, 2000);
+        CatState s = CatWith({80, 30, 50}, seed, 500);
+        uint64_t now = 0;
+        bool played = false;
+        for (int trip = 0; trip < 2; trip++) {
+            for (int i = 0; i < 30; i++) {
+                now += 33;
+                w.cursorX = trip == 0 ? 300 + i * 20 : 900 - i * 20;
+                s = engine::Step(s, now, 0.033, w);
+                played = played || playing(s);
+            }
+            for (int i = 0; i < 60; i++) {  // rests on the button a bit
+                now += 33;
+                w.cursorSpeed = 0;
+                s = engine::Step(s, now, 0.033, w);
+                played = played || playing(s);
+            }
+        }
+        CHECK(!played);
+    }
+    // Tiny fiddling next to it isn't play either.
+    CatState s = CatWith({80, 30, 50}, 1, 500);
+    uint64_t now = 0;
+    s = Wiggle(s, CursorWorld(580, 0), 580, 3, 200, &now, 6000, playing);
+    CHECK(!playing(s));
+    // Too tired, or chasing switched off, or stay still: no play.
+    now = 0;
+    CHECK(!playing(Wiggle(CatWith({20, 30, 50}, 1, 500), CursorWorld(580, 0), 580, 40, 300,
+                          &now, 6000, playing)));
+    engine::World off = CursorWorld(580, 0);
+    off.chaseCursor = false;
+    now = 0;
+    CHECK(!playing(Wiggle(CatWith({80, 30, 50}, 1, 500), off, 580, 40, 300, &now, 6000, playing)));
+}
+
+// Petting and the tail: it doesn't keep turning towards the cursor.
+static void TestHoldsStillUnderTheCursor() {
+    CatState s = CatWith({80, 30, 60}, 1, 500);
+    int dir = s.dir;
+    uint64_t now = 0;
+    // Back and forth over the cat itself (hovered): never turns.
+    bool turned = false;
+    s = Wiggle(s, CursorWorld(516, 0, true), 516, 14, 400, &now, 6000,
+               [&](const CatState& c) {
+                   turned = turned || c.dir != dir;
+                   return false;
+               });
+    CHECK(!turned);
+    // Clicking the tail a few times doesn't turn it round either.
+    engine::World w = CursorWorld(503, 0, true);
+    CatState t = CatWith({80, 30, 60}, 1, 500);
+    int before = t.dir;
+    for (int i = 0; i < 5; i++) {
+        t = engine::OnClickZone(t, w, engine::Zone::Tail, 1000 + i * 400);
+        CHECK(t.dir == before);
+    }
 }
 
 static void TestPounceReachIsLimited() {
@@ -686,12 +773,6 @@ static void TestSettingsSwitchesInTheWorld() {
     CHECK(!engine::IsSleepyTime(night));
     CHECK(engine::IsSleepyTime(MakeWorld(kNightHour)));
 
-    // No hunting when chasing is off.
-    engine::World racing = CursorWorld(650, 2000);
-    racing.chaseCursor = false;
-    CatState s = Run(CatWith({80, 30, 50}, 1, 500), racing, 0, 5000,
-                     [](const CatState& c) { return c.activity == Activity::Crouch; });
-    CHECK(s.activity != Activity::Crouch);
 }
 
 static void TestMoodNames() {
@@ -1353,18 +1434,15 @@ static void TestTickRate() {
 }
 
 static void TestHuntChanceIndependentOfTickRate() {
-    // Same racing cursor, ticks of 33 ms vs 100 ms: similar time to the first crouch.
+    // Same wiggling cursor, ticks of 33 ms vs 100 ms: similar time to the first crouch.
     auto averageMs = [](double tickSeconds) {
         uint64_t total = 0;
         for (uint32_t seed = 1; seed <= 60; seed++) {
             CatState s = CatWith({80, 30, 50}, seed, 500);
-            engine::World w = CursorWorld(650, 2000);
             uint64_t now = 0;
-            uint64_t stepMs = (uint64_t)(tickSeconds * 1000);
-            while (s.activity != Activity::Crouch && now < 60000) {
-                now += stepMs;
-                s = engine::Step(s, now, tickSeconds, w);
-            }
+            Wiggle(s, CursorWorld(600, 0), 600, 40, 300, &now, 60000,
+                   [](const CatState& c) { return c.activity == Activity::Crouch; },
+                   tickSeconds);
             total += now;
         }
         return total / 60.0;
@@ -2242,8 +2320,9 @@ int main() {
     TestComposeCanvas();
     TestHoverPurrsWithHearts();
     TestLooksAtNearbyCursor();
-    TestFastCursorTriggersHuntAndPounce();
-    TestNoHuntWhenSlowTiredOrClose();
+    TestWigglingCursorMeansPlaytime();
+    TestPassingCursorIsNotPlay();
+    TestHoldsStillUnderTheCursor();
     TestPounceReachIsLimited();
     TestDoubleClickBellyRoll();
     TestPickUpCarryDropLand();

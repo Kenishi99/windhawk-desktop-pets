@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.9.2
+// @version         0.9.3
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -49,7 +49,11 @@ Playing with it:
   though: it lands dizzy, trusts you a bit less for a while and might get a
   plaster and a little limp for a few minutes. It always heals, and a treat
   helps.
-- **Whizz the cursor** along the taskbar near it: it may crouch, wiggle and pounce.
+- **Play with the cursor**: wiggle it back and forth on the taskbar near
+  the cat. It trots after it, crouches, wiggles its bum and pounces, again
+  and again as long as you keep playing. Just passing by on the way to a
+  taskbar button doesn't count. While you pet it, it holds still and doesn't
+  keep turning to the cursor, so you can reach its head and its tail.
 - **Rest the cursor** on the taskbar near it: after a moment it comes over
   for a sniff, and if it likes you it rubs against it and purrs.
 - **Right-click** it for a little speech bubble: its portrait, mood, age,
@@ -241,7 +245,8 @@ fullscreen app.
 - reactToWindows: true
   $name: React to new windows and flashing taskbar buttons
 - chaseCursor: true
-  $name: Pounce on a fast-moving cursor
+  $name: Play with the cursor
+  $description: Wiggle it back and forth on the taskbar near a pet and it chases it and pounces
 - hoverPurr: true
   $name: Purr when you hover over them
 - comeSayHi: true
@@ -2933,9 +2938,17 @@ constexpr uint64_t kLandMs = 300;
 constexpr double kNoticeWidths = 5.0;  // looks at a cursor this close
 constexpr double kHuntWidths = 10.0;   // hunts a cursor this close
 constexpr double kMaxPounceWidths = 5.0;
-constexpr double kFastCursorPerScale = 400.0;  // px/s at 1x
 constexpr double kHuntMinEnergy = 30.0;
-constexpr double kHuntChancePerSecond = 1.2;  // while the cursor races nearby
+// Playing with the cursor. Every time it turns back after a proper swing
+// near the pet counts, and the count fades. Passing by on the way to a
+// taskbar button never turns back, so it never counts.
+constexpr double kPlayWidths = 6.0;        // the cursor has to be this close
+constexpr double kPlaySwingWidths = 0.3;   // a swing at least this long counts
+constexpr double kPlayScoreToPlay = 2.5;   // about three swings
+constexpr double kPlayScoreMax = 6.0;
+constexpr double kPlayFadePerSecond = 0.6;
+constexpr double kChaseWidths = 2.5;       // further away it trots closer
+constexpr uint64_t kLookTurnMs = 900;      // cursor stays on the other side this long
 constexpr uint64_t kHuntCooldownMs = 15000;
 constexpr uint64_t kCrouchMinMs = 600;
 constexpr uint64_t kCrouchMaxMs = 1400;
@@ -3274,6 +3287,15 @@ struct CatState {
     bool noSideSleep;
     bool noDoze;
     bool noKnead;
+    // Playing with the cursor: how much it's been wiggled near the pet.
+    double playScore;
+    double playLastX;
+    double playRunPx;  // how far it went since it last turned
+    double playCentre;  // where the cursor swings around, smoothed
+    int8_t playLastSign;
+    bool playHasLast;
+    bool chasingCursor;
+    uint64_t turnWantSinceMs;  // cursor on the other side since (for looking)
 };
 
 enum SleepPose { kCurledUp, kOnItsSide, kDozing };
@@ -5377,14 +5399,45 @@ inline CatState StepStartle(CatState s, uint64_t now, const World& w) {
     return t >= 1.0 ? StartLand(s, now) : s;
 }
 
-inline bool ShouldHunt(const CatState& s, const World& w, uint64_t now) {
-    if (!w.chaseCursor || !w.cursorOnTaskbar || now < s.huntCooldownUntilMs ||
-        s.needs.energy < kHuntMinEnergy || w.stayStill) {
-        return false;
+// Keeps track of the cursor being wiggled near the pet.
+inline CatState UpdatePlay(CatState s, const World& w, double dtSeconds) {
+    double width = CatWidth(w);
+    double fade = kPlayFadePerSecond * dtSeconds;
+    if (!w.cursorOnTaskbar || w.hovered ||
+        fabs(w.cursorX - (s.x + width / 2)) > width * kPlayWidths) {
+        s.playScore = s.playScore > fade * 3 ? s.playScore - fade * 3 : 0;
+        s.playHasLast = false;
+        return s;
     }
-    double distance = fabs(w.cursorX - (s.x + CatWidth(w) / 2));
-    return distance > CatWidth(w) && distance < CatWidth(w) * kHuntWidths &&
-           w.cursorSpeed > kFastCursorPerScale * w.scale;
+    if (!s.playHasLast) {
+        s.playHasLast = true;
+        s.playLastX = w.cursorX;
+        s.playCentre = w.cursorX;
+        s.playRunPx = 0;
+        s.playLastSign = 0;
+    }
+    s.playCentre += (w.cursorX - s.playCentre) * Clamp(dtSeconds * 2.0, 0.0, 1.0);
+    double dx = w.cursorX - s.playLastX;
+    s.playLastX = w.cursorX;
+    if (fabs(dx) > 0.5 * w.scale) {
+        int8_t sign = dx > 0 ? 1 : -1;
+        if (s.playLastSign != 0 && sign != s.playLastSign) {
+            if (s.playRunPx >= width * kPlaySwingWidths) {
+                s.playScore += 1.0;
+            }
+            s.playRunPx = 0;
+        }
+        s.playRunPx += fabs(dx);
+        s.playLastSign = sign;
+    }
+    s.playScore = Clamp(s.playScore - fade, 0.0, kPlayScoreMax);
+    return s;
+}
+
+inline bool IsPlayedWith(const CatState& s, const World& w, uint64_t now) {
+    return w.chaseCursor && w.cursorOnTaskbar && !w.hovered && !w.stayStill &&
+           s.floor <= 0 && s.playScore >= kPlayScoreToPlay &&
+           s.needs.energy >= kHuntMinEnergy && !IsHurt(s, now);
 }
 
 inline bool CursorIsNear(const CatState& s, const World& w) {
@@ -5410,21 +5463,53 @@ inline CatState ReactToCursor(CatState s, const World& w, uint64_t now, double d
             return StartPurr(s, now, kPurrMinMs);
         }
     }
-    // A fast cursor has to be seen for a moment before this pet goes for it,
-    // and every pet has its own reflex, so they don't all pounce at once.
-    if (ShouldHunt(s, w, now) && !IsHurt(s, now)) {
-        if (!s.cursorSeenSinceMs) {
-            s.cursorSeenSinceMs = now;
+    // Wiggle the cursor near it and it plays: trots after it, and once
+    // close enough crouches and pounces. Each pet has its own reflex, so they
+    // don't all go at once.
+    s = UpdatePlay(s, w, dtSeconds);
+    if (interruptible && !wary && IsPlayedWith(s, w, now)) {
+        double width = CatWidth(w);
+        // Distances go by the middle of the swing, not the cursor itself, so
+        // the pet doesn't dither with every wiggle.
+        double d = s.playCentre - (s.x + width / 2);
+        int side = d >= 0 ? 1 : -1;
+        bool chasing = s.activity == Activity::Trot && s.chasingCursor;
+        if (fabs(d) > width * (chasing ? kChaseWidths - 0.8 : kChaseWidths)) {
+            double spot = Clamp(s.playCentre - width / 2 - side * width * 1.3, w.minX, MaxX(w));
+            s.cursorSeenSinceMs = 0;
+            if (chasing) {
+                if (fabs(spot - s.targetX) > width * 0.3) {
+                    s.targetX = spot;  // keeps after it
+                    s.dir = s.targetX >= s.x ? 1 : -1;
+                }
+                return s;
+            }
+            s = StartWalkTo(s, w, now, spot, true);
+            s.chasingCursor = true;
+            return s;
+        }
+        if (chasing) {
+            s.chasingCursor = false;
+            s = StartSit(s, now);
+            s.dir = side;
+            return s;
+        }
+        if (fabs(d) > width * 0.6 && now >= s.huntCooldownUntilMs) {
+            if (!s.cursorSeenSinceMs) {
+                s.cursorSeenSinceMs = now;
+            }
+            if (now - s.cursorSeenSinceMs >= s.me.reflexMs) {
+                s.cursorSeenSinceMs = 0;
+                s = StartCrouch(s, w, now);
+                s.rng = NextRandom(s.rng);
+                s.huntCooldownUntilMs = now + RandomBetween(s.rng, 2500, 5000);
+                return s;
+            }
         }
     } else {
         s.cursorSeenSinceMs = 0;
-    }
-    if (interruptible && s.activity != Activity::Trot && s.cursorSeenSinceMs &&
-        now - s.cursorSeenSinceMs >= s.me.reflexMs) {
-        s.rng = NextRandom(s.rng);
-        if (RandomUnit(s.rng) < kHuntChancePerSecond * s.me.playfulness * dtSeconds) {
-            s.cursorSeenSinceMs = 0;
-            return StartCrouch(s, w, now);
+        if (s.chasingCursor && s.activity != Activity::Trot) {
+            s.chasingCursor = false;
         }
     }
     // Your cursor sits still near it: it comes over for a sniff.
@@ -5450,8 +5535,19 @@ inline CatState ReactToCursor(CatState s, const World& w, uint64_t now, double d
     }
     bool watching = s.activity == Activity::Sit || s.activity == Activity::Loaf ||
                     s.activity == Activity::Purr || s.activity == Activity::Meow;
-    if (watching && CursorIsNear(s, w)) {
-        s.dir = w.cursorX >= s.x + CatWidth(w) / 2 ? 1 : -1;
+    // It looks at a cursor beside it, but not at one on top of it (you'd
+    // never get to its tail), and only once it's stayed on the other side.
+    double d = w.cursorX - (s.x + CatWidth(w) / 2);
+    if (watching && CursorIsNear(s, w) && !w.hovered && fabs(d) > CatWidth(w) * 0.7 &&
+        (d > 0 ? 1 : -1) != s.dir) {
+        if (!s.turnWantSinceMs) {
+            s.turnWantSinceMs = now;
+        } else if (now - s.turnWantSinceMs >= kLookTurnMs) {
+            s.dir = d > 0 ? 1 : -1;
+            s.turnWantSinceMs = 0;
+        }
+    } else {
+        s.turnWantSinceMs = 0;
     }
     return s;
 }
@@ -6148,9 +6244,9 @@ inline CatState OnClickZone(CatState s, const World& w, Zone zone, uint64_t now)
                 return s;
             }
             if (s.combo <= 5) {
-                // Tail flick and a look back at you.
+                // Tail flick, without turning round (the tail stays where
+                // you can reach it).
                 s = StartSit(s, now);
-                s.dir = w.cursorX >= s.x + CatWidth(w) / 2 ? 1 : -1;
                 s.effect = Effect::Alert;
                 s.effectStartMs = now;
                 return s;
@@ -6757,8 +6853,8 @@ constexpr Option kOptions[] = {
            L"A hard landing means a little limp for a few minutes"),
     Heading(kPageYou, L"Cursor"),
     Toggle(kPageYou, L"hoverPurr", &S::hoverPurr, L"Purr when you hover", L"With hearts"),
-    Toggle(kPageYou, L"chaseCursor", &S::chaseCursor, L"Pounce on a fast cursor",
-           L"Whizz it along the taskbar"),
+    Toggle(kPageYou, L"chaseCursor", &S::chaseCursor, L"Play with the cursor",
+           L"Wiggle it back and forth near them and they chase and pounce"),
     Toggle(kPageYou, L"sniffCursor", &S::sniffCursor, L"Sniff a resting cursor",
            L"Leave it still near them for a moment"),
     Heading(kPageYou, L"Saying hi"),
