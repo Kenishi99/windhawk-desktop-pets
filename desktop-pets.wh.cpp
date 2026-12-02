@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.10.1
+// @version         0.10.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -8741,6 +8741,7 @@ struct CatWindow {
     std::vector<uint8_t> purr;
     int soundsBuiltAt = -1;  // volume the buffers were made with, -1 = none
     bool purring = false;
+    bool wantsMusic = false;  // shown and set to dance: keeps the audio watcher on
     ULONGLONG soundEndsAt = 0;  // a one-shot sound of ours may still be playing
     uint32_t soundTurn = 0;
     Settings settings = {};
@@ -9991,6 +9992,7 @@ constexpr ULONGLONG kSourcesRefreshMs = 2000;  // new apps, devices plugged in
 struct AudioSource {
     AudioMeter* meter;
     DWORD pid;
+    wchar_t exe[64];  // browsers play from a helper process: same exe, other pid
 };
 
 // The meters are read on their own thread. Calls into the audio service can
@@ -10021,6 +10023,17 @@ void ConfigureAudio(const Settings& s) {
 }
 
 // The file name of a process, like "zoom.exe".
+// The watcher stays on while any pet that's out wants to dance. Switching
+// it off and on would throw away what it learned about talking.
+bool AnyPetWantsMusic() {
+    for (int i = 0; i < g_petCount; i++) {
+        if (g_pets[i] && g_pets[i]->wantsMusic) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool ProcessExeName(DWORD pid, wchar_t* out, DWORD chars) {
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!process) {
@@ -10089,7 +10102,9 @@ void FindSources(std::vector<AudioSource>& sources, const AudioConfig& config) {
             }
             if (keep && SUCCEEDED(control->QueryInterface(kIidAudioMeter,
                                                           (void**)&meter))) {
-                sources.push_back({meter, pid});
+                AudioSource source = {meter, pid, {}};
+                wcsncpy(source.exe, exe, std::size(source.exe) - 1);
+                sources.push_back(source);
             }
             if (control2) {
                 control2->Release();
@@ -10149,6 +10164,8 @@ DWORD WINAPI AudioThread(LPVOID) {
     int configVersion = -1;
     ULONGLONG refreshAt = 0;
     DWORD waitMs = kAudioPollMs;
+    DWORD fullscreenPid = 0;
+    wchar_t fullscreenExe[64] = {};
     static cat::VoiceGuess voice;  // big-ish, and there's only one thread
     voice = {};
     while (WaitForSingleObject(g_audio.stop, waitMs) == WAIT_TIMEOUT) {
@@ -10173,10 +10190,19 @@ DWORD WINAPI AudioThread(LPVOID) {
             refreshAt = now + kSourcesRefreshMs;
         }
         DWORD fullscreen = config.ignoreFullscreen ? FullscreenAppPid() : 0;
+        if (fullscreen != fullscreenPid) {
+            fullscreenPid = fullscreen;
+            fullscreenExe[0] = L'\0';
+            if (fullscreen) {
+                ProcessExeName(fullscreen, fullscreenExe, std::size(fullscreenExe));
+            }
+        }
         float peak = 0;
         for (const AudioSource& source : sources) {
             float level = 0;
-            if (source.pid == fullscreen) {
+            if (fullscreen && (source.pid == fullscreen ||
+                               (fullscreenExe[0] && source.exe[0] &&
+                                _wcsicmp(source.exe, fullscreenExe) == 0))) {
                 continue;
             }
             if (FAILED(source.meter->GetPeakValue(&level))) {
@@ -10447,7 +10473,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.sniffCursor = set.sniffCursor;
     w.toysEnabled = set.toys;
     bool wasPlaying = c.music.playing;
-    g_audio.enabled = set.danceToMusic;
+    c.wantsMusic = set.danceToMusic;
+    g_audio.enabled = AnyPetWantsMusic();
     double peak = TakePeak();
     if (set.musicNotTalk && g_audio.talking.load()) {
         peak = 0;  // someone's talking, that's not something to dance to
@@ -10764,7 +10791,8 @@ void Tick(CatWindow& c) {
     if (c.locked || !ShouldShow(c, &c.taskbarRect)) {
         SetCatVisible(c, false);
         SetTimerInterval(c, kHiddenIntervalMs);  // also when it started hidden
-        g_audio.enabled = false;                 // no dancing while hidden
+        c.wantsMusic = false;                    // no dancing while hidden...
+        g_audio.enabled = AnyPetWantsMusic();    // ...but the others still listen
         HideToy(c);
         if (c.purring) {
             StopSounds(c);
@@ -11548,6 +11576,11 @@ void MakeSettingsFonts(SettingsWindow& sw) {
         SendMessage(sw.nameEdits[i], WM_SETFONT, (WPARAM)sw.fonts.value, TRUE);
         SendMessage(sw.birthdayEdits[i], WM_SETFONT, (WPARAM)sw.fonts.value, TRUE);
     }
+    for (HWND edit : sw.textEdits) {
+        if (edit) {
+            SendMessage(edit, WM_SETFONT, (WPARAM)sw.fonts.value, TRUE);
+        }
+    }
 }
 
 RECT ToRect(const prefs::ui::Box& b) {
@@ -12293,10 +12326,19 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
                          L"Let %ls move out?\n\nAdd a friend with the same name later and "
                          L"%ls comes back, with the same age and gifts.",
                          sw.pets[t.index].name, sw.pets[t.index].name);
+                wchar_t name[64];
+                wcsncpy(name, sw.pets[t.index].name, std::size(name) - 1);
+                name[std::size(name) - 1] = L'\0';
                 if (MessageBox(sw.hwnd, ask, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) ==
                     IDYES) {
-                    sw.pets.erase(sw.pets.begin() + t.index);
-                    CommitPets(sw);
+                    // The list may have changed while the question was up.
+                    for (size_t j = 1; j < sw.pets.size(); j++) {
+                        if (wcscmp(sw.pets[j].name, name) == 0) {
+                            sw.pets.erase(sw.pets.begin() + j);
+                            CommitPets(sw);
+                            break;
+                        }
+                    }
                 }
             }
             break;
