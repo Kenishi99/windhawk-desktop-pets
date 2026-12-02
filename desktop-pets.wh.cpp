@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.14.0
+// @version         0.14.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -4288,8 +4288,9 @@ inline int CurrentFrame(const CatState& s, uint64_t now) {
         // Eyes up, on the butterfly.
         return sprites::kAnims[sprites::kSitIdle].firstFrame + 1;
     }
-    if (s.anim == sprites::kSit || s.anim == sprites::kLoaf || s.anim == sprites::kSleep ||
-        s.anim == sprites::kSleepSide) {
+    bool lookingAtSomething = s.activity == Activity::Alert || s.activity == Activity::Startle;
+    if (!lookingAtSomething && (s.anim == sprites::kSit || s.anim == sprites::kLoaf ||
+                                s.anim == sprites::kSleep || s.anim == sprites::kSleepSide)) {
         int idle = IdleFrame(s, now, elapsed);
         if (idle >= 0) {
             return idle;
@@ -4746,6 +4747,11 @@ inline CatState StartPounce(CatState s, const World& w, uint64_t now) {
     double reach = CatWidth(w) * kMaxPounceWidths;
     bool atToy = s.huntingToy &&
                  (s.toy.kind == ToyKind::Butterfly || s.toy.kind == ToyKind::Laser);
+    if (s.huntingToy && !atToy) {
+        // The toy went away mid-crouch: nothing to leap at any more.
+        s.huntingToy = false;
+        return StartSit(s, now);
+    }
     double preyX = atToy ? ToyCenter(s, w) : w.cursorX;
     double aim = preyX - CatWidth(w) / 2;
     if (s.ambushing) {
@@ -5057,6 +5063,9 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
                 s.untilMs = now + 350;  // no time to waste, it moves again any moment
                 return s;
             }
+            if (s.chasingCursor) {
+                return s;  // busy with your cursor right now
+            }
             if (fabs(d) >= catWidth * 1.2) {
                 double side = d > 0 ? 1.0 : -1.0;
                 double desired = s.toy.toX + catWidth / 2 - catWidth / 2 - side * catWidth * 1.5;
@@ -5120,8 +5129,7 @@ inline CatState ResolveToyHunt(CatState s, const World& w, uint64_t now) {
     s.huntingToy = false;
     if (s.toy.kind == ToyKind::Laser) {
         // Paws on it... and it's on top of the paws. Off it goes again.
-        s.toy.nextDartMs = now + 250;
-        s.huntCooldownUntilMs = now;  // and after it, straight away
+        s.toy.nextDartMs = now + 250;  // the laser itself needs no cooldown
         return s;
     }
     if (s.toy.kind != ToyKind::Butterfly) {
@@ -7238,7 +7246,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     if (s.floor <= 0 && s.activity != Activity::Leap) {
         s.getDownTries = 0;  // down safe
     }
-    s.toy = StepToy(s.toy, dtSeconds, w, now);
+    // Toys stay down on the taskbar, even with the pet up on a window.
+    World ground = w;
+    ground.minX = w.groundMinX;
+    ground.maxX = w.groundMaxX;
+    s.toy = StepToy(s.toy, dtSeconds, s.toy.carried ? w : ground, now);
     if (s.toy.carried) {
         s = CarryYarn(s, w);
     }
@@ -7578,7 +7590,8 @@ constexpr uint32_t kSleepTickMs = 250;  // asleep: only breathing and Zzz
 // How often the window should update for what the cat is doing now. Slower
 // ticks when nothing moves keep the mod close to zero CPU.
 inline uint32_t TickIntervalMs(const CatState& s) {
-    if (s.toy.kind == ToyKind::Butterfly || s.toy.kind == ToyKind::Yarn) {
+    if (s.toy.kind == ToyKind::Butterfly || s.toy.kind == ToyKind::Yarn ||
+        s.toy.kind == ToyKind::Laser) {
         return kFastTickMs;
     }
     switch (s.activity) {
@@ -7838,6 +7851,7 @@ inline CatState AmbushFriends(CatState s, const World& w, uint64_t now, double d
         return s;
     }
     if (!CanAmbush(s.species) || w.stayStill || IsHurt(s, now) || s.needs.energy < 40 ||
+        s.floor > 0 || s.inSpot ||
         now < s.huntCooldownUntilMs || s.toy.kind == ToyKind::Yarn ||
         (s.activity != Activity::Sit && s.activity != Activity::Loaf &&
          s.activity != Activity::Groom)) {
@@ -7889,7 +7903,11 @@ inline CatState InviteToPlay(CatState s, const World& w, uint64_t now, double dt
     if (s.species != 1 || IsHurt(s, now) || s.needs.energy < 50 ||
         now < s.huntCooldownUntilMs || s.toy.kind == ToyKind::Yarn ||
         (s.activity != Activity::Sit && s.activity != Activity::Loaf &&
-         s.activity != Activity::Walk)) {
+         s.activity != Activity::Walk) ||
+        (s.activity == Activity::Walk && (s.napOnArrival || s.sniffOnArrival ||
+                                          s.catnipOnArrival || s.spotArrive || s.fetching ||
+                                          s.jumpPlanned || s.edgePlanned))) {
+        // A walk with somewhere to be doesn't get interrupted.
         return s;
     }
     for (int i = 0; i < w.friendCount; i++) {

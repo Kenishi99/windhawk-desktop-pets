@@ -3048,6 +3048,17 @@ static void TestLaserPointer() {
     CHECK(s.toy.kind == engine::ToyKind::None);
     CatState asleep = engine::StartSleep(CatWith({20, 70, 50}, 4, 400), 0, false);
     CHECK(engine::OnGiveLaser(asleep, w, 10).toy.kind == engine::ToyKind::None);
+
+    // Switched off mid-crouch: no leap at the mouse pointer instead.
+    engine::World pointerFar = MakeWorld();
+    pointerFar.cursorX = 900;
+    CatState c = engine::OnGiveLaser(CatWith({90, 70, 50}, 4, 400), pointerFar, 0);
+    c = engine::StartCrouchAt(c, pointerFar, 0, engine::ToyCenter(c, pointerFar), true);
+    c = engine::OnToyClicked(c, pointerFar, 50);
+    c = engine::Step(c, c.untilMs + 33, 0.033, pointerFar);
+    CHECK(c.activity != Activity::Pounce);
+    CHECK(engine::TickIntervalMs(engine::OnGiveLaser(engine::StartSit(CatWith({90, 70, 50}, 4, 400), 0), pointerFar, 0)) ==
+          engine::kFastTickMs);
 }
 
 int main() {
