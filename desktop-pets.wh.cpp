@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.11.4
+// @version         0.11.5
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -3958,6 +3958,8 @@ struct CatState {
     uint64_t saidNoAtMs;       // didn't feel like it when you asked
     uint64_t nextBatMs;        // watching the fish: the next swipe at the glass
     bool fetching;             // a dog bringing the yarn back to you
+    double fetchToX;           // where it's taking it
+    bool fetchNext;            // picks the yarn up the next time it gets to it
     bool batHigh;              // at the cat tree, swiping at the dangling ball
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
@@ -4944,6 +4946,46 @@ inline Toy StepToy(Toy t, double dtSeconds, const World& w, uint64_t now) {
     }
 }
 
+// A dog lets go of the yarn it was carrying.
+inline CatState DropYarn(CatState s) {
+    s.fetching = false;
+    if (s.toy.carried) {
+        s.toy.carried = false;
+        s.toy.lift = s.toy.baseLift;
+        s.toy.vx = 0;
+    }
+    return s;
+}
+
+// Carried in the mouth: right where the snout is.
+inline CatState CarryYarn(CatState s, const World& w) {
+    double sc = w.scale;
+    if (s.anim == sprites::kTurn) {  // facing you for a moment: in front
+        s.toy.x = s.x;
+        s.toy.lift = s.toy.baseLift + s.lift + 11.0 * sc;
+        return s;
+    }
+    s.toy.x = s.x + (s.dir > 0 ? 12.5 : -13.0) * sc;
+    s.toy.lift = s.toy.baseLift + s.lift + 9.0 * sc;  // up with it over a sleeper
+    return s;
+}
+
+// Picks the yarn up and takes it over to the mouse pointer.
+inline CatState StartFetch(CatState s, const World& w, uint64_t now) {
+    s.fetchNext = false;
+    s.toy.carried = true;
+    s.toy.vx = 0;
+    s.fetching = true;
+    double width = CatWidth(w);
+    double to = Clamp(w.cursorX - width / 2, w.minX, MaxX(w));
+    if (fabs(to - s.x) < width * 1.5) {
+        to = Clamp(s.x + (s.x > (w.minX + MaxX(w)) / 2 ? -1 : 1) * width * 3, w.minX, MaxX(w));
+    }
+    s = StartWalkTo(s, w, now, to, true);
+    s.fetchToX = s.targetX;
+    return CarryYarn(s, w);
+}
+
 // The cat notices toys while it has nothing better to do.
 inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
     if (!IsPastime(s.activity) || s.needs.energy < kHuntMinEnergy || s.toy.carried) {
@@ -4994,6 +5036,9 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
                     return s;  // let it roll past
                 }
                 s.dir = d >= 0 ? 1 : -1;
+                if (s.fetchNext && s.species == 1 && w.fetch && !w.stayStill && s.floor <= 0) {
+                    return StartFetch(s, w, now);
+                }
                 s.batHit = false;
                 return Enter(s, Activity::Bat, sprites::kBat, false, now);
             }
@@ -5011,30 +5056,6 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
         default:
             return s;
     }
-}
-
-// A dog lets go of the yarn it was carrying.
-inline CatState DropYarn(CatState s) {
-    s.fetching = false;
-    if (s.toy.carried) {
-        s.toy.carried = false;
-        s.toy.lift = s.toy.baseLift;
-        s.toy.vx = 0;
-    }
-    return s;
-}
-
-// Carried in the mouth: right where the snout is.
-inline CatState CarryYarn(CatState s, const World& w) {
-    double sc = w.scale;
-    if (s.anim == sprites::kTurn) {  // facing you for a moment: in front
-        s.toy.x = s.x;
-        s.toy.lift = s.toy.baseLift + 11.0 * sc;
-        return s;
-    }
-    s.toy.x = s.x + (s.dir > 0 ? 12.5 : -13.0) * sc;
-    s.toy.lift = s.toy.baseLift + 9.0 * sc;
-    return s;
 }
 
 // The paw lands: the yarn rolls away.
@@ -5058,19 +5079,12 @@ inline CatState FinishBat(CatState s, const World& w, uint64_t now) {
     }
     s.batsInRow++;
     s.rng = NextRandom(s.rng);
-    if (s.species == 1 && w.fetch && s.batsInRow >= 2 && !w.stayStill && s.toy.kind == ToyKind::Yarn) {
-        // A dog doesn't bat it about for long: it picks it up and brings it
-        // to you, then waits for the next throw.
+    if (s.species == 1 && w.fetch && s.batsInRow >= 2 && s.toy.kind == ToyKind::Yarn) {
+        // A dog doesn't bat it about for long: next time it gets to the
+        // yarn it picks it up and brings it to you.
         s.batsInRow = 0;
-        s.toy.carried = true;
-        s.toy.vx = 0;
-        s.fetching = true;
-        double width = CatWidth(w);
-        double to = Clamp(w.cursorX - width / 2, w.minX, MaxX(w));
-        if (fabs(to - s.x) < width * 1.5) {
-            to = Clamp(s.x + (s.x > (w.minX + MaxX(w)) / 2 ? -1 : 1) * width * 3, w.minX, MaxX(w));
-        }
-        return CarryYarn(StartWalkTo(s, w, now, to, true), w);
+        s.fetchNext = true;
+        return s;
     }
     if (s.batsInRow >= 3 + (int)(s.rng % 3)) {
         s.batsInRow = 0;
@@ -6251,13 +6265,13 @@ inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotI
     s = ForgetSpot(s);
     s.spotId = spotId;
     s.spotRestUntilMs = 0;
+    s.getDownTries = 0;
     if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
         s.spotPending = true;
         return StartWakeUp(s, now);
     }
     if (high) {
         s.spotPending = true;  // down from the window first, in a moment
-        s.getDownTries = 0;
         return IsPastime(s.activity) || s.activity == Activity::Purr ||
                        s.activity == Activity::Meow || s.activity == Activity::Sniff
                    ? StartSit(s, now)
@@ -7147,9 +7161,15 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     s.needs = DriftNeeds(s.needs, s.activity, dtSeconds, night);
     bool userAway = IsUserAway(w);
 
-    if (s.toy.carried && (s.toy.kind != ToyKind::Yarn ||
+    if (s.toy.carried && (s.toy.kind != ToyKind::Yarn || fabs(s.targetX - s.fetchToX) > 1.0 ||
                           (s.activity != Activity::Walk && s.activity != Activity::Trot))) {
-        s = DropYarn(s);  // picked up, startled, or there
+        s = DropYarn(s);  // picked up, startled, off somewhere else, or there
+    }
+    if (s.fetching && !s.toy.carried) {
+        s.fetching = false;  // the yarn was put away or swapped for something else
+    }
+    if (s.floor <= 0 && s.activity != Activity::Leap) {
+        s.getDownTries = 0;  // down safe
     }
     s.toy = StepToy(s.toy, dtSeconds, w, now);
     if (s.toy.carried) {

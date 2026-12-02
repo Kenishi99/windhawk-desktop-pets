@@ -2841,6 +2841,52 @@ static void TestBunnyBinkies() {
     }
 }
 
+// Fetch edge cases: no fetch when the yarn is far away, the flag goes when
+// the yarn is put away mid-carry, and a stale give-up doesn't stop a later
+// trip down from a window.
+static void TestFetchAndGetDownEdges() {
+    engine::World w = MakeWorld();
+    w.cursorX = 800;
+    CatState d = CatWith({90, 80, 50}, 7, 500);
+    d.species = 1;
+    d = engine::OnGiveYarn(d, w, 0);
+    d.toy.x = 900;
+    d.batsInRow = 5;
+    d = engine::Enter(d, Activity::Bat, sprites::kBat, false, 0);
+    d.batHit = true;
+    d = engine::FinishBat(d, w, 100);
+    CHECK(!d.toy.carried && !d.fetching);  // goes over to it first
+    CHECK(d.toy.x == 900);
+
+    // Carrying, then the yarn is put away.
+    CatState c = CatWith({90, 80, 50}, 7, 200);
+    c.species = 1;
+    c = engine::OnGiveYarn(c, w, 0);
+    uint64_t now = 0;
+    for (int i = 0; i < 30000 / 33 && !c.toy.carried; i++) {
+        now += 33;
+        c = engine::Step(c, now, 0.033, w);
+    }
+    CHECK(c.toy.carried);
+    c = engine::OnPutYarnAway(c, now);
+    c = engine::Step(c, now + 33, 0.033, w);
+    CHECK(!c.fetching);
+
+    engine::World f = FurnishedWorld();
+    f.climbEnabled = true;
+    f.rideWindows = true;
+    f.climbReach = 3 * cat::kSpriteSize;
+    f.ledgeCount = 1;
+    f.ledges[0] = {300, 600, 64, 7};
+    CatState s = PerchedCat(f);
+    s.x = 420;
+    s.getDownTries = 4;  // gave up some time ago
+    s = engine::StartSleep(s, 0, false);
+    s = engine::OnSendToSpot(s, f, 0, 1);
+    s = Run(s, f, 0, 40000, [](const CatState& c) { return c.inSpot && c.spotId == 1; });
+    CHECK(s.inSpot && s.spotId == 1);
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2951,6 +2997,7 @@ int main() {
     TestDogFetches();
     TestGivesUpGettingDown();
     TestBunnyBinkies();
+    TestFetchAndGetDownEdges();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
