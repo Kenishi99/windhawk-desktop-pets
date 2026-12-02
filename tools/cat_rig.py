@@ -1304,6 +1304,29 @@ def rug_frame():
     return layer
 
 
+def lamp_frame(lit):
+    """A floor lamp with a cream shade and a pull cord with a red bead,
+    hanging just where the cat tree's ball hangs. Lit in the evening."""
+    layer = blank()
+    fill_ellipse(layer, 12.5, 30.0, 5.0, 1.5, "u")            # the foot
+    for y in range(10, 29):                                   # the pole
+        layer[y][12] = "y"
+        layer[y][13] = "y"
+    shade = blank()
+    for y in range(3, 11):
+        inset = (10 - y) // 2
+        for x in range(5 + inset, 22 - inset):
+            shade[y][x] = "w" if lit else "c"
+    shade = put(shade, [(x, 10) for x in range(5, 22)], "p")  # the trim
+    layer = outlined(stack(layer, shade))
+    layer = put(layer, [(20, y) for y in range(11, 14)], "y")  # the cord
+    fill_ellipse(layer, 20.5, 14.8, 1.3, 1.3, "r")
+    layer = outlined(layer)
+    if lit:  # a soft glow under the shade
+        layer = put(layer, [(x, 12) for x in range(7, 19, 2)] + [(x, 13) for x in range(6, 20, 3)], "l")
+    return layer
+
+
 def tank_frame(fish_at):
     layer = blank()
     for y in range(11, 28):
@@ -1525,6 +1548,7 @@ def animation_specs():
         ("heater", 340, True, [F(heater_frame, 0), F(heater_frame, 1), F(heater_frame, 2)]),
         ("disco", 200, True, [F(disco_frame, k) for k in range(4)]),
         ("rug", 1000, True, [F(rug_frame)]),
+        ("lamp", 1000, False, [F(lamp_frame, False), F(lamp_frame, True)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),

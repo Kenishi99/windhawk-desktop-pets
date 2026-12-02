@@ -877,7 +877,7 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
             InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser) ||
             InAnim(i, sprites::kFountain) || InAnim(i, sprites::kHeater) ||
-            InAnim(i, sprites::kDisco) || InAnim(i, sprites::kRug)) {
+            InAnim(i, sprites::kDisco) || InAnim(i, sprites::kRug) || InAnim(i, sprites::kLamp)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2621,6 +2621,21 @@ static void TestFurnitureGetsUsed() {
     CatState tired = engine::OnSendToSpot(CatWith({20, 40, 50}, 3, 300), rw, 0, 1);
     tired = Run(tired, rw, 0, 40000, [](const CatState& c) { return c.inSpot && c.activity != Activity::Hop; });
     CHECK(tired.inSpot && (tired.activity == Activity::LieDown || tired.activity == Activity::Sleep));
+    // The floor lamp: sits under the pull cord and swipes at it.
+    engine::World lw = MakeWorld();
+    lw.spots[0] = {1, engine::SpotKind::Lamp, 500, -1, 32};
+    lw.spotCount = 1;
+    CatState lamp = engine::OnSendToSpot(CatWith({80, 40, 50}, 7, 200), lw, 0, 1);
+    bool swiped = false;
+    uint64_t lt = 0;
+    while (lt < 40000 && !swiped) {
+        lt += 33;
+        lamp = engine::Step(lamp, lt, 0.033, lw);
+        swiped = lamp.activity == Activity::Watch && lamp.anim == sprites::kBatHigh;
+    }
+    CHECK(swiped && lamp.batHigh);
+    CHECK(fabs(lamp.x - engine::SwipeStand(lw.spots[0], lw)) < 1 && lamp.dir == -1);
+    CHECK(wcscmp(engine::MoodName(lamp), L"playing") == 0);
     // In winter it goes to the heater in the daytime too, in summer hardly.
     int warmTicks[2] = {0, 0};
     for (int winter = 0; winter < 2; winter++) {
