@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.22.0
+// @version         0.22.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -6910,8 +6910,8 @@ inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t n
         case SpotKind::Disco:
             s.x = stand;
             s.dir = facing;
-            if (w.musicPlaying && !IsHurt(s, now)) {
-                return StartDance(s, w, now);  // party!
+            if (w.musicPlaying && now >= s.musicSinceMs && !IsHurt(s, now)) {
+                return StartDance(s, w, now);  // party! (unless it's having a break)
             }
             // No music: sits and watches the specks of light go round, and
             // has a go at one now and then.
