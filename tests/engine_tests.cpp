@@ -2959,6 +2959,49 @@ static void TestSneakAttacks() {
     }
 }
 
+// A dog asks a sitting friend to play with a bow, then runs at them; the
+// friend looks round at it.
+static void TestPlayBow() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    double width = engine::CatWidth(w);
+    w.friendCount = 1;
+    w.friends[0] = {};
+    w.friends[0].x = 300 + width * 2.2;
+    w.friends[0].sitting = true;
+    w.friends[0].id = 1;
+    CatState d = CatWith({90, 50, 50}, 9, 300);
+    d.species = 1;
+    d.me.playfulness = 1.3;
+    uint64_t now = 0;
+    for (int i = 0; i < 60000 / 33 && !d.bowing; i++) {
+        if (d.activity != Activity::Sit) {
+            d = engine::StartSit(d, now);
+            d.untilMs = now + 60000;
+        }
+        now += 33;
+        d = engine::Step(d, now, 0.033, w);
+    }
+    CHECK(d.bowing && d.activity == Activity::Alert && d.anim == sprites::kCrouch && d.dir == 1);
+    d = Run(d, w, now, now + 3000, [](const CatState& c) { return c.activity == Activity::Trot; });
+    CHECK(d.activity == Activity::Trot && !d.bowing);
+    CHECK(d.targetX > 300 && d.targetX < w.friends[0].x);
+
+    CatState c = CatWith({90, 50, 50}, 5, 500);
+    c = engine::StartSit(c, 0);
+    w.friends[0] = {};
+    w.friends[0].x = 500 - width * 2;
+    w.friends[0].dir = 1;
+    w.friends[0].inviting = true;
+    c = engine::Step(c, 33, 0.033, w);
+    CHECK(c.activity == Activity::Alert && c.dir == -1 && c.invitedAtMs == 33);
+
+    w.playTag = false;  // part of tag
+    CatState off = engine::StartSit(CatWith({90, 50, 50}, 5, 500), 0);
+    off = engine::Step(off, 33, 0.033, w);
+    CHECK(off.activity == Activity::Sit);
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -3071,6 +3114,7 @@ int main() {
     TestBunnyBinkies();
     TestFetchAndGetDownEdges();
     TestSneakAttacks();
+    TestPlayBow();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

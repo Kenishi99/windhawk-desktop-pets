@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.12.1
+// @version         0.12.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -95,7 +95,8 @@ friends. Hover a pet and the tooltip tells you where you two are at. The
 more it likes you, the more often it comes to say hi, and it learns the
 times you're usually around. With more than one pet they visit each other
 and say hi nose to nose, nap next to each other and play tag. Cats and foxes
-like to lie in wait for a friend walking by and pounce at them.
+like to lie in wait for a friend walking by and pounce at them, dogs ask
+with a play bow.
 
 Windows are furniture too. A pet sees a window close enough above the
 taskbar, walks a bit to the side, looks up, wiggles its bum and jumps up
@@ -436,6 +437,7 @@ fullscreen app.
   $name: Nose boops between pets
 - playTag: true
   $name: Play tag
+  $description: Chasing each other around. Dogs ask with a play bow first
 - napTogether: true
   $name: Nap together
 - pounceFriends: true
@@ -4831,6 +4833,8 @@ struct FriendView {
     int species;    // prefs::Species
     bool walking;   // strolling along (not trotting)
     bool pouncing;  // in the air, leaping at another pet
+    bool sitting;   // sitting, loafing or grooming, awake
+    bool inviting;  // a dog's play bow
 };
 
 // The top edge of a window a pet can jump onto. x0/x1 are where the edge
@@ -5098,6 +5102,8 @@ struct CatState {
     int preyId;                // that friend
     double preyX;              // its middle, followed while crouching
     uint64_t pouncedAtMs;      // a friend last leapt at this pet
+    bool bowing;               // a dog's play bow, front down, then off after preyId
+    uint64_t invitedAtMs;      // a dog last asked this pet to play
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -8323,6 +8329,9 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         s.activity != Activity::Land) {
         s.ambushing = false;
     }
+    if (s.bowing && s.activity != Activity::Alert) {
+        s.bowing = false;  // picked up or startled mid-bow
+    }
     if (s.fetching && !s.toy.carried) {
         s.fetching = false;  // the yarn was put away or swapped for something else
     }
@@ -8440,7 +8449,18 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             }
             return StartSit(s, now);
         case Activity::Alert:
-            return now < s.untilMs ? s : StartSit(s, now);
+            if (now < s.untilMs) {
+                return s;
+            }
+            if (s.bowing) {
+                // Play bow done: off it goes, the friend usually runs (tag).
+                s.bowing = false;
+                s.friendPlayUntilMs = now + 20000;
+                double side = s.preyX >= s.x + CatWidth(w) / 2 ? 1.0 : -1.0;
+                return StartWalkTo(s, w, now, s.preyX - CatWidth(w) / 2 - side * CatWidth(w) * 0.8,
+                                   true);
+            }
+            return StartSit(s, now);
         case Activity::Startle:
             return StepStartle(s, now, w);
         case Activity::Crouch:
@@ -8610,6 +8630,9 @@ inline const wchar_t* MoodName(const CatState& s) {
     if (s.inSpot && (s.activity == Activity::Sit || s.activity == Activity::Loaf)) {
         return L"cosy";
     }
+    if (s.bowing) {
+        return L"wants to play";
+    }
     switch (s.activity) {
         case Activity::Sleep:
         case Activity::LieDown:
@@ -8618,7 +8641,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Purr:
         case Activity::BellyUp: return L"happy";
         case Activity::Crouch:
-        case Activity::Pounce: return L"hunting";
+        case Activity::Pounce: return s.ambushing ? L"up to something" : L"hunting";
         case Activity::Held: return L"not amused";
         case Activity::Knead: return L"happy";
         case Activity::Groom:
@@ -8941,6 +8964,54 @@ inline CatState AmbushFriends(CatState s, const World& w, uint64_t now, double d
     return s;
 }
 
+// A dog asks a friend sitting nearby to play: play bow, a bark, then it
+// runs at them (and they run off, see tag). The friend looks round at it.
+inline CatState InviteToPlay(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !w.playTag || w.stayStill) {
+        return s;
+    }
+    double width = CatWidth(w);
+    if (s.activity == Activity::Sit || s.activity == Activity::Loaf ||
+        s.activity == Activity::Groom) {
+        for (int i = 0; i < w.friendCount; i++) {
+            const FriendView& f = w.friends[i];
+            double d = s.x - f.x;
+            if (f.inviting && fabs(d) < width * 3.5 && (d > 0) == (f.dir > 0) &&
+                (s.invitedAtMs == 0 || now - s.invitedAtMs > 8000)) {
+                s.invitedAtMs = now;
+                s.dir = d >= 0 ? -1 : 1;
+                s.untilMs = now + 1500;
+                s = Enter(s, Activity::Alert, sprites::kSit, false, now);
+                return WithAlertEffect(s, now);
+            }
+        }
+    }
+    if (s.species != 1 || IsHurt(s, now) || s.needs.energy < 50 ||
+        now < s.huntCooldownUntilMs || s.toy.kind == ToyKind::Yarn ||
+        (s.activity != Activity::Sit && s.activity != Activity::Loaf &&
+         s.activity != Activity::Walk)) {
+        return s;
+    }
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double gap = fabs(s.x - f.x);
+        if (!f.sitting || f.asleep || gap < width * 1.2 || gap > width * 3.5) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 0.12 * s.me.playfulness * dtSeconds) {
+            s.huntCooldownUntilMs = now + kHuntCooldownMs;
+            s.bowing = true;
+            s.preyId = f.id;
+            s.preyX = f.x + width / 2;
+            s.dir = s.preyX >= s.x + width / 2 ? 1 : -1;
+            s.untilMs = now + 1400;
+            return Enter(s, Activity::Alert, sprites::kCrouch, false, now);
+        }
+    }
+    return s;
+}
+
 // Tag: when a friend comes running at this pet, it runs off too (after its
 // own reflex, and only if it's in the mood).
 inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
@@ -8951,6 +9022,10 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
     s = AmbushFriends(s, w, now, dtSeconds);
     if (s.activity == Activity::Crouch || s.activity == Activity::Startle ||
         s.pouncedAtMs == now) {
+        return s;
+    }
+    s = InviteToPlay(s, w, now, dtSeconds);
+    if (s.activity == Activity::Alert) {
         return s;
     }
     for (int i = 0; w.meetFriends && canAnswer && i < w.friendCount; i++) {
@@ -12448,6 +12523,9 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.greeting = o.activity == engine::Activity::Greet;
         f.walking = o.activity == engine::Activity::Walk;
         f.pouncing = o.activity == engine::Activity::Pounce && o.ambushing;
+        f.sitting = o.activity == engine::Activity::Sit || o.activity == engine::Activity::Loaf ||
+                    o.activity == engine::Activity::Groom;
+        f.inviting = o.activity == engine::Activity::Alert && o.bowing;
         f.species = o.species;
         f.dir = o.dir;
         f.id = other->index;
@@ -12591,7 +12669,9 @@ void SoundFor(CatWindow& c, engine::Activity before, engine::Activity after) {
     if (!MayMakeNoise(c) || before == after) {
         return;
     }
-    if (after == Activity::Meow && c.settings.meowSound) {
+    if (after == Activity::Alert && c.state.bowing && c.settings.meowSound) {
+        Play(c, c.meows[c.soundTurn++ % 3], false);  // woof, let's play
+    } else if (after == Activity::Meow && c.settings.meowSound) {
         bool hello = before == Activity::Stretch || before == Activity::Yawn;
         Play(c, hello ? c.trill : c.meows[c.soundTurn++ % 3], false);
     } else if (after == Activity::Purr && c.settings.purrSound) {
