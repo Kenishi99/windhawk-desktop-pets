@@ -408,6 +408,10 @@ def sit_frame(tail_tip=(2.5, 23.5), eyes="open", mouth=None, near_lift=0.0,
     torso = outlined(torso)
 
     tail_layer = tail([(8.0, 28.5), (4.5, 29.5), (2.5, 27.0), tail_tip])
+    if SPECIES == "dog":
+        # Up and wagging: the cat's tail flick becomes a big swish.
+        wag = max(-1.8, min(2.0, (tail_tip[0] - 2.5) * 2.6))
+        tail_layer = tail([(8.5, 26.5), (5.8, 24.0), (4.2 + wag, 20.0 + (tail_tip[1] - 23.5) * 0.4)])
     far_front = leg((18.5, 23.0), (18.5, 29.5 - far_lift), "d", paw="d")
     near_front = leg((20.5, 22.0), (20.8, 29.5 - near_lift), "o")
     face = head(21.0 + head_dx, 11.5 + head_dy, eyes, mouth, ear)
