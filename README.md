@@ -175,9 +175,10 @@ makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
 tank and washes its paws at the fountain, the red panda twitters and
 climbs everything, and the ferret dooks happily, does its bouncy war dance
 when it's bored, sneaks up on friends and climbs too. The hedgehog
-scurries about on its little legs, huffs and snuffles, stays on the ground
-and rolls into a ball when something gives it a fright. A nose boop with
-the hedgehog is a bit prickly, its friends hop back with a start.
+scurries about on its little legs, huffs and snuffles, dozes through the
+middle of the day and livens up in the evening, stays on the ground and
+rolls into a ball when something gives it a fright. A nose boop with the
+hedgehog is a bit prickly, its friends hop back with a start.
 
 ![The hedgehog rolls into a ball](art/readme/hedgehog.gif)
 

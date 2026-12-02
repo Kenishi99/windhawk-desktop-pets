@@ -843,6 +843,11 @@ static void TestSettingsSwitchesInTheWorld() {
     night.nightAware = false;
     CHECK(!engine::IsSleepyTime(night));
     CHECK(engine::IsSleepyTime(MakeWorld(kNightHour)));
+    // Hedgehogs the other way round: dozy at midday, lively at night.
+    CatState hog = CatWith({80, 30, 50});
+    hog.species = 7;
+    CHECK(engine::IsSleepyTimeFor(hog, MakeWorld(12)) && !engine::IsSleepyTimeFor(hog, MakeWorld(kNightHour)));
+    CHECK(!engine::IsSleepyTimeFor(CatWith({80, 30, 50}), MakeWorld(12)));
 
 }
 

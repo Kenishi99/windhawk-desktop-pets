@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.23.1
+// @version         0.23.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -191,9 +191,10 @@ makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
 tank and washes its paws at the fountain, the red panda twitters and
 climbs everything, and the ferret dooks happily, does its bouncy war dance
 when it's bored, sneaks up on friends and climbs too. The hedgehog
-scurries about on its little legs, huffs and snuffles, stays on the ground
-and rolls into a ball when something gives it a fright. A nose boop with
-the hedgehog is a bit prickly, its friends hop back with a start.
+scurries about on its little legs, huffs and snuffles, dozes through the
+middle of the day and livens up in the evening, stays on the ground and
+rolls into a ball when something gives it a fright. A nose boop with the
+hedgehog is a bit prickly, its friends hop back with a start.
 
 ![The hedgehog rolls into a ball](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/hedgehog.gif)
 
@@ -4851,6 +4852,18 @@ inline bool IsSleepyTime(const World& w) {
     return w.nightAware && IsNight(w.localHour, w.nightStartHour, w.nightEndHour);
 }
 
+// Hedgehogs have it the other way round: they doze through the day and
+// liven up in the evening.
+constexpr int kHedgehogNapFrom = 10;
+constexpr int kHedgehogNapTo = 16;
+
+inline bool IsSleepyTimeFor(const CatState& s, const World& w) {
+    if (s.species == 7) {
+        return w.nightAware && w.localHour >= kHedgehogNapFrom && w.localHour < kHedgehogNapTo;
+    }
+    return IsSleepyTime(w);
+}
+
 inline bool IsUserAway(const World& w) {
     return w.idleNapSeconds > 0 && w.userIdleSeconds >= w.idleNapSeconds;
 }
@@ -7573,7 +7586,7 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         return GreetFriend(s, w, *f, now);
     }
 
-    bool night = IsSleepyTime(w);
+    bool night = IsSleepyTimeFor(s, w);
     bool wasMoving = s.activity == Activity::Walk || s.activity == Activity::Trot;
     if (wasMoving && w.toysEnabled && s.toy.kind == ToyKind::None &&
         n.energy > 50) {
@@ -8207,7 +8220,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         s.x = Clamp(s.x, w.minX, MaxX(w));
         s.targetX = Clamp(s.targetX, w.minX, MaxX(w));
     }
-    bool night = IsSleepyTime(w);
+    bool night = IsSleepyTimeFor(s, w);
     s.needs = DriftNeeds(s.needs, s.activity, dtSeconds, night);
     bool userAway = IsUserAway(w);
 
