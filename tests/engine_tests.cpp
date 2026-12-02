@@ -2490,6 +2490,10 @@ static void TestFurnitureGetsUsed() {
     CHECK(wcscmp(engine::MoodName(h), L"toasty") == 0);
     CHECK(fabs(h.x - 700) > 10 && fabs(h.x - 700) < 45);
     CHECK(h.untilMs >= warmAt + 15000);
+    engine::World gone = hw;
+    gone.spotCount = 0;  // put away
+    CatState left = engine::Step(h, warmAt + 500, 0.033, gone);
+    CHECK(!left.warming && left.activity == Activity::Sit);
     h = engine::OnPickUp(h, warmAt + 1000);
     h = engine::Step(h, warmAt + 1033, 0.033, hw);
     CHECK(!h.warming);

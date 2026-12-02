@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.17.1
+// @version         0.17.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -141,9 +141,9 @@ pets use them on their own: they hop into the box (and sometimes play hide
 and seek in it, peeking over the edge), knead the bed and curl up in it,
 loaf on the cushion, jump up the cat tree or swipe at the ball dangling
 off it, stretch up the post, nibble the grass, watch the fish and have a
-drink at the fountain. On a cold day the heater is the best spot of all.
-To send one, right-click the furniture, or right-click the pet and pick
-"Play with...", or just drop the pet onto it.
+drink at the fountain. In the evening the heater is the favourite spot for
+a long, toasty loaf. To send one, right-click the furniture, or right-
+click the pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/heater.gif)
 
@@ -7310,6 +7310,18 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     }
     if (s.warming && s.activity != Activity::Loaf) {
         s.warming = false;
+    }
+    if (s.warming) {
+        bool heaterHere = false;
+        for (int i = 0; i < w.spotCount; i++) {
+            heaterHere |= w.spots[i].kind == SpotKind::Heater &&
+                          fabs(SpotCentre(w.spots[i], w) - (s.x + CatWidth(w) / 2)) <
+                              CatWidth(w) * 2;
+        }
+        if (!heaterHere) {
+            s.warming = false;  // put away or moved: no point lying there
+            s = StartSit(s, now);
+        }
     }
     if (s.fetching && !s.toy.carried) {
         s.fetching = false;  // the yarn was put away or swapped for something else

@@ -125,9 +125,9 @@ pets use them on their own: they hop into the box (and sometimes play hide
 and seek in it, peeking over the edge), knead the bed and curl up in it,
 loaf on the cushion, jump up the cat tree or swipe at the ball dangling
 off it, stretch up the post, nibble the grass, watch the fish and have a
-drink at the fountain. On a cold day the heater is the best spot of all.
-To send one, right-click the furniture, or right-click the pet and pick
-"Play with...", or just drop the pet onto it.
+drink at the fountain. In the evening the heater is the favourite spot for
+a long, toasty loaf. To send one, right-click the furniture, or right-
+click the pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](art/readme/heater.gif)
 
