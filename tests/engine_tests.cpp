@@ -55,7 +55,7 @@ static bool IsAirborneFrame(int frame) {
     for (int anim : {sprites::kPounce, sprites::kDangle, sprites::kHeart, sprites::kAlert,
                      sprites::kZzz, sprites::kButterfly, sprites::kNote, sprites::kFish,
                      sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty, sprites::kJump,
-                     sprites::kRun, sprites::kSparkle}) {
+                     sprites::kRun, sprites::kSparkle, sprites::kBinky}) {
         const cat::AnimInfo& info = sprites::kAnims[anim];
         if (frame >= info.firstFrame && frame < info.firstFrame + info.frameCount) {
             return true;
@@ -2826,6 +2826,21 @@ static void TestGivesUpGettingDown() {
     }
 }
 
+// Bunnies do binkies where the others chase their tail.
+static void TestBunnyBinkies() {
+    for (int species : {0, 3}) {
+        CatState s = CatWith({80, 40, 50}, 4, 300);
+        s.species = species;
+        s = engine::StartChaseTail(s, 0);
+        CHECK((s.anim == sprites::kBinky) == (species == 3));
+        int dir = s.dir;
+        s = Run(s, MakeWorld(), 0, 900, [](const CatState&) { return false; });
+        if (species == 3) {
+            CHECK(s.dir == dir && s.activity == Activity::ChaseTail);
+        }
+    }
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2935,6 +2950,7 @@ int main() {
     TestBoxGameAndTreeBall();
     TestDogFetches();
     TestGivesUpGettingDown();
+    TestBunnyBinkies();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

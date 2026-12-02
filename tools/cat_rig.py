@@ -336,6 +336,14 @@ def bunny_hop_frame(i, count, reach=1.0):
     return stack(front_far, back, body, hind, front, puff, face)
 
 
+def binky_frame(k):
+    """A bunny's happy jump: up high with a twist and a kick."""
+    if k == 0:
+        return bunny_hop_frame(0, 8)
+    frame = bunny_hop_frame(4, 8, reach=1.6 if k == 2 else 1.3)
+    return mirrored(frame) if k == 2 else frame
+
+
 def walk_frame(i, count=6):
     if SPECIES == "bunny":
         return bunny_hop_frame(i, count)
@@ -1253,6 +1261,8 @@ def animation_specs():
         ("sprawl", 260, False, [F(side_sleep_frame, 0, head_up=True)]),
         ("doze", 1300, True, [F(doze_frame, 0.0), F(doze_frame, 0.8), F(doze_frame, 2.0)]),
         ("run", 70, True, [F(run_frame, i) for i in range(6)]),
+        ("binky", 130, True, [F(binky_frame, 0), F(binky_frame, 1), F(binky_frame, 2),
+                              F(binky_frame, 1)]),
         ("bat_high", 120, False, [F(bat_high_frame, 0), F(bat_high_frame, 1), F(bat_high_frame, 2)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
