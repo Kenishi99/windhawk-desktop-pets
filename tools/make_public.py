@@ -1,7 +1,8 @@
 """Make the copy of the mod that goes to the Windhawk mods repository.
 
 The file in this repo already has all the metadata Windhawk wants, so this only
-drops the code the standalone harness needs (WH_STANDALONE).
+drops the code the standalone harness needs (WH_STANDALONE) and points the
+readme pictures at the main branch (they're on dev while testing).
 
 Usage: python tools/make_public.py <input.wh.cpp> <output.wh.cpp>
 """
@@ -40,6 +41,7 @@ def main():
         sys.exit(__doc__)
     source, target = Path(sys.argv[1]), Path(sys.argv[2])
     s = strip_standalone(source.read_text(encoding="utf-8"))
+    s = s.replace("/windhawk-desktop-pets/dev/art/", "/windhawk-desktop-pets/main/art/")
     if "WH_STANDALONE" in s:
         sys.exit("error: WH_STANDALONE left in the public copy")
     target.write_text(s, encoding="utf-8", newline="\n")

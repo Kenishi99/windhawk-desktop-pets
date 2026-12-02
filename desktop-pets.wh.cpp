@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.12.3
+// @version         0.12.4
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -16,26 +16,24 @@
 /*
 # Desktop Pets
 
-![Desktop Pets](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/main/art/preview.gif)
+![Desktop Pets](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/parade.gif)
 
-Little pixel-art pets that live on the Windows 11 taskbar. One orange cat to
-start with, and up to 7 friends if you like: more cats, dogs, foxes,
-bunnies, raccoons or red pandas, in six coats.
+Little pixel-art pets that live on your Windows 11 taskbar. One orange cat
+to start with, and up to 7 friends if you like: more cats, dogs, foxes,
+bunnies, raccoons or red pandas, in six coats. They wander, nap, play, get
+hungry, make friends with each other and (slowly) with you.
 
 Desktop Pets started out from [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
-by viraj-rgb. The cat and most of what it does come from there, so a big thank
-you for that lovely little cat.
+by viraj-rgb. The cat and most of what it does come from there, so a big
+thank you for that lovely little cat.
 
-The cat has moods. Energy, boredom and a need for attention
-drift over time and decide what it does next: strolls, the odd burst of
-zoomies, sitting, loafing, and naps when it gets tired (more of them at
-night). Naps look different each time: curled up, stretched out on its side
-with a paw twitching in a dream, or a quick doze in the loaf. If you leave
-the PC for 5 minutes it goes to sleep until you come back.
+---
 
-Playing with it:
+## 🐾 Say hi
 
-- **Hover** over the cat: it purrs, with hearts.
+![Petting the cat](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/hello.gif)
+
+- **Hover** over a pet: it purrs, with hearts.
 - **Click** it, and where you click matters:
   - the top of the head is petting, keep going and it purrs and trills
     (too much and it walks off for a bit, cats are like that)
@@ -44,146 +42,196 @@ Playing with it:
   - the tummy makes it roll over, then you can rub its belly as much as you
     like... until it grabs your hand
   - the tail is fun at first, it chases it. Keep at it and it gets annoyed
-  - a sleeping cat only stirs at first, a few more clicks wake it up
+  - a sleeping pet only stirs at first, a few more clicks wake it up
 - **Drag** it: you pick it up by the scruff; let go and it drops back down.
   You can also throw it. Throwing or dropping it from high up isn't nice
   though: it lands dizzy, trusts you a bit less for a while and might get a
   plaster and a little limp for a few minutes. It always heals, and a treat
   helps.
 - **Play with the cursor**: wiggle it back and forth on the taskbar near
-  the cat. It trots after it, crouches, wiggles its bum and pounces, again
+  the pet. It trots after it, crouches, wiggles its bum and pounces, again
   and again as long as you keep playing. Just passing by on the way to a
-  taskbar button doesn't count. While you pet it, it holds still and doesn't
-  keep turning to the cursor, so you can reach its head and its tail.
+  taskbar button doesn't count.
 - **Rest the cursor** on the taskbar near it: after a moment it comes over
   for a sniff, and if it likes you it rubs against it and purrs.
 - **Right-click** it for a little speech bubble: its portrait, mood, age,
   how much it likes you, and buttons to pet it, give a treat, nap or wake
   up, play with yarn, let a butterfly in, give catnip, move over, "Stay
-  here" (it keeps doing everything else but won't wander off; drag it to
-  move it), hide it for an hour, or open the settings.
-- **Catnip**: a little pouch lands in front of the pet. It has a good sniff,
-  rolls in it, and then goes completely silly for about 20 seconds: mad
-  dashes, rolling about on its back, purring, a little dance, all with green
-  sparkles. Every other pet smells it too, wakes up if it has to and comes
-  running. Afterwards they're all very mellow, and it only works again after
-  a 2 minute break, like with real cats. Click the pouch to put it away.
-- **Furniture**: put a cardboard box, a cosy bed, a soft cushion, a
-  scratching post, a cat tree, cat grass or a fish tank on the taskbar
-  (settings, page "Furniture"). Drag them along the taskbar to wherever you
-  like. The pets use them on their own: they hop into the box (and sometimes
-  play hide and seek in it, peeking over the edge), knead the bed and curl up
-  in it (bumps heal faster there), loaf on the cushion, jump up the cat tree
-  or swipe at the ball dangling off it, stretch up the post, nibble the grass
-  and watch the fish, with a swipe at the glass now and then. To send one, right-click the furniture, or right-click the pet and
-  pick "Play with...", or just drop the pet onto it. A shy pet, or one
-  that's still cross with you, might say no the first time. If someone else
-  is using it, it waits its turn for a bit.
+  here" (it keeps doing everything else but won't wander off), hide it for
+  an hour, or open the settings.
 
-It also notices Windows: it looks up (and sometimes jumps) when a new window
-opens, trots over to the taskbar buttons when one flashes, says hello when you unlock
-the PC, and hides during fullscreen apps. With an auto-hiding taskbar, pets
-up on windows stay out while it's tucked away. You can also keep everyone
-out (the ones on the ground then sit at the bottom of the screen) or hide
-them all, see "While an auto-hiding taskbar is hidden".
+There's a love meter too: petting, treats and playing make your pet like
+you more, from Shy over Curious and Friends to Close and Best friends.
+Hover a pet and the tooltip tells you where you two are at. The more it
+likes you, the more often it comes to say hi, and it learns the times
+you're usually around.
 
-Every pet has its own character. Some are bold, some shy, some sleepy, some
-chatty, and they all react in their own time, so two cats don't jump at the
-same moment. There's a love meter too: petting, treats and playing make your
-pet like you more, from Shy over Curious and Friends to Close and Best
-friends. Hover a pet and the tooltip tells you where you two are at. The
-more it likes you, the more often it comes to say hi, and it learns the
-times you're usually around. With more than one pet they visit each other
-and say hi nose to nose, nap next to each other and play tag. Cats and foxes
-like to lie in wait for a friend walking by and pounce at them, dogs ask
-with a play bow.
+---
 
-Windows are furniture too. A pet sees a window close enough above the
-taskbar, walks a bit to the side, looks up, wiggles its bum and jumps up
-onto it. Up there it walks along, naps or just enjoys the view, and hops
-back down when it feels like it (or when you have food). Higher windows get
-climbed one after the other. Move the window and it rides along, flat on
-its tummy and holding on, close or cover it and it slips down, no harm done.
-Sitting right at the end of a window, it likes to peek over the edge. Cats also stand up and scratch
-the side of a window they can reach, or the edge of the screen.
+## 💤 Moods and naps
 
-Between all that it has a proper wash (paws, face, ears, chest and flank),
-scratches behind its ears, kneads before a nap,
-chases its own tail when bored, and stretches and yawns when it wakes up.
+![Three cats napping](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/naps.gif)
 
-Toys: now and then a butterfly flutters along the taskbar. The cat watches
-it, stalks it and pounces. When it catches one (about a third of the time)
-it lets it go again right away, so no butterfly ever gets hurt. Sitting
-still pays off too: sometimes a butterfly lands on its head and rests
-there for a bit. Pick "Play with yarn"
-from the right-click menu to toss it a ball of yarn; click the ball to send
-it rolling, right-click it (or the cat) to put it away. Once in a while the cat leaves you a gift (a toy mouse): click
-it to collect it.
+Every pet has moods. Energy, boredom and a need for attention drift over
+time and decide what it does next: strolls, the odd burst of zoomies,
+sitting, loafing, and naps when it gets tired (more of them at night). Naps
+look different each time: curled up, stretched out on its side with a paw
+twitching in a dream, or a quick doze in the loaf. Leave the PC for
+5 minutes and they go to sleep until you're back.
 
-When music is playing it sits and bobs its head side to side to the beat,
-tapping its paws. It listens to every sound output of the PC, app by app.
-Calls and meetings don't count (Teams, Zoom, Webex, Skype, Slack and GoTo
-are left out, Discord and WhatsApp can be, and you can add any .exe), and
-neither do fullscreen apps like games. It also tries to tell music from
-talking, so a podcast or a talking YouTube video doesn't make it dance.
-That's a best guess from how the sound comes and goes, so a quiet song
-with long pauses might pass for talking now and then. Around 8:00 and
-19:00 (or whenever you set its mealtimes) it gets hungry and asks for a treat (right-click, "Give a treat"). A
-bowl shows up, it has a sniff, eats, licks its lips and has a wash.
-It wears a witch hat in late October, a Santa hat in December, and a party
-hat on New Year's and on its own birthday. The tooltip shows how old it is ("day 2"); set its birthday in the settings.
+In between they have a proper wash (paws, face, ears, chest and flank),
+scratch behind their ears, knead before a nap, chase their own tail when
+bored, and stretch and yawn when they wake up. Every pet has its own
+character too: some are bold, some shy, some sleepy, some chatty, and they
+all react in their own time.
 
-It can meow, trill hello and purr out loud: turn on "Sounds" in the settings.
-The sounds are generated by the mod itself, and it stays quiet while Do Not
-Disturb is on or a fullscreen app is running.
+---
 
-Its mood, spot on the taskbar, age and your gift count are remembered across
-restarts.
+## 🦋 Toys
 
-More pets: pick a coat for your cat (orange, black, grey, white, brown or
-cream), and add friends under "More pets" in the settings, up to 7 of them.
-Each one gets its own name, animal, coat and age. A new friend starts at day
-1, or switch on "Same age as the first cat". Leaving a name empty keeps that
-pet hidden without deleting it. Friends remember their age and gifts by name,
-so renaming one starts it fresh.
+![Butterfly](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/butterfly.gif)
 
-The animals: the cat does everything. The dog barks instead of meowing,
-wags its tail and pants when it's happy, stays down on the taskbar (no
-jumping onto windows) and leaves the scratching post and the cat tree to the
-cats. Give it the yarn and it fetches: it brings the ball to your mouse
-pointer and waits for you to click it again. The fox yips, climbs and loves
-catnip just like a cat. The bunny hops instead of walking, does happy
-binkies, hardly makes a sound, skips the post and the tree too, and bolts
-when a dog comes running at it. The raccoon, in its bandit mask, chitters,
-climbs and loves the fish tank, and the red panda twitters and climbs
-everything except the scratching post. Catnip only works on cats and the
-fox.
+Now and then a butterfly flutters along the taskbar. The pet watches it,
+stalks it and pounces. When it catches one (about a third of the time) it
+lets it go again right away, so no butterfly ever gets hurt. Sitting still
+pays off too: sometimes a butterfly lands on its head and rests there.
 
-Coming from Taskbar Cat? The first time Desktop Pets starts, it offers to
-bring your cat over: its age, gifts, mood and name. You see exactly what
-changes before anything happens. You can do it again any time with
-"From Taskbar Cat..." in the right-click popup, and it only ever
-adds: the older birthday and the higher gift count are kept. Taskbar Cat
-itself isn't touched, so you can always go back to it.
+![Yarn](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/yarn.gif)
 
-Settings: right-click a pet and pick "Settings..." for the pets' own
-settings window. Pets get their names, animals, coats and birthdays there, friends
-move in and out with a click, and every behaviour has its own switch:
-zoomies, grooming, kneading, tail chasing, nose boops, tag, napping
+Pick "Play with yarn" in the right-click popup to toss it a ball of yarn.
+Click the ball to send it rolling, right-click it to put it away. Once in a
+while a pet leaves you a gift (a toy mouse): click it to collect it.
+
+![Dog fetching the yarn](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/fetch.gif)
+
+Give the dog the yarn and it fetches: it brings the ball to your mouse
+pointer and waits for you to click it again.
+
+---
+
+## 🌿 Catnip
+
+![Catnip party](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/catnip.gif)
+
+A little pouch lands in front of the pet. It has a good sniff, rolls in it,
+and then goes completely silly for about 20 seconds: mad dashes, rolling
+about on its back, purring, a little dance, all with green sparkles. The
+others smell it too, wake up if they have to and come running. Afterwards
+they're all very mellow, and it only works again after a 2 minute break,
+like with real cats. Catnip works on cats and foxes, the others just have a
+sniff. Click the pouch to put it away.
+
+---
+
+## 📦 Furniture
+
+![Fish tank, box, bed and cat tree](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/furniture.gif)
+
+Put a cardboard box, a cosy bed, a soft cushion, a scratching post, a cat
+tree, cat grass or a fish tank on the taskbar (settings, page
+"Furniture") and drag them wherever you like. The pets use them on their
+own: they hop into the box (and sometimes play hide and seek in it,
+peeking over the edge), knead the bed and curl up in it, loaf on the
+cushion, jump up the cat tree or swipe at the ball dangling off it, stretch
+up the post, nibble the grass and watch the fish. To send one, right-click
+the furniture, or right-click the pet and pick "Play with...", or just
+drop the pet onto it.
+
+---
+
+## 🐶 Friends
+
+![Nose boop](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/friends.gif)
+
+With more than one pet they visit each other, say hi nose to nose, nap next
+to each other and play tag.
+
+![Sneak attack](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/sneak.gif)
+
+Cats and foxes like to lie in wait for a friend walking by and pounce at
+them (landing just short, it's only a game). The bunny bolts, the dog is
+thrilled. Dogs ask for a game with a play bow.
+
+Each animal has its own ways. The dog barks, wags its tail, pants when it's
+happy and stays down on the taskbar. The fox yips and climbs like a cat.
+The bunny hops instead of walking, does happy binkies and hardly makes a
+sound. The raccoon, in its bandit mask, chitters and loves the fish tank,
+and the red panda twitters and climbs everything.
+
+---
+
+## 🎵 Music and mealtimes
+
+![Dancing to music](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/music.gif)
+
+When music is playing they bob their heads to the beat. Calls and meetings
+don't count (Teams, Zoom, Webex, Skype, Slack and GoTo are left out,
+Discord and WhatsApp can be, and you can add any .exe), and neither do
+fullscreen apps like games. A podcast or a talking video shouldn't make
+them dance either, that's a best guess from how the sound comes and goes.
+
+![Treat time](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/treat.gif)
+
+Around 8:00 and 19:00 (or whenever you set the mealtimes) they get hungry
+and ask for a treat: right-click, "Give a treat". A bowl shows up, the pet
+has a sniff, eats, licks its lips and has a wash.
+
+They wear a witch hat in late October, a Santa hat in December, and a party
+hat on New Year's and on their own birthday. With "Sounds" switched on they
+meow, bark, trill and purr out loud. The sounds are made by the mod itself,
+and it stays quiet during Do Not Disturb and fullscreen apps.
+
+---
+
+## 🪟 Windows
+
+A pet sees a window close enough above the taskbar, walks a bit to the
+side, looks up, wiggles its bum and jumps up onto it. Up there it walks
+along, naps or enjoys the view, and hops back down when it feels like it
+(or when you have food). Move the window and it rides along, holding on,
+close it and it slips down, no harm done. Cats also stand up and scratch the
+side of a window or the edge of the screen.
+
+They notice Windows too: they look up when a new window opens, trot over to
+a taskbar button that flashes, say hello when you unlock the PC, and hide
+during fullscreen apps.
+
+---
+
+## 🐱 Coming from Taskbar Cat?
+
+The first time Desktop Pets starts, it offers to bring your cat over: its
+age, gifts, mood and name. You see exactly what changes before anything
+happens. You can do it again any time with "From Taskbar Cat..." in the
+right-click popup, and it only ever adds: the older birthday and the
+higher gift count are kept. Taskbar Cat itself isn't touched, so you can
+always go back to it.
+
+---
+
+## ⚙️ Settings
+
+Right-click a pet and pick "Settings..." for the pets' own settings window.
+Pets get their names, animals, coats and birthdays there, friends move in
+and out with a click, and every behaviour has its own switch: zoomies,
+grooming, kneading, tail chasing, nose boops, tag, sneak attacks, napping
 together, sleep poses, gifts, how many butterflies come by, night and meal
-times, opacity, which little effects show up, meows and purring, and lots
-more. Changes take effect right away. It's the same settings as in
-Windhawk, so you can use either. If you change something in Windhawk
-later, Windhawk wins for that setting, and a little round arrow in the
-window shows what was changed there, to go back with one click.
+times, opacity, sounds and lots more. Changes take effect right away. It's
+the same settings as in Windhawk, so you can use either. If you change
+something in Windhawk later, Windhawk wins for that setting, and a little
+round arrow in the window shows it, to go back with one click.
 
-The cat lives on the main taskbar only (not the taskbars of other monitors),
-and only on a horizontal taskbar. Jumping onto windows needs the taskbar at
-the bottom of the screen. Everything
-above can be tuned or switched off in the settings.
+A new friend starts at day 1, or switch on "Same age as the first cat".
+Leaving a name empty keeps that pet hidden without deleting it. Friends
+remember their age and gifts by name, so renaming one starts it fresh.
 
-Empty taskbar space stays click-through, and the cat hides during a
-fullscreen app.
+---
+
+Good to know: the pets live on the main taskbar only (not on other
+monitors), and only on a horizontal taskbar. Jumping onto windows needs the
+taskbar at the bottom of the screen. With an auto-hiding taskbar, pets up
+on windows stay out while it's tucked away, see "While an auto-hiding
+taskbar is hidden". Empty taskbar space stays click-through.
 */
 // ==/WindhawkModReadme==
 
