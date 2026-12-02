@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.23.0
+// @version         0.23.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -191,8 +191,9 @@ makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
 tank and washes its paws at the fountain, the red panda twitters and
 climbs everything, and the ferret dooks happily, does its bouncy war dance
 when it's bored, sneaks up on friends and climbs too. The hedgehog
-scurries about on its little legs, huffs and snuffles, stays on the
-ground and rolls into a ball when something gives it a fright.
+scurries about on its little legs, huffs and snuffles, stays on the ground
+and rolls into a ball when something gives it a fright. A nose boop with
+the hedgehog is a bit prickly, its friends hop back with a start.
 
 ![The hedgehog rolls into a ball](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/hedgehog.gif)
 
@@ -4750,6 +4751,7 @@ struct CatState {
     bool drinking;             // Nibble at the fountain rather than the grass
     bool warming;              // loafing by the heater
     bool gazing;               // watching the disco ball's sparkles
+    int boopedSpecies;         // who it's booping noses with right now
     bool washing;              // a raccoon washing its paws at the fountain
     bool ambushing;            // crouched for (or pouncing at) a friend walking by
     int preyId;                // that friend
@@ -5568,6 +5570,12 @@ inline CatState StartDance(CatState s, const World& w, uint64_t now) {
     return s;
 }
 
+inline CatState WithAlertEffect(CatState s, uint64_t now) {
+    s.effect = Effect::Alert;
+    s.effectStartMs = now;
+    return s;
+}
+
 // A fright: a little jump, or for a hedgehog, a spiky ball.
 inline CatState StartStartle(CatState s, uint64_t now) {
     return Enter(s, Activity::Startle, s.species == 7 ? sprites::kSleep : sprites::kSit, false, now);
@@ -6335,6 +6343,7 @@ inline CatState GreetFriend(CatState s, const World& w, const FriendView& f, uin
         return s;
     }
     s.answerCooldownUntilMs = now + 20000;  // so two pets don't boop forever
+    s.boopedSpecies = f.species;
     s = Enter(s, Activity::Greet, sprites::kBoop, false, now);
     s.untilMs = s.startMs + kBoopMs;
     return s;
@@ -8523,6 +8532,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             if (now < s.untilMs) {
                 return s;
             }
+            if (s.boopedSpecies == 7 && s.species != 7) {
+                // Booped a hedgehog: prickly! A little jump back.
+                s.boopedSpecies = 0;
+                return WithAlertEffect(StartStartle(s, now), now);
+            }
             s = StartSit(s, now);
             s.effect = Effect::Hearts;
             s.effectStartMs = now;
@@ -8733,12 +8747,6 @@ inline CatState OnDrop(CatState s, const World& w, uint64_t now) {
 }
 
 // --- Windows events ----------------------------------------------------------
-
-inline CatState WithAlertEffect(CatState s, uint64_t now) {
-    s.effect = Effect::Alert;
-    s.effectStartMs = now;
-    return s;
-}
 
 inline bool CanReact(const CatState& s, uint64_t now) {
     return IsPastime(s.activity) && now >= s.reactCooldownUntilMs;

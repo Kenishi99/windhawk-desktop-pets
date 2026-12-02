@@ -750,6 +750,21 @@ static void TestUnlockSaysHello() {
         }
         CHECK(jumped);
     }
+    // Booping noses with a hedgehog: prickly! A little jump back, no hearts.
+    for (int other : {0, 7}) {
+        engine::World w = MakeWorld();
+        w.meetFriends = true;
+        w.friendCount = 1;
+        w.friends[0] = {};
+        w.friends[0].x = 500 + engine::CatWidth(w) * 0.8;
+        w.friends[0].species = other;
+        w.friends[0].sitting = true;
+        CatState b = engine::GreetFriend(engine::StartSit(CatWith({80, 30, 50}), 0), w, w.friends[0], 10, true);
+        CHECK(b.activity == Activity::Greet);
+        b = engine::Step(b, b.untilMs + 1, 0.033, w);
+        CHECK(other == 7 ? b.activity == Activity::Startle && b.effect == engine::Effect::Alert
+                         : b.activity == Activity::Sit && b.effect == engine::Effect::Hearts);
+    }
     // A hedgehog rolls up into a ball when something gives it a fright,
     // and unrolls after a bit.
     {
