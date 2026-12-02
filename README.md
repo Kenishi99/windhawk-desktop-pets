@@ -154,6 +154,8 @@ next to it often has to yawn too. When one meows or barks, a friend close
 by likes to answer. And when one strolls past, another sometimes gets up
 and tags along behind it.
 
+![Tagging along](art/readme/tagalong.gif)
+
 Each animal has its own ways. The dog barks, wags its tail, pants when
 it's happy and stays down on the taskbar. The fox yips and climbs like a
 cat. The bunny hops instead of walking, does happy binkies and hardly
