@@ -13589,7 +13589,7 @@ void ShowChoiceMenu(SettingsWindow& sw, int option) {
     }
 }
 
-// Which animal a pet is: cat, dog, fox or bunny.
+// Which animal a pet is.
 void ShowSpeciesMenu(SettingsWindow& sw, int pet) {
     HMENU menu = CreatePopupMenu();
     if (!menu) {
