@@ -142,10 +142,13 @@ to each other and play tag.
 
 Cats and foxes like to lie in wait for a friend walking by and pounce at
 them (landing just short, it's only a game). The bunny bolts, the dog is
-thrilled. Dogs ask for a game with a play bow. And yawns are catching:
-when one yawns, the one sitting next to it often has to yawn too.
+thrilled. Dogs ask for a game with a play bow.
+
+![Grooming each other](art/readme/groom.gif)
+
 Sitting side by side, one sometimes gives the other a good wash, and
-that one purrs along.
+that one purrs along. And yawns are catching: when one yawns, the one
+sitting next to it often has to yawn too.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when it's
 happy and stays down on the taskbar. The fox yips and climbs like a cat.
@@ -209,12 +212,13 @@ always go back to it.
 Right-click a pet and pick "Settings..." for the pets' own settings window.
 Pets get their names, animals, coats and birthdays there, friends move in
 and out with a click, and every behaviour has its own switch: zoomies,
-grooming, kneading, tail chasing, nose boops, tag, sneak attacks, napping
-together, sleep poses, gifts, how many butterflies come by, night and meal
-times, opacity, sounds and lots more. Changes take effect right away. It's
-the same settings as in Windhawk, so you can use either. If you change
-something in Windhawk later, Windhawk wins for that setting, and a little
-round arrow in the window shows it, to go back with one click.
+grooming, kneading, tail chasing, nose boops, tag, sneak attacks, grooming
+each other, napping together, sleep poses, gifts, how many butterflies
+come by, night and meal times, opacity, sounds and lots more. Changes take
+effect right away. It's the same settings as in Windhawk, so you can use
+either. If you change something in Windhawk later, Windhawk wins for that
+setting, and a little round arrow in the window shows it, to go back with
+one click.
 
 A new friend starts at day 1, or switch on "Same age as the first cat".
 Leaving a name empty keeps that pet hidden without deleting it. Friends

@@ -3072,7 +3072,7 @@ static void TestGroomingEachOther() {
     double width = engine::CatWidth(w);
     w.friendCount = 1;
     w.friends[0] = {};
-    w.friends[0].x = 400 + width;
+    w.friends[0].x = 400 + width * 0.9;  // where a visit ends
     w.friends[0].sitting = true;
     w.friends[0].id = 1;
     CatState c = engine::StartSit(CatWith({90, 50, 50}, 3, 400), 0);
