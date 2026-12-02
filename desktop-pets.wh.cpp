@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.12.4
+// @version         0.12.5
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -223,7 +223,8 @@ round arrow in the window shows it, to go back with one click.
 
 A new friend starts at day 1, or switch on "Same age as the first cat".
 Leaving a name empty keeps that pet hidden without deleting it. Friends
-remember their age and gifts by name, so renaming one starts it fresh.
+remember their age and gifts by name. Rename one in the pets' own settings
+window and it keeps everything, rename it in Windhawk and it starts fresh.
 
 ---
 
@@ -9661,7 +9662,8 @@ std::vector<prefs::PetDef> WindhawkPets() {
     first.coat = CoatIndex(WindhawkUtils::StringSetting::make(L"catCoat"));
     first.species = SpeciesIndex(WindhawkUtils::StringSetting::make(L"species"));
     pets.push_back(first);
-    for (int i = 0; i < kMaxPets - 1 && (int)pets.size() < kMaxPets; i++) {
+    // Switched-off friends don't count towards the 8, so look further.
+    for (int i = 0; i < 64 && (int)pets.size() < kMaxPets; i++) {
         auto friendName = WindhawkUtils::StringSetting::make(L"friends[%d].name", i);
         auto coat = WindhawkUtils::StringSetting::make(L"friends[%d].coat", i);
         if (!coat.get()[0]) {
@@ -10171,12 +10173,15 @@ void ApplyImport(CatWindow& c, const migrate::CatSave& r) {
 
 // Shows what would change and only imports after a yes. quiet = the
 // automatic offer on first start, which says nothing when there's nothing.
-void OfferImport(CatWindow& c, bool quiet) {
+void OfferImport(CatWindow& c, bool quiet, HWND owner) {
+    if (!owner) {
+        owner = c.hwnd;
+    }
     migrate::CatSave old;
     int oldBirthday = 0;
     if (!ReadOldSave(&old, &oldBirthday)) {
         if (!quiet) {
-            MessageBox(c.hwnd, L"There's no Taskbar Cat save on this PC.", L"Desktop Pets",
+            MessageBox(owner, L"There's no Taskbar Cat save on this PC.", L"Desktop Pets",
                        MB_OK | MB_ICONINFORMATION);
         }
         return;
@@ -10184,7 +10189,7 @@ void OfferImport(CatWindow& c, bool quiet) {
     migrate::Plan plan = migrate::PlanImport(OurSave(c), old, oldBirthday);
     if (plan.changeCount == 0) {
         if (!quiet) {
-            MessageBox(c.hwnd,
+            MessageBox(owner,
                        L"Everything from Taskbar Cat is already here, nothing to bring over.",
                        L"Desktop Pets", MB_OK | MB_ICONINFORMATION);
         }
@@ -10205,7 +10210,7 @@ void OfferImport(CatWindow& c, bool quiet) {
              L"\nNothing gets deleted, the older birthday and the higher gift count are kept. "
              L"Taskbar Cat itself stays exactly as it is, and you can do this again any time "
              L"from the right-click menu.");
-    if (MessageBox(c.hwnd, text, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+    if (MessageBox(owner, text, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) != IDYES) {
         return;
     }
     ApplyImport(c, plan.result);
@@ -10275,6 +10280,7 @@ bool CreateSurface(Surface& surface, int width, int height) {
 
 bool CreateBitmap(CatWindow& c, int scale) {
     if (!CreateSurface(c.surface, cat::kCanvasWidth * scale, cat::kCanvasHeight * scale)) {
+        c.scale = 0;  // the old one is gone too, so build it again next time
         return false;
     }
     c.scale = scale;
@@ -10426,6 +10432,7 @@ void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
         }
         if (f.scale != scale) {
             if (!CreateSurface(f.surface, side, side)) {
+                f.scale = 0;
                 continue;
             }
             f.scale = scale;
@@ -10585,11 +10592,26 @@ void PaintCanvas(CatWindow& c, int frame, int dir,
     c.renderedOverlay = overlay;
 }
 
-bool IsFullscreenAppRunning() {
-    QUERY_USER_NOTIFICATION_STATE state;
-    if (FAILED(SHQueryUserNotificationState(&state))) {
-        return false;
+// Asked at most every 250 ms, not by every pet on every tick. Only used on
+// the pets' own thread.
+QUERY_USER_NOTIFICATION_STATE NotificationState() {
+    static ULONGLONG askedAt = 0;
+    static QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
+    static bool known = false;
+    ULONGLONG now = GetTickCount64();
+    if (askedAt == 0 || now - askedAt >= 250) {
+        askedAt = now;
+        QUERY_USER_NOTIFICATION_STATE fresh;
+        known = SUCCEEDED(SHQueryUserNotificationState(&fresh));
+        if (known) {
+            state = fresh;
+        }
     }
+    return known ? state : (QUERY_USER_NOTIFICATION_STATE)0;
+}
+
+bool IsFullscreenAppRunning() {
+    QUERY_USER_NOTIFICATION_STATE state = NotificationState();
     return state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN ||
            state == QUNS_PRESENTATION_MODE;
 }
@@ -10598,8 +10620,9 @@ void SetTimerInterval(CatWindow& c, UINT intervalMs) {
     if (c.timerInterval == intervalMs) {
         return;
     }
-    SetTimer(c.hwnd, kTimerId, intervalMs, nullptr);
-    c.timerInterval = intervalMs;
+    if (SetTimer(c.hwnd, kTimerId, intervalMs, nullptr)) {
+        c.timerInterval = intervalMs;  // tried again next tick if it failed
+    }
 }
 
 void SetCatVisible(CatWindow& c, bool visible) {
@@ -11380,9 +11403,7 @@ bool MayMakeNoise(const CatWindow& c) {
     if (!c.settings.sounds || c.soundsBuiltAt < 0 || c.locked) {
         return false;
     }
-    QUERY_USER_NOTIFICATION_STATE state;
-    return SUCCEEDED(SHQueryUserNotificationState(&state)) &&
-           state == QUNS_ACCEPTS_NOTIFICATIONS;
+    return NotificationState() == QUNS_ACCEPTS_NOTIFICATIONS;
 }
 
 void Play(CatWindow& c, const std::vector<uint8_t>& wav, bool loop) {
@@ -12240,7 +12261,7 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
 // StorePets) and wins until the setting gets changed in Windhawk again.
 
 void ReloadAllSettings();
-void OfferImport(CatWindow& c, bool quiet);
+void OfferImport(CatWindow& c, bool quiet, HWND owner = nullptr);
 
 constexpr wchar_t kSettingsWindowClass[] = L"WindhawkDesktopPetsSettings";
 constexpr UINT_PTR kEditSubclassId = 1;
@@ -12284,13 +12305,17 @@ struct SettingsWindow {
     HBRUSH editBrush = nullptr;
     bool tracking = false;
     bool closing = false;
+    bool rebuilding = false;  // edits being destroyed, their lost focus saves nothing
     bool dragging = false;
     int dragOption = -1;
     int dragValue = 0;
-    uint32_t portraits[prefs::kSpeciesCount][prefs::kCoatCount]
-                      [cat::kSpriteSize * cat::kSpriteSize] = {};
     HICON bigIcon = nullptr, smallIcon = nullptr;
 };
+
+// Every animal in every coat, for the pet list. Kept outside SettingsWindow
+// so resetting the window doesn't put 150 KB on the stack.
+uint32_t g_portraits[prefs::kSpeciesCount][prefs::kCoatCount]
+                    [cat::kSpriteSize * cat::kSpriteSize];
 
 SettingsWindow g_settingsWindow;
 
@@ -12411,6 +12436,10 @@ void Relayout(SettingsWindow& sw) {
 }
 
 void DestroyEdits(SettingsWindow& sw) {
+    sw.rebuilding = true;
+    if (sw.hwnd && IsChild(sw.hwnd, GetFocus())) {
+        SetFocus(sw.hwnd);
+    }
     for (HWND& edit : sw.textEdits) {
         if (edit) {
             DestroyWindow(edit);
@@ -12423,6 +12452,7 @@ void DestroyEdits(SettingsWindow& sw) {
         sw.nameEdits[i] = sw.birthdayEdits[i] = nullptr;
     }
     sw.editCount = 0;
+    sw.rebuilding = false;
 }
 
 LRESULT CALLBACK EditSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
@@ -12452,7 +12482,7 @@ void FillEdits(SettingsWindow& sw) {
             SetWindowText(sw.textEdits[i], sw.values.effective.*prefs::kOptions[i].text);
         }
     }
-    for (int i = 0; i < sw.editCount; i++) {
+    for (int i = 0; i < sw.editCount && i < (int)sw.pets.size(); i++) {
         SetWindowText(sw.nameEdits[i], sw.pets[i].name);
         wchar_t date[16];
         cat::FormatDate(sw.pets[i].birthday, date, (int)std::size(date));
@@ -12533,7 +12563,7 @@ void ChangeOption(SettingsWindow& sw, int option, int value) {
 
 void CommitText(SettingsWindow& sw, int option) {
     HWND edit = option >= 0 && option < prefs::kOptionCount ? sw.textEdits[option] : nullptr;
-    if (sw.closing || !edit) {
+    if (sw.closing || sw.rebuilding || !edit) {
         return;
     }
     bool cancelled = GetWindowLongPtr(edit, GWLP_USERDATA) != 0;
@@ -12564,7 +12594,8 @@ void CommitPets(SettingsWindow& sw) {
 }
 
 void CommitEdit(SettingsWindow& sw, int pet, bool birthday) {
-    if (sw.closing || pet < 0 || pet >= (int)sw.pets.size() || pet >= sw.editCount) {
+    if (sw.closing || sw.rebuilding || pet < 0 || pet >= (int)sw.pets.size() ||
+        pet >= sw.editCount) {
         return;
     }
     HWND edit = birthday ? sw.birthdayEdits[pet] : sw.nameEdits[pet];
@@ -12612,8 +12643,18 @@ void CommitEdit(SettingsWindow& sw, int pet, bool birthday) {
         // The pet keeps its memories under the new name: it saves under
         // that name when it's brought back in.
         if (pet < g_petCount && g_pets[pet] && g_pets[pet]->hwnd) {
-            wcsncpy(g_pets[pet]->settings.catName, start,
-                    std::size(g_pets[pet]->settings.catName) - 1);
+            CatWindow& c = *g_pets[pet];
+            // What SaveCat doesn't write goes along by hand: age, character,
+            // the last meal and "Stay here".
+            const PCWSTR kept[] = {L"firstDay", L"character", L"fedMeal", L"stayHere"};
+            int values[std::size(kept)];
+            for (size_t k = 0; k < std::size(kept); k++) {
+                values[k] = PetInt(c, kept[k], k == 2 ? -1 : 0);
+            }
+            wcsncpy(c.settings.catName, start, std::size(c.settings.catName) - 1);
+            for (size_t k = 0; k < std::size(kept); k++) {
+                SetPetInt(c, kept[k], values[k]);
+            }
         }
         wcsncpy(p.name, start, std::size(p.name) - 1);
         p.name[std::size(p.name) - 1] = L'\0';
@@ -12780,7 +12821,7 @@ const wchar_t* CoatName(int coat, int species) {
 }
 
 const uint32_t* Portrait(const SettingsWindow& sw, const prefs::PetDef& p) {
-    return sw.portraits[ClampInt(p.species, 0, prefs::kSpeciesCount - 1)]
+    return g_portraits[ClampInt(p.species, 0, prefs::kSpeciesCount - 1)]
                        [ClampInt(p.coat, 0, prefs::kCoatCount - 1)];
 }
 
@@ -13198,7 +13239,7 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
             break;
         case Hit::Import:
             if (g_petCount > 0 && g_pets[0] && g_pets[0]->hwnd) {
-                OfferImport(*g_pets[0], false);
+                OfferImport(*g_pets[0], false, sw.hwnd);  // modal to this window
                 RefreshValues(sw);
                 FillEdits(sw);
                 InvalidateRect(sw.hwnd, nullptr, FALSE);
@@ -13385,7 +13426,7 @@ void OpenSettings(CatWindow& from) {
     RefreshValues(sw);
     for (int n = 0; n < prefs::kSpeciesCount; n++) {
         for (int i = 0; i < prefs::kCoatCount; i++) {
-            DecodeCoatFrame(i, sprites::kAnims[sprites::kSit].firstFrame, sw.portraits[n][i], n);
+            DecodeCoatFrame(i, sprites::kAnims[sprites::kSit].firstFrame, g_portraits[n][i], n);
         }
     }
     // On the screen the pet is on, in the middle.
@@ -13446,6 +13487,16 @@ void RefreshSettingsWindow() {
     SettingsWindow& sw = g_settingsWindow;
     if (!sw.hwnd) {
         return;
+    }
+    // Something changed in Windhawk: whatever was half typed is dropped, so it
+    // can't land on the wrong pet once the list has changed.
+    HWND focus = GetFocus();
+    wchar_t focusClass[16] = {};
+    if (focus && IsChild(sw.hwnd, focus) &&
+        GetClassName(focus, focusClass, (int)std::size(focusClass)) &&
+        _wcsicmp(focusClass, L"Edit") == 0) {
+        SetWindowLongPtr(focus, GWLP_USERDATA, 1);
+        SetFocus(sw.hwnd);
     }
     RefreshValues(sw);
     if ((int)sw.pets.size() != sw.editCount && sw.page == prefs::kPagePets) {
@@ -14053,8 +14104,20 @@ HWND WaitForTaskbar() {
         if (FindWindow(L"Shell_TrayWnd", nullptr)) {
             return FindOwnTaskbar();
         }
-        if (WaitForSingleObject(g_stopEvent, kTaskbarPollMs) == WAIT_OBJECT_0) {
+        // Keeps handling messages while it waits, so nothing that talks to
+        // this thread (a broadcast, say) gets stuck behind it.
+        DWORD waited = MsgWaitForMultipleObjects(1, &g_stopEvent, FALSE, kTaskbarPollMs,
+                                                 QS_ALLINPUT);
+        if (waited == WAIT_OBJECT_0) {
             return nullptr;
+        }
+        MSG msg;
+        while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                continue;  // left over from the old windows
+            }
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
         }
     }
 }
@@ -14276,6 +14339,9 @@ DWORD WINAPI CatThread(LPVOID) {
     // Started only now: from here on every way out of this thread goes
     // through StopAudioWatcher(), so the audio thread can't outlive the mod.
     StartAudioWatcher();
+    constexpr int kMaxSpawnTries = 5;
+    constexpr DWORD kSpawnRetryMs = 3000;
+    int failedSpawns = 0;
     // The taskbar owns the cats' windows, so if explorer recreates the
     // taskbar they go with it. Make new ones for the new taskbar until told
     // to stop. The same happens when cats move in or out in the settings.
@@ -14287,8 +14353,16 @@ DWORD WINAPI CatThread(LPVOID) {
         // there was no window to post the reload to would otherwise be lost.
         if (!SpawnPets(taskbar, instance, taskbarCreatedMsg)) {
             FreePets();
-            break;
+            // Explorer may still be busy setting up. Try again in a bit, but
+            // not forever.
+            if (++failedSpawns >= kMaxSpawnTries ||
+                WaitForSingleObject(g_stopEvent, kSpawnRetryMs) == WAIT_OBJECT_0) {
+                break;
+            }
+            taskbar = nullptr;
+            continue;
         }
+        failedSpawns = 0;
         g_hwnd = g_pets[0]->hwnd;
         SyncFurniture();
         // Stop may have been requested while the windows were being created.

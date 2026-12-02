@@ -207,7 +207,8 @@ round arrow in the window shows it, to go back with one click.
 
 A new friend starts at day 1, or switch on "Same age as the first cat".
 Leaving a name empty keeps that pet hidden without deleting it. Friends
-remember their age and gifts by name, so renaming one starts it fresh.
+remember their age and gifts by name. Rename one in the pets' own settings
+window and it keeps everything, rename it in Windhawk and it starts fresh.
 
 ---
 
