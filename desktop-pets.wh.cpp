@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.18.0
+// @version         0.18.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -174,7 +174,8 @@ it's happy and stays down on the taskbar. The fox yips and climbs like a
 cat. The bunny hops instead of walking, does happy binkies and hardly
 makes a sound. The raccoon, in its bandit mask, chitters and loves the
 fish tank, the red panda twitters and climbs everything, and the ferret
-dooks happily, sneaks up on friends and climbs too.
+dooks happily, does its bouncy war dance when it's bored, sneaks up on
+friends and climbs too.
 
 ---
 
@@ -5065,6 +5066,10 @@ inline CatState StartChaseTail(CatState s, uint64_t now) {
         // with a twist in the air.
         return StartTimed(s, Activity::ChaseTail, sprites::kBinky, now, 1000, 1600);
     }
+    if (s.species == 6) {
+        // A ferret's war dance: bouncing about sideways, back arched.
+        return StartTimed(s, Activity::ChaseTail, sprites::kBinky, now, 1800, 3200);
+    }
     s = StartTimed(s, Activity::ChaseTail, sprites::kWalk, now, kChaseTailMinMs,
                    kChaseTailMaxMs);
     s.playbackPercent = kTrotPlaybackPercent;
@@ -7065,9 +7070,11 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     if (!w.zoomies) {
         zoomies = 0;
     }
+    // Ferrets are the silliest of all: their war dance comes sooner.
+    bool ferret = s.species == 6;
     double silly =
-        n.boredom > 80 && n.energy > 60 && w.chaseTail
-            ? (n.boredom - 75) * canMove * me.playfulness * energetic
+        n.boredom > (ferret ? 60 : 80) && n.energy > 60 && w.chaseTail
+            ? (n.boredom - (ferret ? 50 : 75)) * canMove * me.playfulness * energetic
             : 0.0;
 
     // Friends: visiting, napping next to a sleeping one, and tag.
@@ -7988,7 +7995,10 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Knead: return L"happy";
         case Activity::Groom:
         case Activity::Scratch: return L"busy grooming";
-        case Activity::ChaseTail: return s.species == 3 ? L"doing binkies" : L"being silly";
+        case Activity::ChaseTail:
+            return s.species == 3   ? L"doing binkies"
+                   : s.species == 6 ? L"doing the war dance"
+                                    : L"being silly";
         case Activity::Bat: return L"playing";
         case Activity::Dance: return L"vibing";
         case Activity::LookUp:

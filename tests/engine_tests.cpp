@@ -2858,16 +2858,20 @@ static void TestGivesUpGettingDown() {
     }
 }
 
-// Bunnies do binkies where the others chase their tail.
+// Bunnies do binkies and ferrets their war dance where the others chase
+// their tail.
 static void TestBunnyBinkies() {
-    for (int species : {0, 3}) {
+    for (int species : {0, 3, 6}) {
         CatState s = CatWith({80, 40, 50}, 4, 300);
         s.species = species;
         s = engine::StartChaseTail(s, 0);
-        CHECK((s.anim == sprites::kBinky) == (species == 3));
+        CHECK((s.anim == sprites::kBinky) == (species != 0));
+        if (species == 6) {
+            CHECK(wcscmp(engine::MoodName(s), L"doing the war dance") == 0);
+        }
         int dir = s.dir;
         s = Run(s, MakeWorld(), 0, 900, [](const CatState&) { return false; });
-        if (species == 3) {
+        if (species != 0) {
             CHECK(s.dir == dir && s.activity == Activity::ChaseTail);
         }
     }

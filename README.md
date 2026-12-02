@@ -158,7 +158,8 @@ it's happy and stays down on the taskbar. The fox yips and climbs like a
 cat. The bunny hops instead of walking, does happy binkies and hardly
 makes a sound. The raccoon, in its bandit mask, chitters and loves the
 fish tank, the red panda twitters and climbs everything, and the ferret
-dooks happily, sneaks up on friends and climbs too.
+dooks happily, does its bouncy war dance when it's bored, sneaks up on
+friends and climbs too.
 
 ---
 
