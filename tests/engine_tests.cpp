@@ -3063,6 +3063,52 @@ static void TestCatchingYawns() {
     CHECK(sitThere(60000).activity != Activity::Yawn);
 }
 
+// Grooming each other: a pet sitting right next to a friend licks it, the
+// friend purrs, and the licking stops once the friend walks off.
+static void TestGroomingEachOther() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    w.myId = 0;
+    double width = engine::CatWidth(w);
+    w.friendCount = 1;
+    w.friends[0] = {};
+    w.friends[0].x = 400 + width;
+    w.friends[0].sitting = true;
+    w.friends[0].id = 1;
+    CatState c = engine::StartSit(CatWith({90, 50, 50}, 3, 400), 0);
+    c.untilMs = 120000;
+    uint64_t now = 0;
+    for (int i = 0; i < 100000 / 33 && !c.groomingFriend; i++) {
+        now += 33;
+        c = engine::Step(c, now, 0.033, w);
+        if (c.activity != Activity::Sit && !c.groomingFriend) {
+            c = engine::StartSit(c, now);
+            c.untilMs = now + 120000;
+        }
+    }
+    CHECK(c.groomingFriend && c.activity == Activity::Groom && c.dir == 1 && c.preyId == 1);
+    CHECK(wcscmp(engine::MoodName(c), L"grooming a friend") == 0);
+    c = engine::Step(c, now + 33, 0.033, w);
+    CHECK(c.groomingFriend);
+    w.friends[0].walking = true;  // gets up and goes
+    c = engine::Step(c, now + 66, 0.033, w);
+    CHECK(!c.groomingFriend && c.activity == Activity::Sit);
+
+    // The one being licked purrs.
+    w.friends[0] = {};
+    w.friends[0].x = 400 - width;
+    w.friends[0].groomingMe = true;
+    w.friends[0].id = 1;
+    CatState g = engine::StartSit(CatWith({90, 50, 50}, 3, 400), 0);
+    g = engine::Step(g, 33, 0.033, w);
+    CHECK(g.activity == Activity::Purr && g.dir == -1);
+
+    w.groomFriends = false;
+    CatState off = engine::StartSit(CatWith({90, 50, 50}, 3, 400), 0);
+    off = engine::Step(off, 33, 0.033, w);
+    CHECK(off.activity == Activity::Sit);
+}
+
 // The laser dot darts about, cats and dogs chase it and pounce, it's never
 // caught, a bunny only watches, and a click switches it off.
 static void TestLaserPointer() {
@@ -3227,6 +3273,7 @@ int main() {
     TestPlayBow();
     TestLaserPointer();
     TestCatchingYawns();
+    TestGroomingEachOther();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
