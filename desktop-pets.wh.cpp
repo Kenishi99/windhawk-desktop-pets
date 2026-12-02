@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.9.1
+// @version         0.9.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -60,7 +60,10 @@ Playing with it:
 
 It also notices Windows: it looks up (and sometimes jumps) when a new window
 opens, trots over to the taskbar buttons when one flashes, says hello when you unlock
-the PC, and hides during fullscreen apps and with an auto-hidden taskbar.
+the PC, and hides during fullscreen apps. With an auto-hiding taskbar, pets
+up on windows stay out while it's tucked away. You can also keep everyone
+out (the ones on the ground then sit at the bottom of the screen) or hide
+them all, see "While an auto-hiding taskbar is hidden".
 
 Every pet has its own character. Some are bold, some shy, some sleepy, some
 chatty, and they all react in their own time, so two cats don't jump at the
@@ -138,8 +141,8 @@ and only on a horizontal taskbar. Jumping onto windows needs the taskbar at
 the bottom of the screen. Everything
 above can be tuned or switched off in the settings.
 
-Empty taskbar space stays click-through, and the cat hides with an
-auto-hidden taskbar or a fullscreen app.
+Empty taskbar space stays click-through, and the cat hides during a
+fullscreen app.
 */
 // ==/WindhawkModReadme==
 
@@ -331,6 +334,12 @@ auto-hidden taskbar or a fullscreen app.
   $description: When off, moving the window makes them hop off instead
 - peekOverEdges: true
   $name: Peek over the edge of a window
+- hiddenTaskbar: windows
+  $name: While an auto-hiding taskbar is hidden
+  $options:
+  - hide: Hide all pets
+  - windows: Pets up on windows stay out
+  - bottom: All pets stay out, the ones on the ground at the bottom of the screen
 - scratchEdges: true
   $name: Scratch window and screen edges
   $description: >-
@@ -6498,7 +6507,11 @@ struct Settings {
     bool meowSound;
     bool purrSound;
     bool peekOverEdges;
+    int hiddenTaskbar;  // HiddenTaskbar
 };
+
+// What pets do while an auto-hiding taskbar is tucked away.
+enum HiddenTaskbar : int { kHideAll, kKeepOnWindows, kKeepEveryone };
 
 constexpr Settings kDefaultSettings = {
     .catName = L"Mango",
@@ -6560,6 +6573,7 @@ constexpr Settings kDefaultSettings = {
     .meowSound = true,
     .purrSound = true,
     .peekOverEdges = true,
+    .hiddenTaskbar = kKeepOnWindows,
 };
 
 // The pages of the settings window.
@@ -6659,6 +6673,10 @@ constexpr Choice kSizeChoices[] = {
 };
 constexpr Choice kLevelChoices[] = {
     {L"lazy", L"Lazy"}, {L"normal", L"Normal"}, {L"hyper", L"Hyper"},
+};
+constexpr Choice kHiddenTaskbarChoices[] = {
+    {L"hide", L"Hide everyone"}, {L"windows", L"Only pets on windows"},
+    {L"bottom", L"Everyone, at the bottom"},
 };
 constexpr Choice kZoneChoices[] = {
     {L"avoidTray", L"Not over the tray"}, {L"whole", L"Whole taskbar"},
@@ -6789,6 +6807,10 @@ constexpr Option kOptions[] = {
            L"Holding on when you move the window", L"climbWindows"),
     Toggle(kPageWindows, L"peekOverEdges", &S::peekOverEdges, L"Peek over the edge",
            L"A look down from the end of a window", L"climbWindows"),
+    Heading(kPageWindows, L"Auto-hiding taskbar"),
+    Pick(kPageWindows, L"hiddenTaskbar", &S::hiddenTaskbar, L"While the taskbar is hidden",
+         L"With \"Everyone\", pets on the ground sit at the screen bottom",
+         kHiddenTaskbarChoices),
     Heading(kPageWindows, L"Scratching"),
     Toggle(kPageWindows, L"scratchEdges", &S::scratchEdges, L"Scratch edges",
            L"Window sides and the edges of the screen"),
@@ -8179,8 +8201,22 @@ bool ShouldShow(CatWindow& c, RECT* taskbarRect) {
     }
     MONITORINFO mi = {sizeof(mi)};
     HMONITOR monitor = MonitorFromWindow(c.taskbar, MONITOR_DEFAULTTONEAREST);
-    if (!GetMonitorInfo(monitor, &mi) ||
-        cat::IsMostlyOffMonitor(*taskbarRect, mi.rcMonitor)) {
+    if (!GetMonitorInfo(monitor, &mi)) {
+        return false;
+    }
+    // An auto-hiding taskbar slides down off the screen. Pets that stay out
+    // then use where it would be, so nobody jumps around while it slides.
+    LONG height = taskbarRect->bottom - taskbarRect->top;
+    bool atBottom = taskbarRect->top > (mi.rcMonitor.top + mi.rcMonitor.bottom) / 2;
+    bool hidden = cat::IsMostlyOffMonitor(*taskbarRect, mi.rcMonitor);
+    int mode = c.settings.hiddenTaskbar;
+    if (atBottom && mode != prefs::kHideAll) {
+        taskbarRect->bottom = mi.rcMonitor.bottom;
+        taskbarRect->top = mi.rcMonitor.bottom - height;
+        if (hidden && mode == prefs::kKeepOnWindows && c.state.floor <= 0) {
+            return false;  // on the ground, it waits for the taskbar
+        }
+    } else if (hidden) {
         return false;
     }
     return !IsFullscreenAppRunning();
