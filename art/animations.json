@@ -4021,10 +4021,15 @@
   },
   {
     "name": "loaf_idle",
-    "frames": 3,
+    "frames": 4,
     "ms": 1000,
     "loop": true,
     "anchors": [
+      [
+        22,
+        14,
+        true
+      ],
       [
         22,
         14,
@@ -4056,9 +4061,19 @@
         22,
         15,
         true
+      ],
+      [
+        22,
+        15,
+        true
       ]
     ],
     "anchors_fox": [
+      [
+        22,
+        14,
+        true
+      ],
       [
         22,
         14,
@@ -4090,6 +4105,11 @@
         22,
         14,
         true
+      ],
+      [
+        22,
+        14,
+        true
       ]
     ],
     "anchors_raccoon": [
@@ -4107,9 +4127,19 @@
         22,
         14,
         true
+      ],
+      [
+        22,
+        14,
+        true
       ]
     ],
     "anchors_panda": [
+      [
+        22,
+        14,
+        true
+      ],
       [
         22,
         14,

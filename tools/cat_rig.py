@@ -475,7 +475,7 @@ def curled_frame(breath, head_up=False, tail_twitch=0.0, ear=None):
     return stack(body, tail_layer, face)
 
 
-def loaf_frame(eyes="open", ear=None):
+def loaf_frame(eyes="open", ear=None, flick=False):
     body = blank()
     fill_ellipse(body, 14.0, 25.6, 9.0, 5.0, "o")
     body = tabby_stripes(body, 21, every=3, depth=2)
@@ -484,7 +484,10 @@ def loaf_frame(eyes="open", ear=None):
     paws = blank()
     fill_stroke(paws, [(18.5, 29.5), (23.5, 29.5)], 2.0, "l")
     paws = outlined(paws)
-    tail_layer = tail([(5.5, 28.5), (2.5, 29.5), (1.8, 27.5)], width=2.0)
+    if flick:  # the tail tip lifts and curls, then settles again
+        tail_layer = tail([(5.5, 28.5), (2.5, 28.0), (1.8, 25.0), (3.0, 23.0)], width=2.0)
+    else:
+        tail_layer = tail([(5.5, 28.5), (2.5, 29.5), (1.8, 27.5)], width=2.0)
     return stack(tail_layer, body, paws, head(22.0, 18.5, eyes=eyes, ear=ear))
 
 
@@ -1362,7 +1365,7 @@ def animation_specs():
                                     F(curled_frame, 1, ear="flick")]),
         ("jump", 150, False, [F(jump_frame, 0), F(jump_frame, 1), F(jump_frame, 2)]),
         ("loaf_idle", 1000, True, [F(loaf_frame, eyes="closed"), F(loaf_frame, ear="flick"),
-                                   F(loaf_frame, eyes="happy")]),
+                                   F(loaf_frame, eyes="happy"), F(loaf_frame, flick=True)]),
         ("settle", 120, False, [F(settle_frame, 0), F(settle_frame, 1)]),
         # Saying hello to another pet: leaning in, then nose to nose.
         ("sleep_side", 1100, True, [F(side_sleep_frame, 0), F(side_sleep_frame, 1),
