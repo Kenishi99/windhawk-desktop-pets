@@ -842,9 +842,58 @@ static void TestUnlockSaysHello() {
                 lookouts++;
                 CHECK(b.activity == Activity::Alert && b.untilMs >= 1510 && b.untilMs <= 3510);
                 CHECK(wcscmp(engine::MoodName(b), L"on the lookout") == 0);
+                // Looks one way, then over its shoulder, without getting up.
+                CatState later = engine::Step(b, b.startMs + engine::kLookoutTurnMs + 50, 0.033, w);
+                CHECK(later.dir == -b.dir && later.anim == sprites::kLookout);
+                CatState done = engine::Step(later, b.untilMs + 1, 0.033, w);
+                CHECK(done.leadCount == 0 || done.leadAnims[0] != sprites::kRise);
             }
         }
         CHECK(lookouts > 0);
+    }
+    // A dog doesn't knead, it turns round a few times and then lies down.
+    {
+        engine::World w = MakeWorld();
+        CatState d = CatWith({20, 20, 50});
+        d.species = 1;
+        d = engine::StartMakeBed(engine::StartSit(d, 0), 10);
+        CHECK(d.activity == Activity::ChaseTail && d.napAfterKnead);
+        CHECK(wcscmp(engine::MoodName(d), L"making the bed") == 0);
+        int turns = 0, lastDir = d.dir;
+        uint64_t t = 10;
+        while (d.activity == Activity::ChaseTail && t < 5000) {
+            t += 33;
+            d = engine::Step(d, t, 0.033, w);
+            turns += d.dir != lastDir;
+            lastDir = d.dir;
+        }
+        CHECK(turns >= 2 && turns <= 8);
+        CHECK(d.activity == Activity::LieDown && !d.napAfterKnead);
+        CatState c = engine::StartMakeBed(engine::StartSit(CatWith({20, 20, 50}), 0), 10);
+        CHECK(c.activity == Activity::Knead);
+        // A plain tail chase never ends in a nap.
+        CatState silly = engine::StartChaseTail(d, 6000);
+        CHECK(!silly.napAfterKnead);
+    }
+    // The bunny flop: straight over onto its side, with hearts, then sleep.
+    {
+        engine::World w = MakeWorld();
+        bool flopped = false;
+        for (uint32_t seed = 1; seed < 200 && !flopped; seed++) {
+            CatState b = CatWith({20, 20, 50});
+            b.species = 3;
+            b.rng = seed;
+            b = engine::StartLieDown(engine::StartSit(b, 0), 10, false);
+            if (b.sleepPose != engine::kOnItsSide) {
+                continue;
+            }
+            flopped = true;
+            CHECK(b.anim == sprites::kSprawl && b.leadCount == 0 && b.effect == engine::Effect::Hearts);
+            CHECK(wcscmp(engine::MoodName(b), L"flopped over") == 0);
+            b = Run(b, w, 10, 3000, [](const CatState& c) { return c.activity == Activity::Sleep; });
+            CHECK(b.activity == Activity::Sleep && b.anim == sprites::kSleepSide);
+        }
+        CHECK(flopped);
     }
     // Bunnies and ferrets hop for joy instead, awake or just woken.
     for (int species : {3, 6}) {

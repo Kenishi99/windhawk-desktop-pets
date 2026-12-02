@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.24.0
+// @version         0.24.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -187,18 +187,20 @@ and tags along behind it.
 ![Tagging along](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/tagalong.gif)
 
 Each animal has its own ways. The dog barks, wags its tail, pants when
-it's happy and stays down on the taskbar. The fox yips, climbs like a cat
-and pounces high up, as if there was a mouse under the snow. The bunny
-hops instead of walking, does happy binkies, stands up on its hind legs to
-have a look round and hardly makes a sound. The raccoon, in its bandit
-mask, chitters, loves the fish tank, washes its paws at the fountain and
-stands up to see better, the red panda twitters and climbs everything, and
-the ferret dooks happily, does its bouncy war dance when it's bored,
-sneaks up on friends, likes a look round on its hind legs and climbs too.
-The hedgehog scurries about on its little legs, huffs and snuffles, dozes
-through the middle of the day and livens up in the evening, stays on the
-ground and rolls into a ball when something gives it a fright. A nose boop
-with the hedgehog is a bit prickly, its friends hop back with a start.
+it's happy, turns round and round before it lies down and stays down on
+the taskbar. The fox yips, climbs like a cat and pounces high up, as if
+there was a mouse under the snow. The bunny hops instead of walking, does
+happy binkies, flops over onto its side when it's really content, stands
+up on its hind legs to have a look round and hardly makes a sound. The
+raccoon, in its bandit mask, chitters, loves the fish tank, washes its
+paws at the fountain and stands up to see better, the red panda twitters
+and climbs everything, and the ferret dooks happily, does its bouncy war
+dance when it's bored, sneaks up on friends, likes a look round on its
+hind legs and climbs too. The hedgehog scurries about on its little legs,
+huffs and snuffles, dozes through the middle of the day and livens up in
+the evening, stays on the ground and rolls into a ball when something
+gives it a fright. A nose boop with the hedgehog is a bit prickly, its
+friends hop back with a start.
 
 ![The hedgehog rolls into a ball](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/hedgehog.gif)
 
@@ -369,6 +371,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
   $name: Grooming
 - kneading: true
   $name: Knead before a nap
+  $description: Making the bed first. Dogs turn round and round
 - walkSpeed: 100
   $name: Walk speed (%)
   $description: 25 to 400
@@ -4419,7 +4422,11 @@ constexpr uint64_t kKneadMaxMs = 5000;
 constexpr uint64_t kChaseTailMinMs = 1800;
 constexpr uint64_t kChaseTailMaxMs = 3200;
 constexpr uint64_t kChaseTailFlipMs = 220;
-constexpr int kLookoutPercent = 30;  // of the sits, for the ones that stand up to look
+constexpr uint64_t kCircleMinMs = 1400;  // a dog turning round before lying down
+constexpr uint64_t kCircleMaxMs = 2400;
+constexpr uint64_t kCircleFlipMs = 420;
+constexpr int kLookoutPercent = 30;
+constexpr uint64_t kLookoutTurnMs = 1100;  // of the sits, for the ones that stand up to look
 constexpr uint32_t kYawnChancePercent = 50;
 constexpr uint64_t kYawnAgainMs = 90000;  // a caught yawn, at most this often
 constexpr uint64_t kGroomFriendAgainMs = 240000;
@@ -4767,6 +4774,7 @@ struct CatState {
     int leadDirs[4];
     uint64_t leadStartMs;
     int enterDir;  // which way it faced when the current pose started
+    int lookDir;   // on lookout on its hind legs: the way it looked first
     bool eatPending;  // got a treat while asleep, eats once awake
     // Playing comes in bursts, with little breaks in between.
     uint64_t playPauseUntilMs;
@@ -5420,6 +5428,7 @@ inline CatState Enter(CatState s, Activity activity, int anim, bool reverse,
     s.startMs = now;
     s.effect = Effect::None;
     s.enterDir = s.dir;
+    s.lookDir = 0;
     s.leadCount = 0;
     auto add = [&s](int lead, bool backwards, int dir) {
         if (s.leadCount < (int)std::size(s.leadAnims)) {
@@ -5551,6 +5560,13 @@ inline CatState StartLieDown(CatState s, uint64_t now, bool forIdle) {
     if (s.sleepPose == kDozing) {
         return Enter(s, Activity::LieDown, sprites::kBlink, false, now);  // eyes shut first
     }
+    if (s.sleepPose == kOnItsSide && s.species == 3) {
+        // The bunny flop: all at once onto its side. A very happy bunny.
+        s = Enter(s, Activity::LieDown, sprites::kSprawl, false, now);
+        s.effect = Effect::Hearts;
+        s.effectStartMs = now;
+        return s;
+    }
     return Enter(s, Activity::LieDown, sprites::kWake, true, now);
 }
 
@@ -5622,7 +5638,24 @@ inline CatState StartKnead(CatState s, uint64_t now, bool beforeNap) {
     return s;
 }
 
+inline CatState StartChaseTail(CatState s, uint64_t now);
+
+// Making the bed before a nap: a cat kneads it, a dog turns round and round
+// on the spot first.
+inline CatState StartMakeBed(CatState s, uint64_t now) {
+    if (s.species != 1) {
+        return StartKnead(s, now, true);
+    }
+    s = StartChaseTail(s, now);
+    s.rng = NextRandom(s.rng);
+    s.untilMs = s.startMs + RandomBetween(s.rng, kCircleMinMs, kCircleMaxMs);
+    s.playbackPercent = 100;
+    s.napAfterKnead = true;
+    return s;
+}
+
 inline CatState StartChaseTail(CatState s, uint64_t now) {
+    s.napAfterKnead = false;
     if (s.species == 3) {
         // Bunnies don't chase their tail, they do binkies: happy leaps
         // with a twist in the air.
@@ -5702,7 +5735,7 @@ inline CatState FinishWaking(CatState s, uint64_t now) {
 inline CatState StartNap(CatState s, uint64_t now) {
     s.rng = NextRandom(s.rng);
     if (s.rng % 100 < kKneadBeforeNapPercent && !s.noKnead) {
-        return StartKnead(s, now, true);
+        return StartMakeBed(s, now);
     }
     return StartLieDown(s, now, false);
 }
@@ -6613,7 +6646,7 @@ inline CatState StartLookUp(CatState s, const World& w, uint64_t now) {
     double look = RandomBetween(s.rng, 400, 900) * (1.6 - s.me.boldness);
     s.untilMs = now + (uint64_t)Clamp(look, 300.0, 1200.0);
     s.dir = s.jumpToX >= s.x ? 1 : -1;
-    s = Enter(s, Activity::LookUp, LookPose(s.species), false, now);
+    s = Enter(s, Activity::LookUp, sprites::kSit, false, now);
     return s;
 }
 
@@ -7222,7 +7255,7 @@ inline CatState StepHop(CatState s, const World& w, uint64_t now) {
     switch (spot->kind) {
         case SpotKind::Bed:
             // Kneads the blanket, then curls up.
-            return w.kneading ? StartKnead(s, now, true) : StartLieDown(s, now, false);
+            return w.kneading ? StartMakeBed(s, now) : StartLieDown(s, now, false);
         case SpotKind::Cushion:
             s = StartLoaf(s, now);
             s.rng = NextRandom(s.rng);
@@ -7893,7 +7926,9 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
             if (StandsUpToLook(s.species) && s.rng % 100 < kLookoutPercent) {
                 // Up on the hind legs for a look round, nose going.
                 s.untilMs = now + RandomBetween(s.rng, 1500, 3500);
-                return Enter(s, Activity::Alert, sprites::kLookout, false, now);
+                s = Enter(s, Activity::Alert, sprites::kLookout, false, now);
+                s.lookDir = s.dir;
+                return s;
             }
             return StartSit(s, now);
     }
@@ -8392,7 +8427,9 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     const Spot* in = s.inSpot ? FindSpot(w, s.spotId) : nullptr;
     bool rolling = s.activity == Activity::RollOver || s.activity == Activity::BellyUp ||
                    s.activity == Activity::RollBack;
-    if (s.inSpot && (!in || !(StaysInSpot(s.activity) || (rolling && in->kind == SpotKind::Rug)))) {
+    bool makingBed = s.activity == Activity::ChaseTail && s.napAfterKnead;
+    if (s.inSpot && (!in || !(StaysInSpot(s.activity) || makingBed ||
+                              (rolling && in->kind == SpotKind::Rug)))) {
         s = ForgetSpot(s);  // picked up, startled, or the thing was put away
         if (s.nextSpotId) {
             s.spotId = s.nextSpotId;  // still wants to go where you sent it
@@ -8470,10 +8507,15 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return StartSit(s, now);
         case Activity::ChaseTail:
             if (now >= s.untilMs) {
+                if (s.napAfterKnead) {
+                    s.napAfterKnead = false;
+                    return StartLieDown(s, now, false);  // there, just right
+                }
                 return StartSit(s, now);
             }
             if (s.anim != sprites::kBinky && now >= s.startMs) {
-                s.dir = ((now - s.startMs) / kChaseTailFlipMs) % 2 == 0 ? 1 : -1;
+                uint64_t flip = s.napAfterKnead ? kCircleFlipMs : kChaseTailFlipMs;
+                s.dir = ((now - s.startMs) / flip) % 2 == 0 ? 1 : -1;
             }
             return s;
         case Activity::Meow:
@@ -8487,6 +8529,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return StartSit(s, now);
         case Activity::Alert:
             if (now < s.untilMs) {
+                if (s.anim == sprites::kLookout && s.lookDir != 0 && now >= s.startMs) {
+                    // On lookout: a look one way, then over the shoulder.
+                    s.dir = (now - s.startMs) / kLookoutTurnMs % 2 == 0 ? s.lookDir : -s.lookDir;
+                    s.enterDir = s.dir;  // turning on the spot, no getting up for it
+                }
                 return s;
             }
             if (s.bowing) {
@@ -8566,8 +8613,9 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
                 return ChooseNext(s, w, now);
             }
             s.rng = NextRandom(s.rng);
-            return s.rng % 100 < kKneadAfterPurrPercent && !s.noKnead ? StartKnead(s, now, false)
-                                                                       : StartSit(s, now);
+            return s.rng % 100 < kKneadAfterPurrPercent && !s.noKnead && s.species != 1
+                       ? StartKnead(s, now, false)
+                       : StartSit(s, now);
         case Activity::RollOver:
             if (!CurrentAnimDone(s, now)) {
                 return s;
@@ -8694,6 +8742,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Sleep:
         case Activity::LieDown:
             if (s.toy.perched) return L"napping, butterfly on top";
+            if (s.species == 3 && s.anim == sprites::kSprawl) return L"flopped over";
             return s.sleepPose == kDozing ? L"dozing" : L"asleep";
         case Activity::Purr:
         case Activity::BellyUp: return L"happy";
@@ -8711,6 +8760,7 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Groom:
         case Activity::Scratch: return L"busy grooming";
         case Activity::ChaseTail:
+            if (s.napAfterKnead) return L"making the bed";
             return s.species == 3   ? L"doing binkies"
                    : s.species == 6 ? L"doing the war dance"
                                     : L"being silly";
@@ -10297,7 +10347,7 @@ constexpr Option kOptions[] = {
            L"When they're bored and nobody's playing"),
     Toggle(kPageMoves, L"grooming", &S::grooming, L"Grooming",
            L"Paws, face, ears, chest and flank"),
-    Toggle(kPageMoves, L"kneading", &S::kneading, L"Knead before a nap", L"Making the bed first"),
+    Toggle(kPageMoves, L"kneading", &S::kneading, L"Knead before a nap", L"Making the bed first. Dogs turn round and round"),
 
     Heading(kPageSleep, L"Naps"),
     Number(kPageSleep, L"idleNapMinutes", &S::idleNapMinutes, L"Nap when you're away for",
@@ -12904,7 +12954,9 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.zoomies = set.zoomies;
     w.chaseTail = set.chaseTail;
     w.grooming = set.grooming;
-    w.kneading = set.kneading && (set.species == prefs::kCat || set.species == prefs::kFox);
+    // Cats and foxes knead, a dog turns round a few times instead.
+    w.kneading = set.kneading && (set.species == prefs::kCat || set.species == prefs::kFox ||
+                                  set.species == prefs::kDog);
     w.meowOnOwn = set.meowOnOwn;
     w.comeSayHi = set.comeSayHi;
     w.hoverPurr = set.hoverPurr;

@@ -171,18 +171,20 @@ and tags along behind it.
 ![Tagging along](art/readme/tagalong.gif)
 
 Each animal has its own ways. The dog barks, wags its tail, pants when
-it's happy and stays down on the taskbar. The fox yips, climbs like a cat
-and pounces high up, as if there was a mouse under the snow. The bunny
-hops instead of walking, does happy binkies, stands up on its hind legs to
-have a look round and hardly makes a sound. The raccoon, in its bandit
-mask, chitters, loves the fish tank, washes its paws at the fountain and
-stands up to see better, the red panda twitters and climbs everything, and
-the ferret dooks happily, does its bouncy war dance when it's bored,
-sneaks up on friends, likes a look round on its hind legs and climbs too.
-The hedgehog scurries about on its little legs, huffs and snuffles, dozes
-through the middle of the day and livens up in the evening, stays on the
-ground and rolls into a ball when something gives it a fright. A nose boop
-with the hedgehog is a bit prickly, its friends hop back with a start.
+it's happy, turns round and round before it lies down and stays down on
+the taskbar. The fox yips, climbs like a cat and pounces high up, as if
+there was a mouse under the snow. The bunny hops instead of walking, does
+happy binkies, flops over onto its side when it's really content, stands
+up on its hind legs to have a look round and hardly makes a sound. The
+raccoon, in its bandit mask, chitters, loves the fish tank, washes its
+paws at the fountain and stands up to see better, the red panda twitters
+and climbs everything, and the ferret dooks happily, does its bouncy war
+dance when it's bored, sneaks up on friends, likes a look round on its
+hind legs and climbs too. The hedgehog scurries about on its little legs,
+huffs and snuffles, dozes through the middle of the day and livens up in
+the evening, stays on the ground and rolls into a ball when something
+gives it a fright. A nose boop with the hedgehog is a bit prickly, its
+friends hop back with a start.
 
 ![The hedgehog rolls into a ball](art/readme/hedgehog.gif)
 
