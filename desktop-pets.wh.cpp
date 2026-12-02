@@ -6873,6 +6873,12 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
 
 // One word or two for the tooltip.
 inline const wchar_t* MoodName(const CatState& s) {
+    if (s.nipUntilMs != 0) {
+        return L"high on catnip";
+    }
+    if (s.inSpot && (s.activity == Activity::Sit || s.activity == Activity::Loaf)) {
+        return L"cosy";
+    }
     switch (s.activity) {
         case Activity::Sleep:
         case Activity::LieDown:
