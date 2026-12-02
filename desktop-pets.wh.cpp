@@ -9652,8 +9652,8 @@ void FillSpots(engine::World& w, const CatWindow& c) {
     w.myId = c.index;
     for (int i = 0; i < engine::kMaxSpots; i++) {
         const FurnitureWindow& f = g_furniture[i];
-        if (!f.placed || !f.hwnd) {
-            continue;
+        if (!f.placed || !f.hwnd || !f.visible) {
+            continue;  // out of sight: nobody goes there
         }
         engine::Spot& spot = w.spots[w.spotCount++];
         spot.id = i + 1;
@@ -10745,11 +10745,16 @@ void Tick(CatWindow& c) {
     if (c.index == 0) {
         // The furniture stands on the taskbar floor: shown whenever a pet
         // on the floor would be.
+        // (Not when only this pet is hidden for an hour: the others still
+        // use it.)
         RECT floorRect = {};
         double floor = c.state.floor;
+        ULONGLONG hiddenUntil = c.hiddenUntilMs;
         c.state.floor = 0;
+        c.hiddenUntilMs = 0;
         bool show = !c.locked && ShouldShow(c, &floorRect);
         c.state.floor = floor;
+        c.hiddenUntilMs = hiddenUntil;
         if (show) {
             PresentFurniture(c, floorRect, now);
         } else {
@@ -10787,6 +10792,11 @@ void ReattachToTaskbar(CatWindow& c) {
         SetWindowLongPtr(c.hwnd, GWLP_HWNDPARENT, (LONG_PTR)c.taskbar);
         if (c.toy.hwnd) {
             SetWindowLongPtr(c.toy.hwnd, GWLP_HWNDPARENT, (LONG_PTR)c.taskbar);
+        }
+        for (FurnitureWindow& f : g_furniture) {
+            if (c.index == 0 && f.hwnd) {
+                SetWindowLongPtr(f.hwnd, GWLP_HWNDPARENT, (LONG_PTR)c.taskbar);
+            }
         }
     }
 #endif
@@ -12580,10 +12590,17 @@ void StorageKey(wchar_t* out, size_t size, int i) {
 // Where a new piece goes: its usual place, or the nearest one next to it
 // where it doesn't stand on another piece.
 int FreeSpotFor(int piece, const CatWindow& first) {
-    double room = (double)(first.taskbarRect.right - first.taskbarRect.left) -
-                  cat::kSpriteSize * FurnitureScale();
-    int gap = room > 0 ? (int)(cat::kSpriteSize * FurnitureScale() * 1.15 * 1000.0 / room) + 1
-                       : 40;
+    // Worked out here: right after a settings change (or at startup) the
+    // pets haven't measured themselves yet.
+    RECT taskbar = {};
+    int scale = 1;
+    if (first.taskbar && GetWindowRect(first.taskbar, &taskbar)) {
+        UINT dpi = GetDpiForWindow(first.taskbar);
+        scale = cat::ComputeScale(dpi ? dpi : 96, first.settings.size);
+    }
+    double side = cat::kSpriteSize * (scale > 0 ? scale : 1);
+    double room = (double)(taskbar.right - taskbar.left) - side;
+    int gap = room > 0 ? (int)(side * 1.15 * 1000.0 / room) + 1 : 40;
     int start = kFurnitureInfo[piece].defaultAt;
     for (int step = 0; step < 40; step++) {
         int at = start + (step % 2 ? 1 : -1) * ((step + 1) / 2) * gap / 2;
@@ -12700,7 +12717,7 @@ void ShowPlayWithMenu(CatWindow& c) {
         return;
     }
     for (int i = 0; i < engine::kMaxSpots; i++) {
-        if (g_furniture[i].placed && g_furniture[i].hwnd) {
+        if (g_furniture[i].placed && g_furniture[i].visible) {
             AppendMenu(menu, MF_STRING, 1 + i, kFurnitureInfo[i].name);
         }
     }
@@ -12712,7 +12729,7 @@ void ShowPlayWithMenu(CatWindow& c) {
 
 bool AnyFurniture() {
     for (const FurnitureWindow& f : g_furniture) {
-        if (f.placed && f.hwnd) {
+        if (f.placed && f.visible) {
             return true;
         }
     }
@@ -13063,6 +13080,9 @@ LRESULT CALLBACK CatWndProc(HWND hwnd, UINT msg, WPARAM wParam,
             }
             DestroyWindow(hwnd);
             return 0;
+        case WM_NCDESTROY:
+            c.hwnd = nullptr;  // nothing may use the old handle after this
+            break;
         case WM_DESTROY:
             if (c.toy.hwnd) {
                 DestroyWindow(c.toy.hwnd);
