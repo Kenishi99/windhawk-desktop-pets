@@ -129,6 +129,8 @@ drink at the fountain. On a cold day the heater is the best spot of all.
 To send one, right-click the furniture, or right-click the pet and pick
 "Play with...", or just drop the pet onto it.
 
+![Loafing by the heater](art/readme/heater.gif)
+
 ---
 
 ## 🐶 Friends

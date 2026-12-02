@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.17.0
+// @version         0.17.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -144,6 +144,8 @@ off it, stretch up the post, nibble the grass, watch the fish and have a
 drink at the fountain. On a cold day the heater is the best spot of all.
 To send one, right-click the furniture, or right-click the pet and pick
 "Play with...", or just drop the pet onto it.
+
+![Loafing by the heater](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/heater.gif)
 
 ---
 
@@ -6784,11 +6786,16 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     const Spot* fancy = nullptr;
     double visitSpot = 0;
     if (w.useFurniture && canMove > 0 && !hurt) {
-        fancy = SpotToUse(s, w, 1 << (int)SpotKind::Box | 1 << (int)SpotKind::Tank |
-                                    1 << (int)SpotKind::Grass | 1 << (int)SpotKind::Cushion |
-                                    1 << (int)SpotKind::Tree | 1 << (int)SpotKind::Fountain |
-                                    1 << (int)SpotKind::Heater,
-                          now);
+        // In the evening the heater is the place to be, most of the time.
+        bool evening = (w.localHour >= 18 || w.localHour < 7) && (s.rng >> 8) % 100 < 60;
+        fancy = evening ? SpotToUse(s, w, 1 << (int)SpotKind::Heater, now) : nullptr;
+        if (!fancy) {
+            fancy = SpotToUse(s, w, 1 << (int)SpotKind::Box | 1 << (int)SpotKind::Tank |
+                                        1 << (int)SpotKind::Grass | 1 << (int)SpotKind::Cushion |
+                                        1 << (int)SpotKind::Tree | 1 << (int)SpotKind::Fountain |
+                                        1 << (int)SpotKind::Heater,
+                              now);
+        }
         if (fancy) {
             visitSpot = (5.0 + n.boredom * 0.12) * me.curiosity;
         }
