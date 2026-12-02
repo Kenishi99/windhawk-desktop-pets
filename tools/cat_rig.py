@@ -488,6 +488,10 @@ def curled_frame(breath, head_up=False, tail_twitch=0.0, ear=None):
         face = head(23.0, 21.0, eyes="open")
     else:
         face = head(23.0, 24.5 - breath * 0.5, eyes="closed", ear=ear)
+    if SPECIES in ("fox", "panda") and not head_up:
+        # The big bushy tail wraps round over the nose, like a scarf.
+        wrap = tail([(5.5, 28.8), (13.0, 29.8), (21.0, 29.0), (25.5, 26.6 - tail_twitch)], width=2.4)
+        return stack(body, face, wrap)
     return stack(body, tail_layer, face)
 
 
