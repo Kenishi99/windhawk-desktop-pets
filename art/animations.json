@@ -45,6 +45,132 @@
         10,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        25,
+        9,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        9,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        26,
+        9,
+        true
+      ],
+      [
+        26,
+        9,
+        true
+      ],
+      [
+        26,
+        9,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ]
     ]
   },
   {
@@ -56,6 +182,27 @@
       [
         21,
         7,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
         true
       ]
     ]
@@ -86,6 +233,72 @@
         7,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -94,6 +307,42 @@
     "ms": 900,
     "loop": true,
     "anchors": [
+      [
+        23,
+        20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        21,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_bunny": [
       [
         23,
         20,
@@ -127,6 +376,57 @@
         7,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        18,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        16,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        23,
+        17,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -135,6 +435,27 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      [
+        22,
+        14,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        15,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        14,
+        true
+      ]
+    ],
+    "anchors_bunny": [
       [
         22,
         14,
@@ -158,6 +479,42 @@
         19,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        26,
+        20,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        26,
+        19,
+        true
+      ],
+      [
+        26,
+        19,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        26,
+        20,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
     ]
   },
   {
@@ -179,6 +536,57 @@
       [
         26,
         19,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        8,
+        true
+      ],
+      [
+        25,
+        8,
+        true
+      ],
+      [
+        26,
+        19,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        9,
+        true
+      ],
+      [
+        25,
+        9,
+        true
+      ],
+      [
+        26,
+        20,
         true
       ]
     ]
@@ -209,6 +617,72 @@
         7,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -232,6 +706,57 @@
         6,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
     ]
   },
   {
@@ -250,6 +775,42 @@
         21,
         false
       ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        21,
+        true
+      ],
+      [
+        25,
+        21,
+        false
+      ]
     ]
   },
   {
@@ -258,6 +819,42 @@
     "ms": 320,
     "loop": true,
     "anchors": [
+      [
+        25,
+        21,
+        false
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_dog": [
+      [
+        25,
+        21,
+        false
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_fox": [
+      [
+        25,
+        21,
+        false
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_bunny": [
       [
         25,
         21,
@@ -286,6 +883,42 @@
         3,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        16,
+        4,
+        true
+      ],
+      [
+        16,
+        4,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        16,
+        3,
+        true
+      ],
+      [
+        16,
+        3,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        16,
+        4,
+        true
+      ],
+      [
+        16,
+        4,
+        true
+      ]
     ]
   },
   {
@@ -296,6 +929,18 @@
     "anchors": [
       null,
       null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null
     ]
   },
   {
@@ -304,6 +949,18 @@
     "ms": 200,
     "loop": true,
     "anchors": [
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null
     ]
@@ -339,6 +996,87 @@
         14,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        14,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        14,
+        true
+      ],
+      [
+        25,
+        19,
+        true
+      ],
+      [
+        25,
+        19,
+        true
+      ],
+      [
+        25,
+        19,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        14,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -365,6 +1103,72 @@
       [
         21,
         6,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        7,
         true
       ]
     ]
@@ -415,6 +1219,132 @@
         14,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ],
+      [
+        14,
+        13,
+        true
+      ],
+      [
+        14,
+        14,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        11,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        14,
+        13,
+        true
+      ],
+      [
+        14,
+        14,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        14,
+        13,
+        true
+      ],
+      [
+        14,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -443,6 +1373,72 @@
         8,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -461,6 +1457,42 @@
         7,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -469,6 +1501,18 @@
     "ms": 600,
     "loop": true,
     "anchors": [
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null
     ]
@@ -494,6 +1538,57 @@
         8,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -502,6 +1597,18 @@
     "ms": 120,
     "loop": true,
     "anchors": [
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null
     ]
@@ -514,6 +1621,18 @@
     "anchors": [
       null,
       null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null
     ]
   },
   {
@@ -523,6 +1642,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -531,6 +1659,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -542,6 +1679,18 @@
     "anchors": [
       null,
       null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null
     ]
   },
   {
@@ -550,6 +1699,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -560,6 +1718,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -568,6 +1735,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -578,6 +1754,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -586,6 +1771,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -596,6 +1790,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -604,6 +1807,24 @@
     "ms": 800,
     "loop": true,
     "anchors": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null,
       null,
@@ -620,6 +1841,24 @@
       null,
       null,
       null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null,
+      null,
+      null
     ]
   },
   {
@@ -628,6 +1867,30 @@
     "ms": 700,
     "loop": true,
     "anchors": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null,
       null,
@@ -682,6 +1945,132 @@
         7,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        20,
+        9,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        20,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        20,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        20,
+        9,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -690,6 +2079,15 @@
     "ms": 400,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -700,6 +2098,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -708,6 +2115,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -718,6 +2134,15 @@
     "loop": true,
     "anchors": [
       null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
+      null
     ]
   },
   {
@@ -726,6 +2151,15 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null
+    ],
+    "anchors_dog": [
+      null
+    ],
+    "anchors_fox": [
+      null
+    ],
+    "anchors_bunny": [
       null
     ]
   },
@@ -755,6 +2189,72 @@
         6,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ]
     ]
   },
   {
@@ -773,6 +2273,42 @@
         9,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        9,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        9,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ]
     ]
   },
   {
@@ -781,6 +2317,27 @@
     "ms": 130,
     "loop": false,
     "anchors": [
+      [
+        16,
+        8,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        16,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        16,
+        8,
+        true
+      ]
+    ],
+    "anchors_bunny": [
       [
         16,
         8,
@@ -809,6 +2366,57 @@
         20,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        21,
+        true
+      ]
     ]
   },
   {
@@ -817,6 +2425,21 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      null,
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
       null,
       null,
       null
@@ -831,6 +2454,27 @@
       [
         21,
         7,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
         true
       ]
     ]
@@ -871,6 +2515,102 @@
         9,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        20,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -879,6 +2619,42 @@
     "ms": 1000,
     "loop": true,
     "anchors": [
+      [
+        23,
+        20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        21,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_bunny": [
       [
         23,
         20,
@@ -900,6 +2676,57 @@
       [
         20,
         6,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        20,
+        6,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        20,
+        7,
         true
       ],
       [
@@ -935,6 +2762,57 @@
         14,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ],
+      [
+        22,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -953,6 +2831,42 @@
         12,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        21,
+        11,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        21,
+        10,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        21,
+        10,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ]
     ]
   },
   {
@@ -961,6 +2875,57 @@
     "ms": 1100,
     "loop": true,
     "anchors": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
+    ],
+    "anchors_bunny": [
       [
         24,
         22,
@@ -989,6 +2954,27 @@
         19,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        19,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        23,
+        20,
+        true
+      ]
     ]
   },
   {
@@ -1010,6 +2996,57 @@
       [
         22,
         17,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        17,
+        true
+      ],
+      [
+        22,
+        18,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        17,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        18,
         true
       ]
     ]
@@ -1050,6 +3087,102 @@
         12,
         true
       ]
+    ],
+    "anchors_dog": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        11,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        24,
+        11,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        8,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        24,
+        11,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        27,
+        8,
+        true
+      ],
+      [
+        27,
+        8,
+        true
+      ],
+      [
+        27,
+        8,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ]
     ]
   },
   {
@@ -1066,6 +3199,42 @@
       [
         24,
         8,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        23,
+        9,
+        true
+      ],
+      [
+        24,
+        9,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        8,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        23,
+        8,
+        true
+      ],
+      [
+        24,
+        9,
         true
       ]
     ]

@@ -64,20 +64,33 @@ static bool IsAirborneFrame(int frame) {
     return false;
 }
 
+static bool IsHopFrame(int frame) {
+    for (int anim : {(int)sprites::kWalk, (int)sprites::kRun}) {
+        if (frame >= sprites::kAnims[anim].firstFrame &&
+            frame < sprites::kAnims[anim].firstFrame + sprites::kAnims[anim].frameCount) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void TestGeneratedSprites() {
     static uint32_t frame[kPixels];
-    for (int i = 0; i < sprites::kFrameCount; i++) {
-        uint16_t begin = sprites::kFrameOffsets[i];
-        uint16_t end = sprites::kFrameOffsets[i + 1];
-        CHECK(cat::DecodeRleFrame(sprites::kFrameData + begin, end - begin,
-                                  sprites::kPalette, std::size(sprites::kPalette),
-                                  frame, kPixels));
-        // Every pose must touch the bottom row so the cat sits on the edge.
-        bool grounded = false;
-        for (int x = 0; x < cat::kSpriteSize; x++) {
-            grounded |= (frame[kPixels - cat::kSpriteSize + x] >> 24) != 0;
+    for (int species = 0; species < sprites::kSpeciesCount; species++) {
+        for (int i = 0; i < sprites::kFrameCount; i++) {
+            size_t size = 0;
+            const uint8_t* data = sprites::Frame(species, i, &size);
+            CHECK(cat::DecodeRleFrame(data, size, sprites::kPalette, std::size(sprites::kPalette),
+                                      frame, kPixels));
+            // Every pose must touch the bottom row so the pet sits on the edge.
+            bool grounded = false;
+            for (int x = 0; x < cat::kSpriteSize; x++) {
+                grounded |= (frame[kPixels - cat::kSpriteSize + x] >> 24) != 0;
+            }
+            // The bunny hops instead of walking: off the ground mid-hop.
+            bool hop = species == 3 && IsHopFrame(i);
+            CHECK(grounded || hop || IsAirborneFrame(i));
         }
-        CHECK(grounded || IsAirborneFrame(i));
     }
     int next = 0;
     for (const cat::AnimInfo& anim : sprites::kAnims) {
@@ -1802,9 +1815,10 @@ static void TestFriends() {
 
 static void DecodeFrameOf(int anim, uint32_t* out) {
     int i = sprites::kAnims[anim].firstFrame;
-    CHECK(cat::DecodeRleFrame(sprites::kFrameData + sprites::kFrameOffsets[i],
-                              sprites::kFrameOffsets[i + 1] - sprites::kFrameOffsets[i],
-                              sprites::kPalette, std::size(sprites::kPalette), out, kPixels));
+    size_t size = 0;
+    const uint8_t* data = sprites::Frame(0, i, &size);
+    CHECK(cat::DecodeRleFrame(data, size, sprites::kPalette, std::size(sprites::kPalette), out,
+                              kPixels));
 }
 
 static void TestClickSpots() {
@@ -2647,6 +2661,49 @@ static void TestComesDownForCatnipAndFurniture() {
     }
 }
 
+// Dogs and bunnies skip the post and the cat tree and shrug at catnip; the
+// fox is in on all of it. Every animal still uses the rest.
+static void TestAnimalsHaveTheirOwnWays() {
+    engine::World w = FurnishedWorld();
+    for (int species = 0; species < sprites::kSpeciesCount; species++) {
+        bool picky = species == 1 || species == 3;
+        for (int id = 1; id <= 7; id++) {
+            CatState s = CatWith({60, 40, 50}, 20 + id, 480);
+            s.species = species;
+            s = engine::OnSendToSpot(s, w, 0, id);
+            bool skips = picky && (id == 4 || id == 7);
+            CHECK((s.spotId == id) != skips);
+        }
+        CatState n = CatWith({80, 40, 50}, 31, 300);
+        n.species = species;
+        n = engine::OnGiveCatnip(n, w, 0);
+        n = Run(n, w, 0, 10000, [](const CatState& c) { return c.nipUntilMs != 0; });
+        CHECK((n.nipUntilMs != 0) == !picky);
+    }
+    // A dog coming at a bunny: it's off much more often than from a cat.
+    int fromDog = 0, fromCat = 0;
+    for (uint32_t seed = 1; seed <= 200; seed++) {
+        for (int chaser : {0, 1}) {
+            engine::World v = MakeWorld();
+            v.meetFriends = v.playTag = true;
+            v.friendCount = 1;
+            v.friends[0] = {};
+            v.friends[0].x = 300 - 2 * cat::kSpriteSize;
+            v.friends[0].dir = 1;
+            v.friends[0].trotting = true;
+            v.friends[0].id = 1;
+            v.friends[0].species = chaser;
+            CatState b = CatWith({80, 40, 50}, seed, 300);
+            b.species = 3;
+            b = engine::StartSit(b, 0);
+            b.untilMs = 100000;
+            b = engine::Step(b, 100, 0.1, v);
+            (chaser ? fromDog : fromCat) += b.activity == Activity::Trot;
+        }
+    }
+    CHECK(fromDog > fromCat * 3 / 2);
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2752,6 +2809,7 @@ int main() {
     TestFurnitureBusyAndShy();
     TestFurnitureOnTheirOwn();
     TestComesDownForCatnipAndFurniture();
+    TestAnimalsHaveTheirOwnWays();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

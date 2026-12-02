@@ -1,6 +1,7 @@
 """Draw the cat's frames from simple shapes and write the sprite sheet.
 
-This bootstraps art/cat_sheet.png and art/animations.json. Once the sheet
+This bootstraps art/cat_sheet.png (and the dog, fox and bunny sheets) and
+art/animations.json. Once the sheet
 is hand-edited in Piskel or Aseprite, stop running this script: it would
 overwrite those edits.
 
@@ -27,6 +28,11 @@ PREVIEW = ROOT / "art" / "preview.png"
 PREVIEW_SCALE = 6
 
 COLOURS = {key: argb_to_rgba(argb) for key, argb, _ in PALETTE}
+
+# Which animal is being drawn. Every species shares the cat's poses; the
+# head, the tail and the markings change.
+SPECIES = "cat"
+ALL_SPECIES = ["cat", "dog", "fox", "bunny"]
 
 # Every head() call records where the top of the skull is, so each frame can
 # export an anchor for effects and hats: (x, y, upright).
@@ -129,6 +135,8 @@ def head(cx, cy, eyes="open", mouth=None, ear=None):
 
     eyes: open | closed | happy (^ shape). mouth: None | small | wide | yawn.
     """
+    if SPECIES != "cat":
+        return other_head(cx, cy, eyes, mouth, ear)
     HEAD_LOG.append((cx, cy - 4.5, True))
     layer = blank()
     back_tip = (cx - 4.4, cy - 5.0) if ear == "flick" else (cx - 2.2, cy - 6.5)
@@ -167,6 +175,90 @@ def head(cx, cy, eyes="open", mouth=None, ear=None):
     return layer
 
 
+def face_details(layer, cx, cy, eyes, mouth, nose="p"):
+    """Eyes, nose and mouth on a profile head facing right."""
+    ex, ey = int(cx + 1), int(cy - 1)
+    if eyes == "open":
+        layer = put(layer, [(ex, ey), (ex, ey + 1)], "b")
+        layer = put(layer, [(ex + 1, ey)], "g")
+    elif eyes == "happy":
+        layer = put(layer, [(ex - 1, ey + 1), (ex, ey), (ex + 1, ey + 1)], "k")
+    else:
+        layer = put(layer, [(ex, ey + 1), (ex + 1, ey + 1)], "k")
+    row = int(cy + 1)
+    nose_x = max(x for x in range(CELL) if layer[row][x] not in ".k")
+    layer = put(layer, [(nose_x, row)], nose)
+    mx, my = int(cx + 2), int(cy + 2)
+    if mouth == "small":
+        layer = put(layer, [(mx + 1, my + 1)], "k")
+    elif mouth == "wide":
+        layer = put(layer, [(mx + 1, my + 1), (mx + 2, my + 1)], "k")
+        layer = put(layer, [(mx + 1, my + 2), (mx + 2, my + 2)], "p")
+        layer = put(layer, [(mx + 1, my + 3), (mx + 2, my + 3)], "k")
+    elif mouth == "yawn":
+        layer = put(layer, [(mx, my + 1), (mx + 1, my + 1), (mx + 2, my + 1)], "k")
+        layer = put(layer, [(mx, my + 2), (mx + 1, my + 2), (mx + 2, my + 2)], "p")
+        layer = put(layer, [(mx + 1, my + 3), (mx + 2, my + 3)], "p")
+        layer = put(layer, [(mx, my + 4), (mx + 1, my + 4), (mx + 2, my + 4)], "k")
+    return layer
+
+
+def other_head(cx, cy, eyes, mouth, ear):
+    """The dog's, the fox's and the bunny's heads, same places as the cat's."""
+    layer = blank()
+    if SPECIES == "dog":
+        HEAD_LOG.append((cx, cy - 3.5, True))
+        fill_ellipse(layer, cx, cy, 4.3, 3.7, "o")
+        fill_ellipse(layer, cx + 3.0, cy + 1.3, 2.4, 1.7, "c")  # snout
+        layer = outlined(layer)
+        flap = blank()
+        if ear == "flick":
+            fill_stroke(flap, [(cx - 1.0, cy - 2.6), (cx - 4.4, cy - 3.6)], 2.6, "d")
+        else:
+            fill_stroke(flap, [(cx - 1.0, cy - 2.8), (cx - 2.2, cy + 1.6)], 2.8, "d")
+        layer = stack(layer, outlined(flap))
+        layer = face_details(layer, cx, cy, eyes, mouth, nose="b")
+        return layer
+    if SPECIES == "fox":
+        HEAD_LOG.append((cx, cy - 4.5, True))
+        back_tip = (cx - 4.8, cy - 5.4) if ear == "flick" else (cx - 2.6, cy - 7.8)
+        fill_triangle(layer, (cx - 3.4, cy - 1.5), back_tip, (cx + 0.2, cy - 3), "o")
+        fill_triangle(layer, (cx - 0.2, cy - 3), (cx + 2.0, cy - 8.2), (cx + 3.6, cy - 1.8), "o")
+        fill_ellipse(layer, cx, cy, 4.2, 3.6, "o")
+        fill_ellipse(layer, cx + 3.4, cy + 1.2, 2.6, 1.3, "o")  # long pointed snout
+        layer = recolour(layer, "c", lambda x, y: y >= cy + 1 and x >= cx - 2)  # white cheeks
+        layer = recolour(layer, "b", lambda x, y: y <= cy - 6.6)  # dark ear tips
+        layer = outlined(layer)
+        inner = [(int(cx + 2), int(cy - 4))]
+        if ear != "flick":
+            inner.append((int(cx - 2), int(cy - 4)))
+        layer = put(layer, inner, "k")
+        return face_details(layer, cx, cy, eyes, mouth, nose="b")
+    # bunny
+    HEAD_LOG.append((cx, cy - 4.0, True))
+    ears = blank()
+    if ear == "flick":  # laid back flat
+        fill_stroke(ears, [(cx - 1.2, cy - 2.8), (cx - 7.0, cy - 4.6)], 2.6, "o")
+        fill_stroke(ears, [(cx + 0.2, cy - 3.0), (cx - 6.4, cy - 6.2)], 2.6, "o")
+    else:
+        fill_stroke(ears, [(cx - 1.4, cy - 2.8), (cx - 3.2, cy - 9.6)], 2.4, "d")
+        fill_stroke(ears, [(cx + 0.4, cy - 3.0), (cx - 0.4, cy - 10.4)], 2.6, "o")
+    ears = outlined(ears)
+    if ear != "flick":
+        ears = put(ears, [(int(cx), int(cy - 7)), (int(cx - 0.4), int(cy - 8))], "p")
+    fill_ellipse(layer, cx, cy + 0.3, 4.0, 3.6, "o")
+    fill_ellipse(layer, cx + 2.4, cy + 1.6, 1.7, 1.4, "c")
+    layer = outlined(layer)
+    layer = stack(ears, layer)
+    return face_details(layer, cx, cy, eyes, mouth)
+
+
+def haunch_marks(haunch):
+    if SPECIES != "cat":
+        return haunch
+    return recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+
+
 def flipped_vertically(layer, about_y):
     """Mirror a layer top-to-bottom around the row about_y."""
     out = blank()
@@ -178,6 +270,8 @@ def flipped_vertically(layer, about_y):
 
 
 def tabby_stripes(layer, top, every=4, depth=3):
+    if SPECIES != "cat":
+        return layer
     return recolour(layer, "d", lambda x, y: x % every == 1 and y <= top + depth)
 
 
@@ -191,6 +285,18 @@ def leg(hip, foot, ch, paw="l"):
 
 def tail(points, width=2.2):
     layer = blank()
+    if SPECIES == "bunny":  # just a cotton puff on the rump
+        bx, by = points[0]
+        fill_ellipse(layer, bx - 0.6, by - 0.6, 2.1, 2.0, "c")
+        return outlined(layer)
+    if SPECIES == "fox":  # big and bushy with a white tip
+        fill_stroke(layer, points, width + 1.6, "o")
+        tip = points[-1]
+        layer = recolour(layer, "c", lambda x, y: math.hypot(x + 0.5 - tip[0], y + 0.5 - tip[1]) < 2.4)
+        return outlined(layer)
+    if SPECIES == "dog":
+        fill_stroke(layer, points, width + 0.3, "o")
+        return outlined(layer)
     fill_stroke(layer, points, width, "o")
     tip = points[-1]
     layer = recolour(layer, "d", lambda x, y: math.hypot(x + 0.5 - tip[0], y + 0.5 - tip[1]) < 1.6)
@@ -199,7 +305,40 @@ def tail(points, width=2.2):
 
 # --- poses ------------------------------------------------------------------
 
+def bunny_hop_frame(i, count, reach=1.0):
+    """The bunny doesn't walk, it hops: gathered up, pushing off with the big
+    back feet, stretched out in the air, landing on the front paws."""
+    t = i / count
+    lift = math.sin(t * math.pi) * 3.0 * reach  # up in the middle of the loop
+    stretch = math.sin(t * math.pi) * 2.2 * reach
+    cy = 23.0 - lift
+    half = 6.4 + stretch
+    cx = 15.0
+    back = blank()
+    fill_ellipse(back, cx - half + 4.0, cy + 1.5, 4.4, 4.2, "o")  # the big haunch
+    back = outlined(back)
+    body = blank()
+    fill_ellipse(body, cx, cy, half, 4.2, "o")
+    body = recolour(body, "l", lambda x, y: y >= cy + 2.4)
+    body = recolour(body, "c", lambda x, y: x >= cx + half - 3 and y >= cy)
+    body = outlined(body)
+    # Back feet long and flat, trailing behind in the air.
+    hind_x = cx - half + 3.5 - stretch * 1.4
+    hind = blank()
+    fill_stroke(hind, [(hind_x + 1.5, cy + 4.0), (hind_x - 2.5 * (lift > 0.5), 29.5 - lift * 0.6),
+                       (hind_x + 1.5 - 2.5 * (lift > 0.5), 29.5 - lift * 0.6)], 2.2, "o")
+    hind = outlined(recolour(hind, "l", lambda x, y: y >= 28.5 - lift * 0.6))
+    front_x = cx + half - 3.0 + stretch * 0.6
+    front_far = leg((front_x - 1.0, cy + 2.0), (front_x - 0.5 + stretch * 0.7, 29.5 - lift * 0.5), "d", paw="d")
+    front = leg((front_x, cy + 2.0), (front_x + 0.5 + stretch * 0.9, 29.5 - lift * 0.4), "o")
+    puff = tail([(cx - half + 1.0, cy - 1.5)])
+    face = head(cx + half + 2.5, cy - 7.0)
+    return stack(front_far, back, body, hind, front, puff, face)
+
+
 def walk_frame(i, count=6):
+    if SPECIES == "bunny":
+        return bunny_hop_frame(i, count)
     phase = i / count * 2 * math.pi
     bob = -1 if i % (count // 2) == 0 else 0
     body_cy = 20.5 + bob
@@ -238,6 +377,8 @@ def run_frame(i):
         (20.5, 7.4, [(12.0, 28.0), (14.0, 28.5)], [(19.5, 29.5), (21.0, 29.5)], (24.5, 15.5), (3.0, 13.0)),
         (21.0, 6.8, [(14.0, 29.5), (16.0, 29.5)], [(18.5, 29.0), (20.5, 29.5)], (24.0, 16.0), (4.0, 12.5)),
     ]
+    if SPECIES == "bunny":
+        return bunny_hop_frame(i, 6, reach=1.5)
     cy, half, back, front, face, tip = poses[i]
     hip_x, shoulder_x = 15.5 - half + 2.5, 15.5 + half - 2.0
     far_back = leg((hip_x + 1.0, cy + 2.0), back[1], "d", paw="d")
@@ -258,7 +399,7 @@ def sit_frame(tail_tip=(2.5, 23.5), eyes="open", mouth=None, near_lift=0.0,
               far_lift=0.0, head_dy=0.0, head_dx=0.0, ear=None, chest=0.0):
     haunch = blank()
     fill_ellipse(haunch, 13.0, 25.0, 6.2, 5.6, "o")
-    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = haunch_marks(haunch)
     haunch = outlined(haunch)
 
     torso = blank()
@@ -307,7 +448,7 @@ def settle_frame(k):
     t = [0.38, 0.72][k]
     haunch = blank()
     fill_ellipse(haunch, 13.0 - t * 0.5, 25.0 + t * 0.8, 6.2 + t * 1.6, 5.6 - t * 0.8, "o")
-    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = haunch_marks(haunch)
     haunch = outlined(haunch)
     torso = blank()
     fill_ellipse(torso, 17.5 + t * 0.6, 20.5 + t * 4.4, 4.6 + t * 2.2, 6.6 - t * 1.8, "o")
@@ -325,7 +466,7 @@ def crouch_frame(wiggle=0):
     """Low hunting crouch, rear end wiggling before a pounce."""
     haunch = blank()
     fill_ellipse(haunch, 10.0 + wiggle, 25.5, 5.0, 4.6, "o")
-    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = haunch_marks(haunch)
     haunch = outlined(haunch)
     body = blank()
     fill_ellipse(body, 16.5, 27.0, 8.0, 3.4, "o")
@@ -400,7 +541,7 @@ def side_sleep_frame(breath, twitch=0.0, head_up=False):
 def doze_frame(nod):
     """Dozing in the loaf, head slowly sinking."""
     body = blank()
-    fill_ellipse(body, 14.5, 25.2, 9.0, 5.0, "o")
+    fill_ellipse(body, 14.5, 25.2 + 0.6 * (SPECIES == "bunny"), 9.0, 5.0 + 0.6 * (SPECIES == "bunny"), "o")
     body = tabby_stripes(body, 20, every=3, depth=2)
     body = recolour(body, "c", lambda x, y: x >= 20 and y >= 25)
     body = outlined(body)
@@ -480,7 +621,7 @@ def sit_parts(tail_tip=(2.5, 23.5)):
     """Haunch, torso, tail and far front leg of the sitting pose."""
     haunch = blank()
     fill_ellipse(haunch, 13.0, 25.0, 6.2, 5.6, "o")
-    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = haunch_marks(haunch)
     haunch = outlined(haunch)
     torso = blank()
     fill_ellipse(torso, 17.5, 20.5, 4.6, 6.6, "o")
@@ -495,7 +636,8 @@ def thick_body(points, width):
     body = blank()
     fill_stroke(body, points, width, "o")
     top = min(y for y in range(CELL) if any(c != "." for c in body[y]))
-    body = recolour(body, "d", lambda x, y: x % 4 == 1 and y <= top + 2)
+    if SPECIES == "cat":
+        body = recolour(body, "d", lambda x, y: x % 4 == 1 and y <= top + 2)
     return outlined(body)
 
 
@@ -579,7 +721,7 @@ def scratch_up_frame(k):
     tail_layer = tail([(9.0, 28.5), (5.5, 29.5), (3.0, 27.5), (2.0, 24.0 - k % 2)])
     haunch = blank()
     fill_ellipse(haunch, 13.5, 25.5, 5.2, 4.8, "o")
-    haunch = recolour(haunch, "d", lambda x, y: (x + y) % 4 == 0 and y < 26)
+    haunch = haunch_marks(haunch)
     haunch = outlined(haunch)
     torso = thick_body([(14.5, 24.0), (19.0, 15.5)], 7.0)
     torso = recolour(torso, "c", lambda x, y: x >= 18 and 16 <= y <= 22 and torso[y][x] == "o")
@@ -619,16 +761,33 @@ def turn_frame():
     body = outlined(body)
     legs = [leg((13.0, 25.0), (13.0, 29.5), "o"), leg((19.0, 25.0), (19.0, 29.5), "o")]
     face = blank()
-    fill_triangle(face, (10.8, 12.0), (11.6, 5.8), (15.0, 9.5), "o")
-    fill_triangle(face, (17.0, 9.5), (20.4, 5.8), (21.2, 12.0), "o")
+    if SPECIES in ("cat", "fox"):
+        tall = 1.6 if SPECIES == "fox" else 0.0
+        fill_triangle(face, (10.8, 12.0), (11.6 - tall * 0.4, 5.8 - tall), (15.0, 9.5), "o")
+        fill_triangle(face, (17.0, 9.5), (20.4 + tall * 0.4, 5.8 - tall), (21.2, 12.0), "o")
+    elif SPECIES == "bunny":
+        fill_stroke(face, [(14.0, 10.0), (12.6, 1.5)], 2.6, "o")
+        fill_stroke(face, [(18.0, 10.0), (19.4, 1.5)], 2.6, "o")
     fill_ellipse(face, 16.0, 13.0, 5.4, 4.4, "o")
-    fill_ellipse(face, 16.0, 15.2, 2.4, 1.6, "c")
-    face = recolour(face, "d", lambda x, y: y == 9 and x in (15, 17))
+    fill_ellipse(face, 16.0, 15.2, 2.4 + (SPECIES == "dog") * 0.6, 1.6 + (SPECIES == "dog") * 0.4, "c")
+    if SPECIES == "cat":
+        face = recolour(face, "d", lambda x, y: y == 9 and x in (15, 17))
+    if SPECIES == "fox":
+        face = recolour(face, "c", lambda x, y: y >= 14)
+        face = recolour(face, "b", lambda x, y: y <= 5)
     face = outlined(face)
-    face = put(face, [(12, 8), (19, 8)], "p")
+    if SPECIES == "dog":
+        flaps = blank()
+        fill_stroke(flaps, [(11.2, 10.0), (10.0, 15.0)], 2.8, "d")
+        fill_stroke(flaps, [(20.8, 10.0), (22.0, 15.0)], 2.8, "d")
+        face = stack(face, outlined(flaps))
+    elif SPECIES == "bunny":
+        face = put(face, [(13, 4), (13, 5), (19, 4), (19, 5)], "p")
+    else:
+        face = put(face, [(12, 8), (19, 8)], "p")
     face = put(face, [(13, 12), (13, 13), (18, 12), (18, 13)], "b")
     face = put(face, [(14, 12), (19, 12)], "g")
-    face = put(face, [(15, 15), (16, 15)], "p")
+    face = put(face, [(15, 15), (16, 15)], "b" if SPECIES in ("dog", "fox") else "p")
     HEAD_LOG.append((16.0, 8.5, True))
     return stack(tail_layer, body, legs[0], legs[1], face)
 
@@ -1118,18 +1277,31 @@ def anchor_json(anchor):
     return [int(round(x)), int(round(y)), upright]
 
 
+def sheet_path(species):
+    return SHEET if species == "cat" else SHEET.with_name(f"{species}_sheet.png")
+
+
 def main():
-    animations = build_animations()
-    width = max(len(frames) for _, _, _, frames in animations)
-    sheet = to_image([[f for f, _ in frames] for _, _, _, frames in animations], width)
-    SHEET.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(SHEET)
-    meta = [{"name": n, "frames": len(f), "ms": ms, "loop": loop,
-             "anchors": [anchor_json(a) for _, a in f]}
-            for n, ms, loop, f in animations]
+    global SPECIES
+    meta = None
+    for species in ALL_SPECIES:
+        SPECIES = species
+        animations = build_animations()
+        width = max(len(frames) for _, _, _, frames in animations)
+        sheet = to_image([[f for f, _ in frames] for _, _, _, frames in animations], width)
+        SHEET.parent.mkdir(parents=True, exist_ok=True)
+        sheet.save(sheet_path(species))
+        if meta is None:
+            meta = [{"name": n, "frames": len(f), "ms": ms, "loop": loop,
+                     "anchors": [anchor_json(a) for _, a in f]}
+                    for n, ms, loop, f in animations]
+            write_preview(sheet)
+        else:
+            for entry, (_, _, _, f) in zip(meta, animations):
+                entry[f"anchors_{species}"] = [anchor_json(a) for _, a in f]
+    SPECIES = "cat"
     ANIMATIONS.write_text(json.dumps(meta, indent=2) + "\n")
-    write_preview(sheet)
-    print(f"wrote {SHEET.name}, {ANIMATIONS.name}, {PREVIEW.name}")
+    print(f"wrote {len(ALL_SPECIES)} sheets, {ANIMATIONS.name}, {PREVIEW.name}")
 
 
 if __name__ == "__main__":
