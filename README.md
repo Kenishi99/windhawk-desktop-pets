@@ -188,6 +188,8 @@ friends hop back with a start.
 
 ![The hedgehog rolls into a ball](art/readme/hedgehog.gif)
 
+![On the lookout, looking big and making the bed](art/readme/lookout.gif)
+
 ---
 
 ## 🎵 Music and mealtimes

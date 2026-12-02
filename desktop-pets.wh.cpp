@@ -204,6 +204,8 @@ friends hop back with a start.
 
 ![The hedgehog rolls into a ball](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/hedgehog.gif)
 
+![On the lookout, looking big and making the bed](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/lookout.gif)
+
 ---
 
 ## 🎵 Music and mealtimes
@@ -4425,8 +4427,8 @@ constexpr uint64_t kChaseTailFlipMs = 220;
 constexpr uint64_t kCircleMinMs = 1400;  // a dog turning round before lying down
 constexpr uint64_t kCircleMaxMs = 2400;
 constexpr uint64_t kCircleFlipMs = 420;
-constexpr int kLookoutPercent = 30;
-constexpr uint64_t kLookoutTurnMs = 1100;  // of the sits, for the ones that stand up to look
+constexpr int kLookoutPercent = 30;  // of the sits, for the ones that stand up to look
+constexpr uint64_t kLookoutTurnMs = 1100;  // then a look over the shoulder
 constexpr uint32_t kYawnChancePercent = 50;
 constexpr uint64_t kYawnAgainMs = 90000;  // a caught yawn, at most this often
 constexpr uint64_t kGroomFriendAgainMs = 240000;
@@ -5706,10 +5708,10 @@ inline int LookPose(int species) {
     return StandsUpToLook(species) ? sprites::kLookout : sprites::kSit;
 }
 
-// A fright: a little jump, for a hedgehog a spiky ball, and a red panda
-// stands up tall with its paws spread wide to look big.
 constexpr uint64_t kRearMs = 1700;  // a red panda standing tall
 
+// A fright: a little jump, for a hedgehog a spiky ball, and a red panda
+// stands up tall with its paws spread wide to look big.
 inline CatState StartStartle(CatState s, uint64_t now) {
     int anim = s.species == 7 ? sprites::kSleep : s.species == 5 ? sprites::kRear : sprites::kSit;
     return Enter(s, Activity::Startle, anim, false, now);
