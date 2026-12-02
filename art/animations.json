@@ -4914,6 +4914,36 @@
     ]
   },
   {
+    "name": "laser",
+    "frames": 2,
+    "ms": 90,
+    "loop": true,
+    "anchors": [
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null
+    ],
+    "anchors_raccoon": [
+      null,
+      null
+    ],
+    "anchors_panda": [
+      null,
+      null
+    ]
+  },
+  {
     "name": "boop",
     "frames": 2,
     "ms": 220,

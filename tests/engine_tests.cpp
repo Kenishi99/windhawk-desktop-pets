@@ -832,7 +832,7 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kBed) || InAnim(i, sprites::kBedFront) ||
             InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
-            InAnim(i, sprites::kTree)) {
+            InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -3002,6 +3002,44 @@ static void TestPlayBow() {
     CHECK(off.activity == Activity::Sit);
 }
 
+// The laser dot darts about, cats and dogs chase it and pounce, it's never
+// caught, a bunny only watches, and a click switches it off.
+static void TestLaserPointer() {
+    for (int species : {0, 1, 3}) {
+        engine::World w = MakeWorld();
+        CatState s = CatWith({90, 70, 50}, 4, 400);
+        s.species = species;
+        s = engine::OnGiveLaser(s, w, 0);
+        CHECK(s.toy.kind == engine::ToyKind::Laser);
+        double firstX = s.toy.x, minX = s.toy.x, maxX = s.toy.x;
+        int pounces = 0;
+        Activity last = s.activity;
+        uint64_t now = 0;
+        for (int i = 0; i < 25000 / 33; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+            if (s.toy.kind == engine::ToyKind::Laser) {
+                minX = std::min(minX, s.toy.x);
+                maxX = std::max(maxX, s.toy.x);
+                CHECK(s.toy.x >= w.minX && s.toy.x <= engine::MaxX(w));
+            }
+            if (s.activity == Activity::Pounce && last != Activity::Pounce) {
+                pounces++;
+            }
+            last = s.activity;
+        }
+        CHECK(maxX - minX > engine::CatWidth(w) * 3);  // it gets about
+        CHECK(firstX >= 0);
+        CHECK(species == 3 ? pounces == 0 : pounces >= 3);
+    }
+    engine::World w = MakeWorld();
+    CatState s = engine::OnGiveLaser(CatWith({90, 70, 50}, 4, 400), w, 0);
+    s = engine::OnToyClicked(s, w, 100);
+    CHECK(s.toy.kind == engine::ToyKind::None);
+    CatState asleep = engine::StartSleep(CatWith({20, 70, 50}, 4, 400), 0, false);
+    CHECK(engine::OnGiveLaser(asleep, w, 10).toy.kind == engine::ToyKind::None);
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -3115,6 +3153,7 @@ int main() {
     TestFetchAndGetDownEdges();
     TestSneakAttacks();
     TestPlayBow();
+    TestLaserPointer();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

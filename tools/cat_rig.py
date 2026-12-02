@@ -1008,6 +1008,19 @@ def catnip_frame():
     return outlined(layer)
 
 
+def laser_frame(big):
+    """The red dot of a laser pointer, glowing a little. No outline: it's light."""
+    layer = blank()
+    if big:
+        layer = put(layer, [(15, 29), (16, 29), (17, 29), (15, 31), (16, 31), (17, 31),
+                            (14, 30), (18, 30)], "p")
+        layer = put(layer, [(15, 30), (17, 30), (16, 29), (16, 31)], "r")
+    else:
+        layer = put(layer, [(16, 29), (15, 30), (17, 30), (16, 31)], "p")
+        layer = put(layer, [(15, 30), (17, 30)], "r")
+    return put(layer, [(16, 30)], "w")
+
+
 # --- furniture ----------------------------------------------------------------
 # Drawn with the base colours (never the coat's). Pets sitting in the box or
 # lying in the bed get the "front" frame drawn over them.
@@ -1311,6 +1324,7 @@ def animation_specs():
         ("binky", 130, True, [F(binky_frame, 0), F(binky_frame, 1), F(binky_frame, 2),
                               F(binky_frame, 1)]),
         ("bat_high", 120, False, [F(bat_high_frame, 0), F(bat_high_frame, 1), F(bat_high_frame, 2)]),
+        ("laser", 90, True, [F(laser_frame, True), F(laser_frame, False)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),

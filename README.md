@@ -91,6 +91,13 @@ while a pet leaves you a gift (a toy mouse): click it to collect it.
 Give the dog the yarn and it fetches: it brings the ball to your mouse
 pointer and waits for you to click it again.
 
+![Laser pointer](art/readme/laser.gif)
+
+Or pick "Play with...", "Laser pointer": a red dot darts about the taskbar
+for half a minute and they chase it, crouch and pounce, and never quite
+get it. The bunny just follows it with its eyes. Click the dot to switch
+it off.
+
 ---
 
 ## 🌿 Catnip
