@@ -876,7 +876,8 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
             InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser) ||
-            InAnim(i, sprites::kFountain) || InAnim(i, sprites::kHeater)) {
+            InAnim(i, sprites::kFountain) || InAnim(i, sprites::kHeater) ||
+            InAnim(i, sprites::kDisco)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -1368,8 +1369,23 @@ static void TestDancesToMusic() {
     CHECK(engine::Step(sleeping, 10, 0.03, music).activity == Activity::Sleep);
 
     // Music stops: it sits back down.
+    CatState set = s;
     s = engine::Step(s, 2000, 0.03, MakeWorld());
     CHECK(s.activity == Activity::Sit);
+
+    // A long playlist: it dances a set, takes a break, then joins in again.
+    uint64_t now = 10, setEnd = 0, back = 0;
+    while (now < 600000 && back == 0) {
+        now += 100;
+        set = engine::Step(set, now, 0.1, music);
+        if (setEnd == 0 && set.activity != Activity::Dance) {
+            setEnd = now;
+        } else if (setEnd != 0 && set.activity == Activity::Dance) {
+            back = now;
+        }
+    }
+    CHECK(setEnd > 10 + engine::kDanceSetMinMs - 200 && setEnd <= 10 + engine::kDanceSetMaxMs + 200);
+    CHECK(back >= setEnd + engine::kDanceBreakMinMs);
 }
 
 static void TestMealtime() {
@@ -2554,6 +2570,29 @@ static void TestFurnitureGetsUsed() {
     h = engine::OnPickUp(h, warmAt + 1000);
     h = engine::Step(h, warmAt + 1033, 0.033, hw);
     CHECK(!h.warming);
+    // The disco ball: sparkles to watch, and a dance floor with music on.
+    engine::World dw = MakeWorld();
+    dw.spots[0] = {1, engine::SpotKind::Disco, 700, -1, 32};
+    dw.spotCount = 1;
+    CatState g = engine::OnSendToSpot(CatWith({80, 40, 50}, 5, 300), dw, 0, 1);
+    g = Run(g, dw, 0, 40000, [](const CatState& c) { return c.activity == Activity::Watch; });
+    CHECK(g.activity == Activity::Watch && g.gazing);
+    CHECK(wcscmp(engine::MoodName(g), L"watching the sparkles") == 0);
+    CHECK(fabs(g.x - 700) < engine::CatWidth(dw));
+    engine::World party = dw;
+    party.musicPlaying = true;
+    CatState dancer = CatWith({80, 40, 50}, 6, 200);
+    dancer.me.playfulness = 1.4;
+    dancer = engine::StartSit(dancer, 0);
+    dancer.untilMs = 60000;
+    bool wentOver = false;
+    uint64_t dt = 0;
+    dancer = Run(dancer, party, 0, 40000, [&wentOver](const CatState& c) {
+        wentOver |= c.spotId == 1 && c.activity == Activity::Walk;
+        return c.activity == Activity::Dance;
+    }, &dt);
+    CHECK(wentOver && dancer.activity == Activity::Dance);
+    CHECK(fabs(dancer.x - 700) < engine::CatWidth(party) * 1.5);
     // In winter it goes to the heater in the daytime too, in summer hardly.
     int warmTicks[2] = {0, 0};
     for (int winter = 0; winter < 2; winter++) {

@@ -1264,6 +1264,29 @@ def heater_frame(phase):
     return put(layer, wobble[phase % 2], "l")
 
 
+def disco_frame(phase):
+    """A little disco ball on a stand: mirror facets that turn, a bright
+    glint, and specks of light around it (no outline on those)."""
+    layer = blank()
+    fill_ellipse(layer, 16.0, 29.8, 5.2, 1.7, "u")             # the foot
+    for y in range(13, 29):                                     # the pole
+        layer[y][15] = "y"
+        layer[y][16] = "y"
+    ball = blank()
+    fill_ellipse(ball, 16.0, 8.0, 5.6, 5.6, "y")
+    ball = recolour(ball, "w", lambda x, y: ((x + phase) // 2 + y // 2) % 2 == 0)
+    ball = put(ball, [(13, 5), (14, 5), (13, 6)], "w")          # the glint
+    layer = outlined(stack(layer, ball))
+    specks = [[(5, 4), (27, 9), (8, 15), (24, 18), (4, 22)],
+              [(7, 6), (26, 5), (6, 18), (27, 15), (22, 22)],
+              [(4, 9), (25, 3), (9, 21), (28, 19), (6, 13)],
+              [(6, 3), (28, 12), (5, 16), (23, 20), (9, 24)]]
+    colours = ["w", "p", "a", "r", "l"]
+    for (x, y), ch in zip(specks[phase], colours[phase % 2:] + colours[:phase % 2]):
+        layer = put(layer, [(x, y)], ch)
+    return layer
+
+
 def tank_frame(fish_at):
     layer = blank()
     for y in range(11, 28):
@@ -1483,6 +1506,7 @@ def animation_specs():
         ("laser", 90, True, [F(laser_frame, True), F(laser_frame, False)]),
         ("fountain", 260, True, [F(fountain_frame, 0), F(fountain_frame, 1), F(fountain_frame, 2)]),
         ("heater", 340, True, [F(heater_frame, 0), F(heater_frame, 1), F(heater_frame, 2)]),
+        ("disco", 200, True, [F(disco_frame, k) for k in range(4)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),

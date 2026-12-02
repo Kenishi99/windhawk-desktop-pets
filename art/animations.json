@@ -6604,6 +6604,60 @@
     ]
   },
   {
+    "name": "disco",
+    "frames": 4,
+    "ms": 200,
+    "loop": true,
+    "anchors": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_raccoon": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_panda": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_ferret": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
     "name": "boop",
     "frames": 2,
     "ms": 220,
