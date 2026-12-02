@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.20.0
+// @version         0.20.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -5092,7 +5092,7 @@ inline int CurrentFrame(const CatState& s, uint64_t now) {
         if (s.activity != Activity::Leap) {
             return anim.firstFrame + 2;
         }
-        uint64_t t = now - s.startMs;
+        uint64_t t = now > s.startMs ? now - s.startMs : 0;
         uint64_t rise = s.jumpRiseMs;
         uint64_t fall = s.jumpMs > rise ? s.jumpMs - rise : 0;
         if (s.jumpDown) {
@@ -6485,7 +6485,7 @@ inline CatState StartLeap(CatState s, const World& w, uint64_t now) {
 
 inline CatState StepLeap(CatState s, uint64_t now, const World& w) {
     double g = kGravityPerScale * w.scale;
-    double t = (double)(now - s.startMs) / 1000.0;
+    double t = now > s.startMs ? (double)(now - s.startMs) / 1000.0 : 0.0;
     double total = s.jumpMs / 1000.0;
     double rise = s.jumpRiseMs / 1000.0;
     if (t < total) {
@@ -7727,7 +7727,7 @@ inline CatState StepSleep(CatState s, uint64_t now, bool userAway) {
 
 inline CatState StepPounce(CatState s, uint64_t now, const World& w) {
     uint64_t length = AnimLengthMs(sprites::kPounce);
-    double t = Clamp((double)(now - s.startMs) / (double)length, 0.0, 1.0);
+    double t = now > s.startMs ? Clamp((double)(now - s.startMs) / (double)length, 0.0, 1.0) : 0.0;
     s.x = s.fromX + (s.targetX - s.fromX) * t;
     s.lift = 4.0 * kPounceHeightPerScale * w.scale * t * (1.0 - t);
     return t >= 1.0 ? StartLand(s, now) : s;
@@ -8204,7 +8204,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             if (now >= s.untilMs) {
                 return StartSit(s, now);
             }
-            if (s.anim != sprites::kBinky) {
+            if (s.anim != sprites::kBinky && now >= s.startMs) {
                 s.dir = ((now - s.startMs) / kChaseTailFlipMs) % 2 == 0 ? 1 : -1;
             }
             return s;
