@@ -255,6 +255,48 @@
         10,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ],
+      [
+        25,
+        11,
+        true
+      ]
     ]
   },
   {
@@ -298,6 +340,13 @@
       ]
     ],
     "anchors_panda": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_ferret": [
       [
         21,
         8,
@@ -441,6 +490,28 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -512,6 +583,18 @@
       [
         23,
         20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        23,
+        21,
         true
       ],
       [
@@ -627,6 +710,23 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        23,
+        18,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -673,6 +773,13 @@
       [
         22,
         14,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        15,
         true
       ]
     ]
@@ -743,6 +850,18 @@
       ]
     ],
     "anchors_panda": [
+      [
+        26,
+        20,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_ferret": [
       [
         26,
         20,
@@ -854,6 +973,23 @@
       [
         25,
         9,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
         true
       ],
       [
@@ -999,6 +1135,28 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -1107,6 +1265,23 @@
         7,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -1185,6 +1360,18 @@
         21,
         false
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        25,
+        21,
+        false
+      ]
     ]
   },
   {
@@ -1253,6 +1440,18 @@
       ]
     ],
     "anchors_panda": [
+      [
+        25,
+        21,
+        false
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_ferret": [
       [
         25,
         21,
@@ -1341,6 +1540,18 @@
         4,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        16,
+        4,
+        true
+      ],
+      [
+        16,
+        4,
+        true
+      ]
     ]
   },
   {
@@ -1371,6 +1582,10 @@
     "anchors_panda": [
       null,
       null
+    ],
+    "anchors_ferret": [
+      null,
+      null
     ]
   },
   {
@@ -1399,6 +1614,10 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null
     ]
@@ -1569,6 +1788,33 @@
         14,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        14,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -1700,6 +1946,28 @@
       [
         21,
         6,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
         true
       ],
       [
@@ -1965,6 +2233,48 @@
         14,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ],
+      [
+        14,
+        13,
+        true
+      ],
+      [
+        14,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -2103,6 +2413,28 @@
         9,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -2181,6 +2513,18 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -2209,6 +2553,10 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null
     ]
@@ -2319,6 +2667,23 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -2347,6 +2712,10 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null
     ]
@@ -2379,6 +2748,10 @@
     "anchors_panda": [
       null,
       null
+    ],
+    "anchors_ferret": [
+      null,
+      null
     ]
   },
   {
@@ -2403,6 +2776,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -2426,6 +2802,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -2457,6 +2836,10 @@
     "anchors_panda": [
       null,
       null
+    ],
+    "anchors_ferret": [
+      null,
+      null
     ]
   },
   {
@@ -2480,6 +2863,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -2505,6 +2891,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -2528,6 +2917,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -2553,6 +2945,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -2577,6 +2972,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -2600,6 +2998,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -2643,6 +3044,12 @@
       null,
       null,
       null
+    ],
+    "anchors_ferret": [
+      null,
+      null,
+      null,
+      null
     ]
   },
   {
@@ -2681,6 +3088,12 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null,
       null,
@@ -2733,6 +3146,14 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null,
       null,
@@ -2997,6 +3418,48 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        20,
+        9,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -3020,6 +3483,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -3045,6 +3511,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -3068,6 +3537,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -3093,6 +3565,9 @@
     ],
     "anchors_panda": [
       null
+    ],
+    "anchors_ferret": [
+      null
     ]
   },
   {
@@ -3116,6 +3591,9 @@
       null
     ],
     "anchors_panda": [
+      null
+    ],
+    "anchors_ferret": [
       null
     ]
   },
@@ -3255,6 +3733,28 @@
         7,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -3333,6 +3833,18 @@
         10,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        23,
+        9,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ]
     ]
   },
   {
@@ -3376,6 +3888,13 @@
       ]
     ],
     "anchors_panda": [
+      [
+        16,
+        8,
+        true
+      ]
+    ],
+    "anchors_ferret": [
       [
         16,
         8,
@@ -3489,6 +4008,23 @@
         21,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
     ]
   },
   {
@@ -3522,6 +4058,11 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null,
       null
@@ -3568,6 +4109,13 @@
       ]
     ],
     "anchors_panda": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_ferret": [
       [
         21,
         8,
@@ -3831,6 +4379,48 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ],
+      [
+        22,
+        6,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -3902,6 +4492,18 @@
       [
         23,
         20,
+        true
+      ],
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        23,
+        21,
         true
       ],
       [
@@ -4005,6 +4607,23 @@
       [
         20,
         7,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        20,
+        8,
         true
       ],
       [
@@ -4155,6 +4774,28 @@
         14,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ]
     ]
   },
   {
@@ -4226,6 +4867,18 @@
       [
         21,
         10,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        21,
+        11,
         true
       ],
       [
@@ -4341,6 +4994,23 @@
         22,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ]
     ]
   },
   {
@@ -4384,6 +5054,13 @@
       ]
     ],
     "anchors_panda": [
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_ferret": [
       [
         23,
         20,
@@ -4490,6 +5167,23 @@
       [
         22,
         16,
+        true
+      ],
+      [
+        22,
+        18,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        17,
         true
       ],
       [
@@ -4695,6 +5389,38 @@
         12,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        10,
+        true
+      ],
+      [
+        26,
+        11,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        24,
+        12,
+        true
+      ]
     ]
   },
   {
@@ -4833,6 +5559,28 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        27,
+        9,
+        true
+      ],
+      [
+        27,
+        8,
+        true
+      ],
+      [
+        27,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -4941,6 +5689,23 @@
         8,
         true
       ]
+    ],
+    "anchors_ferret": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -4969,6 +5734,10 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null
     ]
@@ -5007,6 +5776,11 @@
       null,
       null,
       null
+    ],
+    "anchors_ferret": [
+      null,
+      null,
+      null
     ]
   },
   {
@@ -5040,6 +5814,11 @@
       null
     ],
     "anchors_panda": [
+      null,
+      null,
+      null
+    ],
+    "anchors_ferret": [
       null,
       null,
       null
@@ -5114,6 +5893,18 @@
       [
         23,
         8,
+        true
+      ],
+      [
+        24,
+        9,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        23,
+        9,
         true
       ],
       [

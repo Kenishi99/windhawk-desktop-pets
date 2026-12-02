@@ -2692,14 +2692,15 @@ static void TestComesDownForCatnipAndFurniture() {
     }
 }
 
-// Dogs and bunnies skip the post and the cat tree, raccoons and red pandas
+// Dogs and bunnies skip the post and the cat tree, raccoons, red pandas and ferrets
 // just the post. Only cats and the fox go silly on catnip. Every animal still
 // uses the rest.
 static void TestAnimalsHaveTheirOwnWays() {
     engine::World w = FurnishedWorld();
+    CHECK(engine::CanAmbush(6) && !engine::CanAmbush(1) && !engine::CanAmbush(3));
     for (int species = 0; species < sprites::kSpeciesCount; species++) {
         bool picky = species == 1 || species == 3;           // dog, bunny
-        bool climber = species == 4 || species == 5;         // raccoon, red panda
+        bool climber = species >= 4;  // raccoon, red panda, ferret
         bool nip = species == 0 || species == 2;             // cat, fox
         for (int id = 1; id <= 7; id++) {
             CatState s = CatWith({60, 40, 50}, 20 + id, 480);

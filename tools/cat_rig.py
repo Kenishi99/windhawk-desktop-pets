@@ -32,7 +32,7 @@ COLOURS = {key: argb_to_rgba(argb) for key, argb, _ in PALETTE}
 # Which animal is being drawn. Every species shares the cat's poses; the
 # head, the tail and the markings change.
 SPECIES = "cat"
-ALL_SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda"]
+ALL_SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda", "ferret"]
 
 # Every head() call records where the top of the skull is, so each frame can
 # export an anchor for effects and hats: (x, y, upright).
@@ -231,6 +231,19 @@ def other_head(cx, cy, eyes, mouth, ear):
         layer = outlined(layer)
         layer = face_details(layer, cx, cy, "open_light" if eyes == "open" else eyes, mouth, nose="b")
         return layer
+    if SPECIES == "ferret":
+        HEAD_LOG.append((cx, cy - 3.5, True))
+        # Small round ears, a long head with a pale muzzle and the dark mask.
+        back = (cx - 3.4, cy - 3.0) if ear != "flick" else (cx - 4.6, cy - 1.8)
+        fill_ellipse(layer, back[0], back[1], 1.5, 1.5, "o")
+        fill_ellipse(layer, cx - 0.6, cy - 3.6, 1.5, 1.5, "o")
+        fill_ellipse(layer, cx, cy, 4.2, 3.3, "o")
+        fill_ellipse(layer, cx + 3.2, cy + 1.0, 2.6, 1.6, "c")  # long pale snout
+        layer = recolour(layer, "c", lambda x, y: y <= cy - 4.4)  # pale ear rims
+        layer = recolour(layer, "d", lambda x, y: cy - 2 <= y <= cy and cx - 1 <= x <= cx + 2.5)
+        layer = recolour(layer, "c", lambda x, y: y == int(cy - 3) and cx <= x <= cx + 2)
+        layer = outlined(layer)
+        return face_details(layer, cx, cy, "open_light" if eyes == "open" else eyes, mouth)
     if SPECIES == "dog":
         HEAD_LOG.append((cx, cy - 3.5, True))
         fill_ellipse(layer, cx, cy, 4.3, 3.7, "o")
@@ -301,7 +314,7 @@ def tabby_stripes(layer, top, every=4, depth=3):
 
 
 def leg(hip, foot, ch, paw="l"):
-    if SPECIES == "panda":  # dark legs all the way down
+    if SPECIES in ("panda", "ferret"):  # dark legs all the way down
         ch, paw = ("d", "d") if ch == "o" else ("b", "b")
     layer = blank()
     fill_stroke(layer, [hip, foot], 2.4, ch)
@@ -323,6 +336,9 @@ def tail(points, width=2.2):
         return outlined(layer)
     if SPECIES == "dog":
         fill_stroke(layer, points, width + 0.3, "o")
+        return outlined(layer)
+    if SPECIES == "ferret":  # thin and dark all along
+        fill_stroke(layer, points, width - 0.2, "d")
         return outlined(layer)
     if SPECIES in ("raccoon", "panda"):  # thick and ringed
         fill_stroke(layer, points, width + 1.2, "o")
@@ -817,7 +833,7 @@ def turn_frame():
     elif SPECIES == "bunny":
         fill_stroke(face, [(14.0, 10.0), (12.6, 1.5)], 2.6, "o")
         fill_stroke(face, [(18.0, 10.0), (19.4, 1.5)], 2.6, "o")
-    elif SPECIES in ("raccoon", "panda"):
+    elif SPECIES in ("raccoon", "panda", "ferret"):
         fill_ellipse(face, 11.8, 9.0, 2.0, 2.0, "o")
         fill_ellipse(face, 20.2, 9.0, 2.0, 2.0, "o")
     fill_ellipse(face, 16.0, 13.0, 5.4, 4.4, "o")
@@ -830,6 +846,9 @@ def turn_frame():
     if SPECIES == "raccoon":
         face = recolour(face, "b", lambda x, y: 11 <= y <= 13 and 11 <= x <= 20 and not 15 <= x <= 16)
         face = recolour(face, "c", lambda x, y: y == 10 and 13 <= x <= 18)
+    if SPECIES == "ferret":
+        face = recolour(face, "d", lambda x, y: 11 <= y <= 13 and 11 <= x <= 20 and not 15 <= x <= 16)
+        face = recolour(face, "c", lambda x, y: y <= 8 or y >= 14)
     if SPECIES == "panda":
         face = recolour(face, "c", lambda x, y: y <= 8 or (y == 10 and x in (13, 18)))
         face = recolour(face, "c", lambda x, y: y >= 14 and 12 <= x <= 19)
@@ -844,7 +863,7 @@ def turn_frame():
     elif SPECIES in ("cat", "fox"):
         face = put(face, [(12, 8), (19, 8)], "p")
     face = put(face, [(13, 12), (13, 13), (18, 12), (18, 13)], "b")
-    face = put(face, [(14, 12), (19, 12)], "w" if SPECIES == "raccoon" else "g")
+    face = put(face, [(14, 12), (19, 12)], "w" if SPECIES in ("raccoon", "ferret") else "g")
     face = put(face, [(15, 15), (16, 15)], "b" if SPECIES in ("dog", "fox", "raccoon", "panda") else "p")
     HEAD_LOG.append((16.0, 8.5, True))
     return stack(tail_layer, body, legs[0], legs[1], face)

@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.17.3
+// @version         0.18.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -20,8 +20,8 @@
 
 Little pixel-art pets that live on your Windows 11 taskbar. One orange cat
 to start with, and up to 7 friends if you like: more cats, dogs, foxes,
-bunnies, raccoons or red pandas, in six coats. They wander, nap, play, get
-hungry, make friends with each other and (slowly) with you.
+bunnies, raccoons, red pandas or ferrets, in six coats. They wander, nap,
+play, get hungry, make friends with each other and (slowly) with you.
 
 Desktop Pets started out from [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
 by viraj-rgb. The cat and most of what it does come from there, so a big
@@ -158,9 +158,9 @@ to each other and play tag.
 
 ![Sneak attack](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/sneak.gif)
 
-Cats and foxes like to lie in wait for a friend walking by and pounce at
-them (landing just short, it's only a game). The bunny bolts, the dog is
-thrilled. Dogs ask for a game with a play bow.
+Cats, foxes and ferrets like to lie in wait for a friend walking by and
+pounce at them (landing just short, it's only a game). The bunny bolts,
+the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/groom.gif)
 
@@ -169,11 +169,12 @@ that one purrs along. And yawns are catching: when one yawns, the one
 sitting next to it often has to yawn too. When one meows or barks, a
 friend close by likes to answer.
 
-Each animal has its own ways. The dog barks, wags its tail, pants when it's
-happy and stays down on the taskbar. The fox yips and climbs like a cat.
-The bunny hops instead of walking, does happy binkies and hardly makes a
-sound. The raccoon, in its bandit mask, chitters and loves the fish tank,
-and the red panda twitters and climbs everything.
+Each animal has its own ways. The dog barks, wags its tail, pants when
+it's happy and stays down on the taskbar. The fox yips and climbs like a
+cat. The bunny hops instead of walking, does happy binkies and hardly
+makes a sound. The raccoon, in its bandit mask, chitters and loves the
+fish tank, the red panda twitters and climbs everything, and the ferret
+dooks happily, sneaks up on friends and climbs too.
 
 ---
 
@@ -272,6 +273,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
   - bunny: Bunny
   - raccoon: Raccoon
   - panda: Red panda
+  - ferret: Ferret
 - catCoat: orange
   $name: Coat
   $options:
@@ -294,6 +296,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
       - bunny: Bunny
       - raccoon: Raccoon
       - panda: Red panda
+      - ferret: Ferret
     - coat: black
       $name: Coat
       $options:
@@ -310,7 +313,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
       $name: Same age as the first cat
       $description: Shares the first cat's birthday instead of having its own
   $name: More pets
-  $description: Give one a name and it moves in. Up to 7 cats, dogs, foxes, bunnies, raccoons or red pandas, and they all follow the settings below.
+  $description: Give one a name and it moves in. Up to 7 cats, dogs, foxes, bunnies, raccoons, red pandas or ferrets, and they all follow the settings below.
 - catSize: auto
   $name: Cat size
   $options:
@@ -516,7 +519,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
   $name: Nap together
 - pounceFriends: true
   $name: Sneak attacks
-  $description: Cats and foxes lie in wait for a friend walking by and pounce at them
+  $description: Cats, foxes and ferrets lie in wait for a friend walking by and pounce at them
 - catchYawns: true
   $name: Yawns are catching
   $description: When one pet yawns, a friend sitting close by often has to yawn too
@@ -1154,9 +1157,9 @@ constexpr uint32_t kPalette[] = {
 };
 
 constexpr int kFrameCount = 173;  // per animal
-constexpr int kSpeciesCount = 6;  // cat, dog, fox, bunny, raccoon, panda
-constexpr int kPackedByteCount = 107241;
-constexpr int kFrameByteCount = 167192;  // all frames unpacked
+constexpr int kSpeciesCount = 7;  // cat, dog, fox, bunny, raccoon, panda, ferret
+constexpr int kPackedByteCount = 123983;
+constexpr int kFrameByteCount = 192350;  // all frames unpacked
 
 // The packed frames, base64 so the file stays small. Each frame is a
 // 2-byte code (0 = run-length bytes as they are, 0xFFFF = same as the
@@ -2787,7 +2790,261 @@ constexpr char kFrameText[] =
     "sAEAAWAPYCGQEQ8CAUAPcCGgD2APgCHADzAPIA9QIaABQA8gD2Ah4AHAIZARAAECAdARsBHAFAARoAECIBGAFAAf"
     "sBEAEgABgAQAD9ABABHwgACtAKnw8PDw8PDw8PDw8IAB8JARABEEA/BwAQUEAwQFBAPwcAECAQwAAQAM8IARAA8A"
     "D/DgA/Dw8PDw8BAB8JADATAEAfBwAwEDDQwAAfCAHxAP8KAf8PDw8HAR8MAx4CGQAR9gD3AhkAEPAAIBMA+AIZBB"
-    "IA+QIaABABEQDyAPYCHgAcAhkBEAAQIB0BGwEcAUABGgAQIgEYAUAB+wEQASAAGABAAP0AEAEfCA"
+    "IA+QIaABABEQDyAPYCHgAcAhkBEAAQIB0BGwEcAUABGgAQIgEYAUAB+wEQASAAGABAAP0AEAEfCAAAEAzfDw8PDw"
+    "8PDw8PDw8PDw8GAPAQAf8HARAA8EAB4P8FABBQQDDxMPCg9QEdABAgEQDwMCH1AR0BFgH0ARH/AAEQAPcBHwEBEA"
+    "AQMEAUAR8FAPBAYBMCFQDyAPIA9gBAFQIQAPIA8gDyABDzAMAAFwARAPIA8gDyAPATAP8PDw8MARcBHwMBFwEfAw"
+    "EXAR8DARcBEABPAQEXARAATwEBEABFARAATwEBEABFARAATwEBEABFARAATwEB8ABFARAATwEB8ABFAf8FAEYB/w"
+    "8KAAAgDH8PDw8PDw8PDw8PDw8PBAD/DQDw7wAA8BAB/wcBEADwQAHg9gAdABBQQDDxMPCg9gEcABAgEQDwMCH2AR"
+    "wBFgH1AR8BARAA9wEfAQEQABAwQBQBHwUA8EBgEwIVAPIA8gD2AEAVAhAA8gDyAPIAEPMAwAAXABEA8gDyAPIA8B"
+    "MA/w8PDwwBFwEfAwEXAR8DAhUCHwMCFQIQAE8CARUBEAJPAQEVARACTwECEwIRAU8AAEAB8wIRAk4BQAHzAfMATw"
+    "AARgH/DwwAQQAHjw8PDw8PDw8PDw8PDw8PDw8PDw8CAPDvDwAAIB8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDg"
+    "BgHw8PAgAgEQAQIgCvAAARYOcA4PIAYBwAEGMAIRAhAOD/BwAhECYAYBwAEGIAIBMA4PEAEGBwHQASABQA8wEWAE"
+    "EQB48PDw8PDw8PDw8PDw8PDw8PDw8PAgAQLw8AAOD/Dw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw4AoP8PDwIA4P"
+    "EA8OIAbwAA8aAnACASAKD+AKAhAOHw5gCg/ADwowDh8OMAEG8A8JCgACMA8OUAoP0B8AAUAPUA9gAAUAzfDw8PDw"
+    "8PDw8PDw8PDw8GAPAQAf8HARAA8EAB4P8FABBQQDDxMPCg9QEdABAgEQDwMCH1AR0BFgH0ARH/AAEQAPcBHwEBEA"
+    "AQMEAUAR8FAPBAYBMCFQDyAPIA9gBAFQIQAPIA8gDyABDzAMAAFwARAPIA8gDyAPATAP8PDw8MARcBHwMBFwEfAw"
+    "EXAR8DARcBEABPAQEXARAATwEBEABFARAATwEBEABFARAATwEBEABFARAATwEBEABFAfAATwEB9wHwAE8BAfkATw"
+    "8JAABgDC8PDw8PDw8PDw8PDw8PAwD/DgDg/wAA8BAB/wcBEADwQAHg/wUAEFBAMPEw8KD0Ah0AECARAPAwIfQBHg"
+    "EWAfIB8R8CARAA9gER/wABEAAQMEAUAR8FAPBAYBMCFQDyAPIA9gBAFQIQAPIA8gDyABDzAMAAFwARAPIA8gDyAP"
+    "ATAP8PDw8MARcBHwMBFwEfAgIXAh8BAhcCHwEBGQEfAQEQAkUBHwACEQFFAh8CEQJDAEAB/wHzAEMBQAH/AfkATw"
+    "8LAEFAB78PDw8PDw8PDw8PDw8PDw8PDw8PAAAQLw8AAOD/Dw8KABAvDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "IAECIAqQAgHwAA4PIAYBAAEWDvABAhAOD1ABBjACAbABAmAGAWACAeAODxABBgcBAAEGIAIB8A8wESABIAGABBUA"
+    "ffDw8PDw8PDw8PDw8PDw8PDw8PDwAA8O8PAAAgHw8PCgDw7w8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8CAPDiAG"
+    "kA4P8AACASAKDwAPGgLwDw5gCg8gCgIQDg+wDw4wAQYwDwowDg/ADw5QCg8ADwkKAALwAA9QDyAfAAGQAAkAnvDw"
+    "8PDw8PDw8PDwIA8BAB/wcBEADwQAHg/wUAEFBAMPEw8KD/BQAQIBEA8DAh/wUBFgH/CQEQAP8LARAAEDBAHwwA8E"
+    "BgHwQA9gBAHwUAEPMAwAAfBwATAP8PDw8PDw8PDw8PAgD2Ah8DAPcCHwIA+AIfAQDyAPUCGgISAPIA9gIaAh4CGw"
+    "EfARsEGQFAARwEGAFAAf0AHABAAP8PCgBBcAQPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PAEGABQ8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PAR8NATAfDAE/DQAwIOD/DgDg/w0A4P8NAOD/DQDg/w8PDw8PDw8PDw8KAEGQBd8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDwEAHwwA8AAwHwsA4AAgMB8KAOAAIDAfCgDgACAwHw0AIB8NACAfDQAgHw0AIB8PDw"
+    "8PDw8PDw8PCgBBoAXPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8BAP8NAPDQ/wsA8dDvCwDw0O"
+    "AAIB8JAPDQ4AAgHwkA8O8NAPDvDQDw7w0A8O8PDw8PDw8PDw8PDQAAAAc/Dw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PBQAfCgMQUB8ACBVQHAIXIBQhUBoAGiAXIBgAHCASIzAgFwAcIBIhMRFQFQAdIBQjUGAUAB"
+    "4gEyNQFg8QEyIWAB80GgAfMR0EGTAfBAkbAEHABs8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "oGEgAQAB8CFiIAQABAHAEQJxAF0AAaAx8AQBgBGgAQ8gUfDQAwABUBHwYAQB8PBAH/AgDRAM8IA/EA/wgAEQD/DA"
+    "D/Dw8PCAAAAAffDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PBAIfCQISUB8HABUhHwYAFCJQHwYAEiMwIB"
+    "wJEiEwcIBRGAIYIBIhMHAyUBYAGyAUI1BgFQAdIBQhURYAHiYXAB8kIBgAHyQgGQ8TIBkAHzARIBsAHzEdBBkwHw"
+    "QJGwAAAAlPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PBAAfCgMQUB8IABVQHwcAFCFQHwYAFyAfBgASITBwgCAfBQ"
+    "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"
+    "AB/wcBEAH/Dw8PDw8PDw8PCAD/DQDw7w8AACAfDQAgHw0AIB8NACAfDw8PDw8PDw8PDwoAQrAG/w8PDw8PDw8PAg"
+    "IfCQISQB8HAxLQAB8MADFAHwUB8gAS4R8NADAAHwoAoJABQB8HAfDgIQAfBAHzANEAwLD/BQTxwAD/BgARAvBQbw"
+    "0BHw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8FAELABv8PDw8PDw8PDwIC/wkC8sD/BwPyMAD/DADRwP"
+    "8FARIA8iH/DQDQAP8KAGBwAcD/BwEQIOEA/wQBEwAxAEBQHwUEEUAAHwYA8QIQsK8NAf8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PBQAAAAjPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8FAh8JAh"
+    "JQHgkVIRoCGCAUIlAYABwgEiMwIBYAHSASITBwgFEUAB4gEiEwcDJQEwAUIhMjFCNQYBICEiASIxIhFCFREgASMB"
+    "FQFSAUJhMAEjYSIUESIUAYAhQEEUQRQB8FARQBGAACEAffDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8JAP8MABAA4P8HAPBAsDBAMLDg/wUA8AAQAPAAIv8GAB8PAgAQAR8GAEDzABAAEDBAHwMAQPMAMQDwQG"
+    "AfDABAEgIfBADRwwQfAQHwAfQA/wQB9wD/DABC8AQPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PAEMABo8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PCw"
+    "DwABEA8RD/AgAQAfDQADAQ8NEw0P8AABAwAdEAMADTAND/AgDRADAQAPDfDw8PDw8PDw8PDw8NAf8NAe8NAC8PDw"
+    "8PDw8OAAJACE0A8gD/CQDw4QDw4P8HABAA8EAB4P8GABBQQPAwQPCg/wYAECAQAPAAIv8FAR8PAgMfCwARABAwQB"
+    "8MAPBQHwkA0gBAHwYA8gHAAB8HABMA/w8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8FAB8OAB8OAB8PDwwA8O"
+    "AA7wwA8OD/AwBDIAe/Dw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8IABEg8A"
+    "AQ/wgAESDwABMBHwIAECEA8AER8AEfAgAQIQDwARDw0AAwHwIAECEA8AEQAPAAHwMAECEA0AAwHwcAECDh8AAfCQ"
+    "AQ/wQP//////////ACoAtfDw8PDw8PDw8PDw8PDw8PDw8PDw8IAP8KAPEA8OD/CADw4AAQ8OD/BwAQAPAwQPDg/w"
+    "YAECAQwQDwsPQA8O8BEQDwACAx9gAdAfIDEfQBFAD8ABAA8BA1AhMA8gD4ABAB4DBAFAETAPIA8gDwEPYA8FAVAB"
+    "0AEPMA3wkAEAL/DAAQAP4CHwwCFgIfAgIWAx8BAhcDHwACEABGAx8CEABHAx4C8ABGAEAAEf8A8ABIAEAB/w8GAA"
+    "KwCl8PDw8PDw8PDw8PDw8PDw8PDw8PBAEfDQEfDAIfDQEfDQEfDgEfDQARAP8OAPIA+ADwEAH8APIA9QEQAPBAAe"
+    "D/BQAQUEAw8TDwoP8GAREA8DAh+gEYAPAWAfkBHQEQAPsBHQEQABAwQBgBHwEA8EBgFwEQAEYAEAD2AEAXAhAARQ"
+    "IQIPMAwAAYAhAARgIQLwIQAEgGGgLwAEsBEvoA8AFOAP8PAwBDkAQPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PAEOgBA8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8AAuALXw8PDw8PDw8PDw8PDw8PDw8PDw8PCA"
+    "D/CgDxAPDg/wgA8OAAEPDg/wcAEADwMEDw4P8GABAgEMEA8LD0APDvAREA8AAgMfYAHQHyAxH0ARQA/AAQAPAQNQ"
+    "ITAPIA+AAQAeAwQBQBEwDyAPIA8BD2APBQFQAdABDzAN8JABAC/wwAEAD+Ah8MAhYCHwICFgMfAQIXAx8AAhAARg"
+    "MfAhAARwMeAvAARgBAABH/APAASABAAf8PBgAC8Ak/Dw8PDw8PDw8CAPEA/wkAEfEA4P8HABBB8UDwoP8FABAgEQ"
+    "DwMOH/BQAQIB8PAQMfCwERADAAHwwA8EBgHw0AQB8JAdEAHwgB8QD/CgAfDw8PDw8PDw8PDwUA9gIfAwD3Ah8CAP"
+    "gCHwEA8gD1AhoCEgDyAPYCGgIeAhsBHwEbBBkBQAEcBBgBQAH9ABwAQAD/DwoAQ9AGHw8PDw8PDw8PAgEfCgAQAB"
+    "FPCQEQ0BLfDwBAAB8FAfYBHw8PDgBPDw8FAfcAwP8FAfEB8QD/BgASAPBRbw0BbwwCHw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PBQBD4AQPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PAEPwBh8PDw8PDw8PDwIB/woA8ADxzwkB8DDyPw8AwAD/BQEWAf8PDw4Azw8PBQEXAE"
+    "AfBQERAREAHwYA8gAQsa8NAa8MAv8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwUAAzAJ3w8PDw8PDw8PDw"
+    "8CAPIA/wkA8OEA8OD/BwAQAPBAAeD/BgAQUEDwMEDwoP8GABAgEADwACL/BQEfDwIDHwsAEQAQMEAfCgAQAPBQHw"
+    "kC8ABAHwYA8QHxAB8HABAAEf8MABH/CwEQ/wwBEP8MAR8EAPYCHwMA+AAfAwD/DQDyAP8DAhIA8gD/BAIfDQEeAE"
+    "0EGQJOBBgCTwAcAE8PDABEEAQvDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8HAL8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDwYARCAGzw8PDw8PDw8PDw8PDw8PDw8GAB8MAPDgLwwA8RD/CwDhAO8KAPABIO8KAP"
+    "AQLwwA8CAA4CBPCQDwIADvCgDwIQDg/wkAwCEA4P8MAOD/DQDg/wkA8C8PDw8PDw8PDw8PDw8PDw8PDw8PDw8LAE"
+    "QwCL8PDw8PDw8PDw8PAgEfDAAQMCAfCgDwACDgAB8IAPCywABPCAHyMEAg4P8GAfIAEPAvBwHyABHwHwYB8QAQ8Q"
+    "Ag0M8FAPEAEPAA4QDwQB8GABHwQgBQHwUBEfASQB8FAPAA4fMfBgDwIAHvCgDwLw0A8C8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDwsAA3AJ7w8PDw8PDw8PDw8PDw8PDw8CAPIA/wkA8ODwAPDg/wcAEADgABDw4P8GABBQQLAwQPCg/w"
+    "YAECAQAPAA4v8GAB8NABDyAxH/CQARABA/CwAxAPBQHw0AQB8KANDAAB8JAf8PDwMA9gIfAwD3Ah8CAPgCHwEA8g"
+    "D1AhoCEgDyAPYCGgIeAhsBHwEbBBkBQAEcBBgBQAH9ABwAQAD/DwoARFAFnw8PDw8PDw8PDw8PDw8PDw8PDw8PAA"
+    "H/DADxzw8EAP8MATH/BQDwEgP/DAEgAN8KABHA4AD/DgAfCwAxTwwBsB8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "UAA5AJjw8PDw8PDw8PDw8PDw8PDw8PDw8KAPIA/wkA8ODxAOD/CADx4ABA8AAfBwDwoPBAMPFPBgLwIADwABAA/w"
+    "0AEP8GAx8IABBAMBEAHwgAEFD/DAAQQgDfDAHCAP8JARIAEgIfAwD3Ah8CAPgCHwEA8gD1AhoCEgDyAPYCGgIeAh"
+    "sBHwEbBBkBQAEcBBgBQAH9ABwAQAD/DwoARHAGrw8PDw8PDw8PDw8PDw8PDw8PDw8PDw0A/w4AwAH/DQHPBwDwAM"
+    "QAHwUB8jMAEP8DAvIAHwcA8cIgAB8IAPEBwR8IABAA8AAzABD/BgFCARD/BwHyAf8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDgADsAm/Dw8PDw8PDw8PDwYA/woB8ADw4P8HABAA4PEA4P8HAUCwMEAwsOD/BQDQ4BAA8AAi/wUA0B8PAgAQAR"
+    "8HAPMAEAAQMEAfCQAxAPBAYB8MAEAfBgDyANDAAB8MAP8PDw8PDw8PDwEA9gIfAwD3Ah8CAPgCHwEA+QIaAhIA+g"
+    "IaAh4CGwEfARsEGQFAARwEGAFAAf0AHABAAP8PCgBEkAR/Dw8PDw8PDw8PDw8PDw8PDw8OAP8OAP8OAf8PDw8PDw"
+    "8PDw8BAB8OABDPDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PCgBEoAT/Dw8PDw8PDw8PDw8PDw8PDw8PDw4AHw"
+    "4AED8NABA/DQEfDgAfDQDwHw8BAP8OAPBPDQDwTw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8KAESwBP8PDw8PDw"
+    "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"
+    "D2AEAfBQAQ8wDAAB8HABMA/w8PDw8PDw8PDw8CAPYCHwMA9wIfAgD4Ah8BAPIA9QIaAhIA8gD2AhoCHgIbAR8BGw"
+    "QZAUABHAQYAUAB/QAcAEAA/w8KAEigBS8PDw8PDw8PDw8PDw8C/wwAwLDPCgEQAf8KAR8NABAgFABAXwYAFQBgLw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwcASLAHvw8PDw8PDw8PAgEfCgIQUEAfCAARUB"
+    "BPCwAQIBHRAB8FAfABEQHRHwQA8ODyABBQYh8DAfQAQMCwMEAfAwDzAPAg4CAAHw8AsP8FAPIDwP8GABLw4v8IAR"
+    "AA/w8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8IAEjACE8PDw8PDw8PDwIB/woC8bD/CADwwLAAwLD/CQ"
+    "Aw8TDwsf8FARMB8eD/BAAQIBIA8LCQ0OD/CAAQQBAA4bD/AgAQIBEAEFHgAMCg/wIAECASATEAEMD/AwMQATJPBg"
+    "DxBR8HA/8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PCgBI0AhPDw8PDw8PDw8PDwMAHwsAEQBQHwoAQQ"
+    "BAUB8GAfMAEEBQHwUB9QAQIB8FAfEA8MCw4SAfAwDw4PEA8MDgAMBAUB8CAPDg8gHRAPBAYB8CAvEB0gBAHwQAEA"
+    "DyABEAHwYBEgAfDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwgASOAGHw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PBQBgXwwAIEAvDw8GAB8OAB8PDwsBFgEfCwDfDwEAQB8DABgAQB8CAPAYAEAfAgDwGQAfDw8PDwMA8B8PDw8AAB"
+    "8OAP8PDw8PDw8PDwBI8AmfDw8PDw8PDw8PDwMA/woD8LD/CADzscD/BwDw4vAwAMD/BgH1Af8KAfDg0f8FAfEB8L"
+    "Dw0MD/CQAQIDDg0LD/AgDwABIAECHgAEAfAgDwAPASADJAYB8FAPMQIVAfAAH0AvACHwgAPw8BAMD/AwD4AMD/Ag"
+    "AQ+ADA/wIAEPkA/w8PDw8DABD/Dw8PAAD/DgAfDw8PDw8PDw8ASQAI/w8PDw8PDw8PAQAQAh8JABBQElAfBwAUIF"
+    "EfBgASIRIgHwcBENDgITAgHwQB8gAQ8AAwUR8DAfMA0ABBUGAfCQEwQVAfAgDw4PEA8LCg4PAAHwQD8OCg4NGw/w"
+    "QAEAHw47Cg/wUAEQDx4bD/BwEQA/8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwUASRAIDw8PDw8PDw8PAQ"
+    "DwAv8JAPCw8rD/BwXwsf8HBDDx4P8FARIA8CLg/wQBEgDxEPDB/wgAEFAw0MCwoP8CARIAEFDhAMCw/wIAECASAT"
+    "FAXwYDEUJQHwUA8RIiHwcB8AEfDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwcAAAAHbw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwUAHwoDEFAfAAgVUBwCFyAUIVAaABogFyAYABwgEiMwIBcAHCASIT"
+    "ERUBUAHSAUI1BgFAAbIxMjUBYLEzATIhYAHzQaABsyECEdBBI3HwQGHgAAAAePDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8KBhICHwIWIhJQHAEYIxIhGgAZIBUiUBgAGiAUIzAgFwAbIBMjMFEVAB0gEiExElAUAB"
+    "0gFCNQYBUAHSAUIVEWDxYXAB8wECEbAB8wHgQZMB8ECRsACHAKXw8PDw8PDw8PBAD/CgDwABAA4P8HABAA8DFA8O"
+    "D/BQAQIBAAwQDwsPECTwAAECARAPAwIDEDTwUDEQFPBwEQAPAwAOACHwQBEADgAUP/CADxQv8HANIA8B8GA/EBHw"
+    "cAEAEiHwkDHwsCHw8PDw8PDw8PDw8PDwQCHwwCHwgAEgEfCAAQAEACHwcBEABAAR8GAhAAQAIfBgERAEACHwYAEg"
+    "BAAf8EAAiACl8PDw8PDw8PDw8PDw8IAP8KAPEA8OD/CADw4AAQ8OD/BwAQAPAwQPDg/wYAECAQwQDwsP8GAREA8A"
+    "AgMf8FAfIDEf8JABAA8BA/AADyAPQAEAHgMEAaAPIA8gDwEPYA8FAaAPIA8gDwABDzAN8JABAC+gEfABAA+QIfCw"
+    "IUAhUCHAAVAhUDHwMCFQMfAwIWAh8DAhYB/wMC/w8PDw8PDw8PDw8PDwAIkApvDw8PDw8PDw8PDw8CAB8NAh8NAR"
+    "8NAB8PAk8BAPkATwDxAPDg+QIQAPkA8OAAEPDg+QLwEwD0ABAA8DBA8OD7APIWABAgEMEA8LD8AxUBEQDwACAx/Q"
+    "EWAPIDEf8JABAA8BA/CgAQAeAwQB8DABD2APBQHwUA8wDfCAARAv8IAhEB/wkBHw0CHw0BHw0CHwwCHwsAQAEfCw"
+    "BAAh8LAEAB/wsAQAH3AAAACR8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8EAB8KAxBQHwgAFVAfBwAUIVAfBgAXIB"
+    "8GABIjMCAfBQASITERUB8EABQjUGAbCRMjUBoBGSATIhoAHCMcAB0hUBwAHiJQGwAeIlAYARAAHiJQFwARMhslFw"
+    "AUMBkgFUAXABIwEAAXIBdAFwISAxMhFUAfAgMRBRcASYAFPw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PAAL/DA"
+    "DAsM8KARAB/woBHw0AECAUAEBfBgAVAGAvDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwYASZAFTw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PAAIfDABAUE8KAfABHwoB/w0A8OD0AKC/BgD0AODA7w8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8GAEmgBc8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PBgBgXwwAIEAvDw8PCAEfDAARMB"
+    "8LABEwHwoAETAfCwARMB8LABEgHw4BLwoA8O8OAPLvDAL/Dw8KAAjgCU8PDw8PDw8PDw8PDw8PDwIA8gD/CQDw4A"
+    "AQ8OD/BwAQAPFA8OD/BgAQIBDBAPCw/wYBEQDwACAx/w8PCgAQAPAA/woAEADgADBAHwQA9gDwUB8JAN8LA/8LAh"
+    "8PDw8PDw8DAP8NAPkBHwEA+gEfAADyAPcBGgAfAQIZAh8CGgMdAhkB8xoBQAH6AfIA+QFAAPwA/wsACPAKLw8PDw"
+    "8PDw8PDw8PDw8PDw8PDwIA8gD/CQDw4PAQ8OD/BwAQAODwQADg/wYAEFBAsDBAMLD/BgAQIBAA8AAi/wUBHw0B8g"
+    "AQAPAfBgHyABABEDBAHwMB8wAxAPBAYB8IANIAQB8GAPMAwAAfBwATAP8PDwAA/w0A/wYB9AD6ARkA8eDyAPsCHw"
+    "wCHw0BGQQeAhkDEP0C+gDxAPsAQQD7AP8LAAkACI8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDwQA8gD/CQDw4QDw4P8HABAA8EAB4P8GABBQQPAwQPCg/wEA9AEQAPAAIvwA8gDyAfAbAPIQAPIA8gDyAPQDFQ"
+    "EfAwARABAwQB8MAPBQHwkA0gBAHwYA8gHAAN8LABA/DwQASeAFHw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PCgQfBgIQBBAAHwIAEAIWAB8BAR8MAOAfDw8PDw4A/w4APw8PDw8KAEnwBc8PDw8PDw8PDw"
+    "8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwoE/wYC8ATwAP8CAPAC9gD/AQH/DAAg/w8PDw8IABQAHw"
+    "gAQBMA3wcAMB8JAPLfCQXyAAkwCM8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PBADwEAH/BwEQAP"
+    "BAAeD/BQAQUEAw8TDwoP8FABAgEQDwMCH/BQEWAf8JARAA/wIA9wEQABAwQBsA8gDyAPcA8EBgEQDyEADyAPIA8g"
+    "DwEPYAQBMBHwAQ8wDAAB8HABMA/w8PDw8PDw8FAAAACA8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwQAHwoDEF"
+    "AfCAAVUB8HABQhUB8GABcgHwYAEiMwIB8GEiExEVAbAhUgFCNQYBkAGSATI1AZABsgEyIZAB0jHAAfICAcAB0iUB"
+    "wAHSJQHAEcIVAcABEwGyBQHQASMRghHw4fBgccAEogBr8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDwQA/woC8A"
+    "DA/wgA8sEAwP8NANDA/wwBMP8LA/8NASDQwP8IARHBALD/AwDwFwBQHwQA8BIAMkAfBgDwARACHwkB/w8PDw8PDw"
+    "8PDw8PDw8IAEowBt8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PAwH/CgLwsMD/CATwMf8IBDAAwf8FARMBMP"
+    "Dg/wUAEgX/CwEg0MD/CAERwQCw/wMA8BcAUB8EAPERA0AfBgDwBR8IAs8PDw8PDw8PDw8PDwgACXAL/w8PDw8PDw"
+    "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"
 ;
 
 inline int Base64Value(char ch) {
@@ -3403,6 +3660,77 @@ constexpr cat::Anchor kAnchors[kSpeciesCount][kFrameCount] = {
         {16, 8, false}, {16, 8, false}, {16, 8, false},  // heater
         {23, 8, true}, {24, 9, true},  // boop
     },
+    {  // ferret
+        {25, 10, true}, {25, 11, true}, {25, 11, true}, {25, 11, true}, {25, 10, true},  // walk
+        {25, 11, true}, {25, 11, true}, {25, 11, true},
+        {21, 8, true},  // sit
+        {21, 8, true}, {21, 8, true}, {21, 8, true}, {21, 8, true},  // sit_tail
+        {23, 21, true}, {23, 20, true},  // sleep
+        {23, 18, true}, {22, 15, true}, {21, 8, true},  // wake
+        {22, 15, true},  // loaf
+        {26, 20, true}, {26, 20, true},  // crouch
+        {24, 10, true}, {25, 10, true}, {26, 20, true},  // pounce
+        {21, 8, true}, {22, 8, true}, {22, 8, true}, {22, 8, true},  // happy
+        {21, 8, true}, {21, 6, true}, {21, 8, true},  // meow
+        {24, 22, true}, {25, 21, false},  // roll
+        {25, 21, false}, {25, 21, false},  // belly
+        {16, 4, true}, {16, 4, true},  // dangle
+        {16, 8, false}, {16, 8, false},  // heart
+        {16, 8, false}, {16, 8, false},  // alert
+        {24, 14, true}, {25, 20, true}, {25, 20, true}, {25, 20, true}, {24, 14, true},  // stretch
+        {21, 7, true}, {21, 7, true}, {21, 7, true}, {21, 7, true},  // yawn
+        {22, 9, true}, {22, 9, true}, {22, 9, true}, {22, 10, true}, {22, 12, true},  // groom
+        {22, 13, true}, {14, 13, true}, {14, 14, true},
+        {22, 9, true}, {22, 9, true}, {22, 9, true}, {22, 9, true},  // scratch
+        {21, 8, true}, {21, 8, true},  // knead
+        {16, 8, false}, {16, 8, false},  // zzz
+        {22, 8, true}, {22, 8, true}, {22, 8, true},  // bat
+        {16, 8, false}, {16, 8, false},  // butterfly
+        {16, 8, false}, {16, 8, false},  // yarn
+        {16, 8, false},  // gift
+        {16, 8, false},  // catnip
+        {16, 8, false}, {16, 8, false},  // sparkle
+        {16, 8, false},  // box
+        {16, 8, false},  // box_front
+        {16, 8, false},  // bed
+        {16, 8, false},  // bed_front
+        {16, 8, false},  // cushion
+        {16, 8, false},  // post
+        {16, 8, false}, {16, 8, false}, {16, 8, false}, {16, 8, false},  // tree
+        {16, 8, false}, {16, 8, false}, {16, 8, false}, {16, 8, false},  // grass
+        {16, 8, false}, {16, 8, false}, {16, 8, false}, {16, 8, false}, {16, 8, false},  // tank
+        {16, 8, false},
+        {20, 9, true}, {20, 8, true}, {21, 7, true}, {22, 8, true}, {22, 9, true},  // dance
+        {22, 8, true}, {21, 7, true}, {20, 8, true},
+        {16, 8, false},  // note
+        {16, 8, false},  // fish
+        {16, 8, false},  // hat_witch
+        {16, 8, false},  // hat_santa
+        {16, 8, false},  // hat_party
+        {18, 8, true}, {18, 8, true}, {18, 8, true}, {18, 8, true},  // scratch_up
+        {23, 9, true}, {24, 10, true},  // rise
+        {16, 8, true},  // turn
+        {24, 20, true}, {24, 20, true}, {24, 22, true},  // eat
+        {16, 8, false}, {16, 8, false}, {16, 8, false},  // bowl
+        {21, 8, true},  // blink
+        {21, 8, true}, {21, 7, true}, {20, 8, true}, {21, 8, true}, {21, 8, true},  // sit_idle
+        {22, 10, true}, {22, 6, true}, {21, 8, true},
+        {23, 21, true}, {23, 20, true},  // sleep_idle
+        {20, 8, true}, {24, 10, true}, {24, 14, true},  // jump
+        {22, 15, true}, {22, 15, true}, {22, 15, true}, {22, 15, true},  // loaf_idle
+        {21, 11, true}, {22, 13, true},  // settle
+        {24, 23, true}, {24, 23, true}, {24, 23, true},  // sleep_side
+        {23, 20, true},  // sprawl
+        {22, 16, true}, {22, 17, true}, {22, 18, true},  // doze
+        {24, 12, true}, {26, 10, true}, {26, 10, true}, {26, 11, true}, {24, 12, true},  // run
+        {24, 12, true},
+        {24, 12, true}, {27, 9, true}, {27, 8, true}, {27, 9, true},  // binky
+        {22, 8, true}, {22, 7, true}, {22, 8, true},  // bat_high
+        {16, 8, false}, {16, 8, false},  // laser
+        {16, 8, false}, {16, 8, false}, {16, 8, false},  // fountain
+        {16, 8, false}, {16, 8, false}, {16, 8, false},  // heater
+        {23, 9, true}, {24, 9, true},  // boop
+    },
 };
 constexpr const cat::Anchor* kFrameAnchors = kAnchors[0];  // the cat's
 
@@ -3833,7 +4161,7 @@ struct CatState {
     uint32_t rng;
 
     Personality me;
-    int species;  // 0 cat, 1 dog, 2 fox, 3 bunny, 4 raccoon, 5 red panda (prefs::Species)
+    int species;  // 0 cat, 1 dog, 2 fox, 3 bunny, 4 raccoon, 5 red panda, 6 ferret (prefs::Species)
     double love;  // 0-100, see the love meter
     int loveLevel;  // last level shown, a new one gets a little celebration
     uint64_t hurtUntilMs;  // a bump: plaster, limp, more rest
@@ -5997,13 +6325,13 @@ inline double SpotStand(const CatState& s, const Spot& spot, const World& w, int
 }
 
 // Not every animal uses everything: dogs and bunnies don't scratch posts
-// or climb the cat tree, raccoons and red pandas climb it but leave the post
+// or climb the cat tree, raccoons, red pandas and ferrets climb it but leave the post
 // to the cats.
 inline bool SpeciesUses(int species, SpotKind kind) {
     if (species == 1 || species == 3) {  // dog, bunny
         return kind != SpotKind::Post && kind != SpotKind::Tree;
     }
-    if (species == 4 || species == 5) {  // raccoon, red panda
+    if (species == 4 || species == 5 || species == 6) {  // raccoon, red panda, ferret
         return kind != SpotKind::Post;
     }
     return true;
@@ -7892,7 +8220,7 @@ inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now) {
 }
 
 inline bool CanAmbush(int species) {
-    return species == 0 || species == 2;  // cat, fox
+    return species == 0 || species == 2 || species == 6;  // cat, fox, ferret
 }
 
 // Sneak attacks: a cat or fox crouches when a friend comes strolling its way
@@ -8745,19 +9073,20 @@ constexpr Coat kCoats[] = {
 constexpr int kCoatCount = (int)(sizeof(kCoats) / sizeof(kCoats[0]));
 
 // Which animal a pet is. Same order as the sprite sheets.
-enum Species : int { kCat, kDog, kFox, kBunny, kRaccoon, kRedPanda };
+enum Species : int { kCat, kDog, kFox, kBunny, kRaccoon, kRedPanda, kFerret };
 struct SpeciesInfo {
     const wchar_t* id;
     const wchar_t* name;
 };
 constexpr SpeciesInfo kSpecies[] = {
     {L"cat", L"Cat"},         {L"dog", L"Dog"},         {L"fox", L"Fox"},
-    {L"bunny", L"Bunny"},     {L"raccoon", L"Raccoon"}, {L"panda", L"Red panda"}};
+    {L"bunny", L"Bunny"},     {L"raccoon", L"Raccoon"}, {L"panda", L"Red panda"},
+    {L"ferret", L"Ferret"}};
 constexpr int kSpeciesCount = (int)(sizeof(kSpecies) / sizeof(kSpecies[0]));
 static_assert(kSpeciesCount == sprites::kSpeciesCount, "one sprite sheet per animal");
 // The coat each animal starts with when you pick it: orange cat, brown dog,
-// orange fox, white bunny, grey raccoon, orange red panda.
-constexpr int kSpeciesCoat[kSpeciesCount] = {0, 4, 0, 3, 2, 0};
+// orange fox, white bunny, grey raccoon, orange red panda, brown ferret.
+constexpr int kSpeciesCoat[kSpeciesCount] = {0, 4, 0, 3, 2, 0, 4};
 
 struct Settings {
     wchar_t catName[64];
@@ -9237,7 +9566,7 @@ constexpr Option kOptions[] = {
     Toggle(kPageTogether, L"napTogether", &S::napTogether, L"Nap together",
            L"Curling up next to a sleeping friend", L"meetFriends"),
     Toggle(kPageTogether, L"pounceFriends", &S::pounceFriends, L"Sneak attacks",
-           L"Cats and foxes pounce at a friend walking by", L"meetFriends"),
+           L"Cats, foxes and ferrets pounce at a friend walking by", L"meetFriends"),
     Toggle(kPageTogether, L"catchYawns", &S::catchYawns, L"Yawns are catching",
            L"One yawns, a friend close by yawns too", L"meetFriends"),
     Toggle(kPageTogether, L"groomFriends", &S::groomFriends, L"Grooming each other",
@@ -11849,6 +12178,14 @@ void BuildSounds(CatWindow& c) {
             c.meows[2] = sound::MakeWav(sound::SynthChitter(1.1, 4, volume));
             c.trill = c.meows[1];
             c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.5, 0x5EED));
+            break;
+        case prefs::kFerret:
+            // The happy "dook dook dook": low, quick little clucks.
+            c.meows[0] = sound::MakeWav(sound::SynthChitter(0.45, 6, volume));
+            c.meows[1] = sound::MakeWav(sound::SynthChitter(0.5, 4, volume));
+            c.meows[2] = sound::MakeWav(sound::SynthChitter(0.42, 8, volume));
+            c.trill = c.meows[1];
+            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.4, 0x5EED));
             break;
         default:
             c.meows[0] = sound::MakeWav(sound::SynthMeow(1.0, 1.0, volume));

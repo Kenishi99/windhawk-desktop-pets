@@ -102,7 +102,7 @@ def camel(name):
     return "".join(part.capitalize() for part in name.split("_"))
 
 
-SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda"]  # same order as tools/cat_rig.py
+SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda", "ferret"]  # same order as tools/cat_rig.py
 
 
 def sheet_path(species):
