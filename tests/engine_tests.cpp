@@ -2890,6 +2890,75 @@ static void TestFetchAndGetDownEdges() {
     CHECK(s.inSpot && s.spotId == 1);
 }
 
+// Sneak attacks: a cat crouches for a friend strolling its way, pounces
+// once they're close and lands short of them. The friend jumps, a bunny or a
+// dog runs off. Off when the setting is.
+static void TestSneakAttacks() {
+    for (bool on : {true, false}) {
+        engine::World w = MakeWorld();
+        w.meetFriends = true;
+        w.pounceFriends = on;
+        double width = engine::CatWidth(w);
+        w.friendCount = 1;
+        w.friends[0] = {};
+        w.friends[0].x = 300 + width * 3.5;
+        w.friends[0].dir = -1;
+        w.friends[0].walking = true;
+        w.friends[0].id = 2;
+        CatState s = CatWith({90, 50, 50}, 3, 300);
+        s.me.playfulness = 1.3;
+        uint64_t now = 0;
+        for (int i = 0; i < 20000 / 33 && s.activity != Activity::Crouch; i++) {
+            if (s.activity != Activity::Sit) {
+                s = engine::StartSit(s, now);
+                s.untilMs = now + 60000;
+            }
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+        }
+        CHECK((s.activity == Activity::Crouch) == on);
+        if (!on) {
+            continue;
+        }
+        CHECK(s.ambushing && s.dir == 1);
+        w.friends[0].x = 300 + width * 1.4;  // walked up close
+        for (int i = 0; i < 10 && s.activity != Activity::Pounce; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+        }
+        CHECK(s.activity == Activity::Pounce && s.ambushing);
+        CHECK(s.targetX < w.friends[0].x - width * 0.5);  // short of them
+        s = Run(s, w, now, now + 3000, [](const CatState& c) { return c.activity == Activity::Sit; });
+        s = engine::Step(s, now + 3033, 0.033, w);
+        CHECK(!s.ambushing);
+    }
+
+    for (int species : {0, 1, 3}) {
+        engine::World w = MakeWorld();
+        w.meetFriends = true;
+        double width = engine::CatWidth(w);
+        w.friendCount = 1;
+        w.friends[0] = {};
+        w.friends[0].x = 500 - width * 1.5;
+        w.friends[0].dir = 1;
+        w.friends[0].pouncing = true;
+        w.friends[0].id = 0;
+        CatState v = CatWith({90, 50, 50}, 5, 500);
+        v.species = species;
+        v = engine::StartSit(v, 0);
+        v = engine::Step(v, 33, 0.033, w);
+        if (species == 0) {
+            CHECK(v.activity == Activity::Startle && v.dir == -1);
+        } else {
+            CHECK(v.activity == Activity::Trot && v.targetX > 500);
+        }
+        CHECK(v.pouncedAtMs == 33);
+        CatState again = engine::StartSit(v, 100);
+        again = engine::Step(again, 133, 0.033, w);
+        CHECK(again.activity == Activity::Sit);  // only once
+    }
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -3001,6 +3070,7 @@ int main() {
     TestGivesUpGettingDown();
     TestBunnyBinkies();
     TestFetchAndGetDownEdges();
+    TestSneakAttacks();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

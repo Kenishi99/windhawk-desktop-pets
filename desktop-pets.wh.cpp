@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.12.0
+// @version         0.12.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -94,7 +94,8 @@ pet like you more, from Shy over Curious and Friends to Close and Best
 friends. Hover a pet and the tooltip tells you where you two are at. The
 more it likes you, the more often it comes to say hi, and it learns the
 times you're usually around. With more than one pet they visit each other
-and say hi nose to nose, nap next to each other and play tag.
+and say hi nose to nose, nap next to each other and play tag. Cats and foxes
+like to lie in wait for a friend walking by and pounce at them.
 
 Windows are furniture too. A pet sees a window close enough above the
 taskbar, walks a bit to the side, looks up, wiggles its bum and jumps up
@@ -437,6 +438,9 @@ fullscreen app.
   $name: Play tag
 - napTogether: true
   $name: Nap together
+- pounceFriends: true
+  $name: Sneak attacks
+  $description: Cats and foxes lie in wait for a friend walking by and pounce at them
 - learnRoutine: true
   $name: Learn when I'm usually around
   $description: Pets come to say hi at the times you usually pet them
@@ -4825,6 +4829,8 @@ struct FriendView {
     double floor;  // what it stands on, 0 = the taskbar
     bool greeting;  // leaning in for a nose boop
     int species;    // prefs::Species
+    bool walking;   // strolling along (not trotting)
+    bool pouncing;  // in the air, leaping at another pet
 };
 
 // The top edge of a window a pet can jump onto. x0/x1 are where the edge
@@ -4925,6 +4931,7 @@ struct World {
     bool noseBoops = true;
     bool playTag = true;
     bool napTogether = true;
+    bool pounceFriends = true;
     bool sleepOnSide = true;
     bool dozing = true;
     bool gifts = true;
@@ -5087,6 +5094,10 @@ struct CatState {
     double fetchToX;           // where it's taking it
     bool fetchNext;            // picks the yarn up the next time it gets to it
     bool batHigh;              // at the cat tree, swiping at the dangling ball
+    bool ambushing;            // crouched for (or pouncing at) a friend walking by
+    int preyId;                // that friend
+    double preyX;              // its middle, followed while crouching
+    uint64_t pouncedAtMs;      // a friend last leapt at this pet
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -5908,6 +5919,7 @@ inline CatState StartCrouchAt(CatState s, const World& w, uint64_t now,
     s.untilMs = now + RandomBetween(s.rng, kCrouchMinMs, kCrouchMaxMs);
     s.huntCooldownUntilMs = now + kHuntCooldownMs;
     s.huntingToy = atToy;
+    s.ambushing = false;
     s.dir = preyX >= s.x + CatWidth(w) / 2 ? 1 : -1;
     return Enter(s, Activity::Crouch, sprites::kCrouch, false, now);
 }
@@ -5922,6 +5934,11 @@ inline CatState StartPounce(CatState s, const World& w, uint64_t now) {
     double preyX = s.huntingToy && s.toy.kind == ToyKind::Butterfly ? ToyCenter(s, w)
                                                                     : w.cursorX;
     double aim = preyX - CatWidth(w) / 2;
+    if (s.ambushing) {
+        // Leaps at a friend but lands just short of them, it's only a game.
+        int side = s.preyX >= s.x + CatWidth(w) / 2 ? 1 : -1;
+        aim = s.preyX - CatWidth(w) / 2 - side * CatWidth(w) * 0.75;
+    }
     s.fromX = s.x;
     s.targetX = Clamp(Clamp(aim, s.x - reach, s.x + reach), w.minX, MaxX(w));
     s.dir = s.targetX >= s.x ? 1 : -1;
@@ -8302,6 +8319,10 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
                           (s.activity != Activity::Walk && s.activity != Activity::Trot))) {
         s = DropYarn(s);  // picked up, startled, off somewhere else, or there
     }
+    if (s.ambushing && s.activity != Activity::Crouch && s.activity != Activity::Pounce &&
+        s.activity != Activity::Land) {
+        s.ambushing = false;
+    }
     if (s.fetching && !s.toy.carried) {
         s.fetching = false;  // the yarn was put away or swapped for something else
     }
@@ -8832,6 +8853,94 @@ inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now) {
     }
 }
 
+inline bool CanAmbush(int species) {
+    return species == 0 || species == 2;  // cat, fox
+}
+
+// Sneak attacks: a cat or fox crouches when a friend comes strolling its way
+// and pounces once they're close. The friend jumps (or a bunny runs off, or
+// a dog takes it as an invitation to play).
+inline CatState AmbushFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !w.pounceFriends) {
+        return s;
+    }
+    double width = CatWidth(w);
+    // Pounced at: react once.
+    bool canFlinch = IsPastime(s.activity) || s.activity == Activity::Purr ||
+                     s.activity == Activity::Meow || s.activity == Activity::Sniff;
+    for (int i = 0; canFlinch && i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double d = s.x - f.x;
+        if (!f.pouncing || fabs(d) > width * 2.6 || (d > 0) != (f.dir > 0) ||
+            (s.pouncedAtMs != 0 && now - s.pouncedAtMs < 4000)) {
+            continue;
+        }
+        s.pouncedAtMs = now;
+        s.friendPlayUntilMs = now + 20000;
+        s.rng = NextRandom(s.rng);
+        double away = d >= 0 ? 1.0 : -1.0;
+        if (s.x + away * width * 3 > MaxX(w) || s.x + away * width * 3 < w.minX) {
+            away = -away;
+        }
+        if (s.species == 3 || s.species == 1 || w.stayStill) {  // bunny, dog
+            if (w.stayStill) {
+                break;
+            }
+            // A bunny is off like a shot, a dog is thrilled and zooms around.
+            s = StartWalkTo(s, w, now, s.x + away * width * (3 + RandomUnit(s.rng) * 3), true);
+        } else {
+            s = Enter(s, Activity::Startle, sprites::kSit, false, now);
+            s.dir = d >= 0 ? -1 : 1;  // looks round at them
+        }
+        return WithAlertEffect(s, now);
+    }
+    // Following the friend while crouched, so the leap goes the right way.
+    if (s.ambushing && s.activity == Activity::Crouch) {
+        bool found = false;
+        for (int i = 0; i < w.friendCount; i++) {
+            if (w.friends[i].id == s.preyId) {
+                s.preyX = w.friends[i].x + width / 2;
+                found = true;
+            }
+        }
+        if (!found) {
+            s.ambushing = false;
+            return StartSit(s, now);  // gone off somewhere else
+        }
+        s.dir = s.preyX >= s.x + width / 2 ? 1 : -1;
+        // Close enough: no need to wait any longer.
+        if (fabs(s.preyX - (s.x + width / 2)) < width * 1.6 && s.untilMs > now) {
+            s.untilMs = now;
+        }
+        return s;
+    }
+    if (!CanAmbush(s.species) || w.stayStill || IsHurt(s, now) || s.needs.energy < 40 ||
+        now < s.huntCooldownUntilMs || s.toy.kind == ToyKind::Yarn ||
+        (s.activity != Activity::Sit && s.activity != Activity::Loaf &&
+         s.activity != Activity::Groom)) {
+        return s;
+    }
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double d = s.x - f.x;
+        bool comingMyWay = (f.walking || f.trotting) && !f.asleep && (d > 0) == (f.dir > 0) &&
+                           fabs(d) > width * 1.5 && fabs(d) < width * 4.5;
+        if (!comingMyWay) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 0.35 * s.me.playfulness * dtSeconds) {
+            s = StartCrouchAt(s, w, now, f.x + width / 2, false);
+            s.untilMs = now + 2500;  // waits for them, pounces sooner once close
+            s.ambushing = true;
+            s.preyId = f.id;
+            s.preyX = f.x + width / 2;
+            return s;
+        }
+    }
+    return s;
+}
+
 // Tag: when a friend comes running at this pet, it runs off too (after its
 // own reflex, and only if it's in the mood).
 inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
@@ -8839,6 +8948,11 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
     bool canAnswer = w.noseBoops && (IsPastime(s.activity) || s.activity == Activity::Purr ||
                       s.activity == Activity::Meow) &&
                      now >= s.answerCooldownUntilMs;
+    s = AmbushFriends(s, w, now, dtSeconds);
+    if (s.activity == Activity::Crouch || s.activity == Activity::Startle ||
+        s.pouncedAtMs == now) {
+        return s;
+    }
     for (int i = 0; w.meetFriends && canAnswer && i < w.friendCount; i++) {
         const FriendView& f = w.friends[i];
         double d = s.x - f.x;
@@ -9492,6 +9606,7 @@ struct Settings {
     bool noseBoops;
     bool playTag;
     bool napTogether;
+    bool pounceFriends;
     int butterfliesPerHour;
     bool gifts;
     bool catnip;
@@ -9575,6 +9690,7 @@ constexpr Settings kDefaultSettings = {
     .noseBoops = true,
     .playTag = true,
     .napTogether = true,
+    .pounceFriends = true,
     .butterfliesPerHour = (int)engine::kButterfliesPerHour,
     .gifts = true,
     .catnip = true,
@@ -9898,6 +10014,8 @@ constexpr Option kOptions[] = {
            L"meetFriends"),
     Toggle(kPageTogether, L"napTogether", &S::napTogether, L"Nap together",
            L"Curling up next to a sleeping friend", L"meetFriends"),
+    Toggle(kPageTogether, L"pounceFriends", &S::pounceFriends, L"Sneak attacks",
+           L"Cats and foxes pounce at a friend walking by", L"meetFriends"),
 
     Heading(kPageToys, L"Toys"),
     Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
@@ -12328,6 +12446,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.asleep = o.activity == engine::Activity::Sleep;
         f.trotting = o.activity == engine::Activity::Trot;
         f.greeting = o.activity == engine::Activity::Greet;
+        f.walking = o.activity == engine::Activity::Walk;
+        f.pouncing = o.activity == engine::Activity::Pounce && o.ambushing;
         f.species = o.species;
         f.dir = o.dir;
         f.id = other->index;
@@ -12352,6 +12472,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.noseBoops = set.noseBoops;
     w.playTag = set.playTag;
     w.napTogether = set.napTogether;
+    w.pounceFriends = set.pounceFriends;
     w.sleepOnSide = set.sleepOnSide;
     w.dozing = set.dozing;
     w.gifts = set.gifts;
