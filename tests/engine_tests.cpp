@@ -733,6 +733,18 @@ static void TestUnlockSaysHello() {
     CHECK(asleep.activity == Activity::WakeUp && asleep.greetPending);
     CatState held = engine::GreetUser(engine::OnPickUp(CatWith({80, 30, 50}), 0), 0);
     CHECK(held.activity == Activity::Held);
+    // Bunnies and ferrets hop for joy instead, awake or just woken.
+    for (int species : {3, 6}) {
+        CatState quiet = CatWith({80, 30, 50});
+        quiet.species = species;
+        quiet = engine::GreetUser(quiet, 0);
+        CHECK(quiet.activity == Activity::ChaseTail && quiet.anim == sprites::kBinky);
+        CatState woken = engine::StartSleep(CatWith({30, 20, 50}), 0, false);
+        woken.species = species;
+        woken = engine::GreetUser(woken, 0);
+        woken = engine::FinishWaking(woken, 5000);
+        CHECK(woken.activity == Activity::ChaseTail && !woken.greetPending);
+    }
 }
 
 static void TestRoamRange() {

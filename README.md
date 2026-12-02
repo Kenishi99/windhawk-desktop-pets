@@ -199,8 +199,8 @@ close it and it slips down, no harm done. Cats also stand up and scratch the
 side of a window or the edge of the screen.
 
 They notice Windows too: they look up when a new window opens, trot over to
-a taskbar button that flashes, say hello when you unlock the PC, and hide
-during fullscreen apps.
+a taskbar button that flashes, say hello when you unlock the PC (bunnies
+and ferrets hop for joy instead) and hide during fullscreen apps.
 
 ---
 

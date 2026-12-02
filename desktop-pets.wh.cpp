@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.19.5
+// @version         0.19.6
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -215,8 +215,8 @@ close it and it slips down, no harm done. Cats also stand up and scratch the
 side of a window or the edge of the screen.
 
 They notice Windows too: they look up when a new window opens, trot over to
-a taskbar button that flashes, say hello when you unlock the PC, and hide
-during fullscreen apps.
+a taskbar button that flashes, say hello when you unlock the PC (bunnies
+and ferrets hop for joy instead) and hide during fullscreen apps.
 
 ---
 
@@ -5112,6 +5112,9 @@ inline CatState StartStretch(CatState s, uint64_t now) {
 inline CatState FinishWaking(CatState s, uint64_t now) {
     if (s.greetPending) {
         s.greetPending = false;
+        if (s.species == 3 || s.species == 6) {
+            return StartChaseTail(s, now);  // a binky or a little war dance, you're back!
+        }
         return Enter(s, Activity::Meow, sprites::kMeow, false, now);
     }
     return StartSit(s, now);
@@ -8234,7 +8237,11 @@ inline CatState GreetUser(CatState s, uint64_t now) {
         s.greetPending = true;
         return s;
     }
-    return IsPastime(s.activity) ? StartMeow(s, now) : s;
+    if (!IsPastime(s.activity)) {
+        return s;
+    }
+    // Bunnies and ferrets hardly make a sound, they hop for joy instead.
+    return s.species == 3 || s.species == 6 ? StartChaseTail(s, now) : StartMeow(s, now);
 }
 
 inline CatState FirePendingEvent(CatState s, const World& w, uint64_t now) {
