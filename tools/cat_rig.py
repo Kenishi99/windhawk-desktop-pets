@@ -776,12 +776,129 @@ def catnip_frame():
     """A little cloth pouch of catnip, tied with a red ribbon, a few leaves
     poking out of the top."""
     layer = blank()
-    fill_ellipse(layer, 16.0, 28.2, 4.0, 2.9, "c")
-    fill_triangle(layer, (14.2, 26.4), (17.8, 26.4), (16.0, 24.4), "c")
-    layer = recolour(layer, "l", lambda x, y: y >= 30 or (x >= 19 and y >= 28))
+    fill_ellipse(layer, 16.0, 28.2, 4.0, 2.9, "t")
+    fill_triangle(layer, (14.2, 26.4), (17.8, 26.4), (16.0, 24.4), "t")
+    layer = recolour(layer, "u", lambda x, y: y >= 30 or (x >= 19 and y >= 28))
     layer = put(layer, [(14, 28), (17, 29), (15, 30)], "g")  # the leaf print
     layer = put(layer, [(15, 25), (16, 25), (17, 25)], "r")  # ribbon
     layer = put(layer, [(14, 24), (15, 23), (16, 23), (17, 22), (18, 23)], "g")  # leaves
+    return outlined(layer)
+
+
+# --- furniture ----------------------------------------------------------------
+# Drawn with the base colours (never the coat's). Pets sitting in the box or
+# lying in the bed get the "front" frame drawn over them.
+
+def box_layer(front_only):
+    layer = blank()
+    if not front_only:
+        fill_triangle(layer, (4.0, 18.0), (9.0, 18.0), (1.0, 13.5), "t")    # flaps
+        fill_triangle(layer, (23.0, 18.0), (28.0, 18.0), (31.0, 13.5), "t")
+        for y in range(17, 21):
+            for x in range(4, 28):
+                layer[y][x] = "u"  # inside, in the shade
+    for y in range(21, 32):
+        for x in range(4, 28):
+            layer[y][x] = "t"
+    for x in range(4, 28):
+        layer[21][x] = "l" if front_only or True else "t"  # the folded top edge
+    layer = put(layer, [(x, 25) for x in range(12, 20)], "u")  # tape
+    return layer
+
+
+def box_frame(front_only):
+    layer = box_layer(front_only)
+    out = outlined(layer)
+    if front_only:
+        # Only the front panel: no outline above it, so the pet doesn't look cut.
+        for x in range(CELL):
+            if out[20][x] == "k":
+                out[20][x] = "."
+    return out
+
+
+def bed_layer(front_only):
+    layer = blank()
+    if not front_only:
+        fill_ellipse(layer, 16.0, 28.0, 13.0, 5.6, "v")   # the rim, back
+        fill_ellipse(layer, 16.0, 28.6, 10.6, 3.0, "c")   # cushion
+    fill_ellipse(layer, 16.0, 31.0, 13.0, 3.4, "v")       # the rim, front
+    layer = recolour(layer, "p", lambda x, y: y == 29 and layer[y][x] == "v")
+    for y in range(CELL):
+        for x in range(CELL):
+            if front_only and y < 28:
+                layer[y][x] = "."
+    return layer
+
+
+def bed_frame(front_only):
+    out = outlined(bed_layer(front_only))
+    if front_only:
+        for x in range(CELL):
+            if out[27][x] == "k":
+                out[27][x] = "."
+    return out
+
+
+def cushion_frame():
+    layer = blank()
+    fill_ellipse(layer, 16.0, 28.8, 11.5, 3.0, "p")
+    layer = put(layer, [(x, 28) for x in range(8, 25, 2)], "w")  # stitching
+    layer = put(layer, [(4, 27), (27, 27), (4, 30), (27, 30)], "p")  # tassels
+    return outlined(layer)
+
+
+def post_frame():
+    layer = blank()
+    for y in range(4, 29):
+        for x in range(13, 19):
+            layer[y][x] = "u" if y % 3 == 0 else "t"  # sisal rope
+    for y in range(1, 4):
+        for x in range(9, 23):
+            layer[y][x] = "p"  # little platform on top
+    for y in range(28, 32):
+        for x in range(6, 26):
+            layer[y][x] = "u"
+    layer = put(layer, [(x, 28) for x in range(6, 26)], "t")
+    layer = put(layer, [(22, 4), (22, 5), (22, 6)], "r")  # a dangling pompom
+    layer = put(layer, [(21, 7), (22, 7), (23, 7), (22, 8)], "r")
+    return outlined(layer)
+
+
+def grass_frame(sway):
+    layer = blank()
+    for y in range(25, 32):
+        inset = 0 if y < 27 else (y - 26) // 2
+        for x in range(10 + inset, 22 - inset):
+            layer[y][x] = "u"
+    layer = put(layer, [(x, 25) for x in range(10, 22)], "t")
+    blades = [(11.5, 13.0), (13.5, 15.0), (15.5, 12.0), (17.5, 14.0), (19.5, 16.0), (14.5, 17.0)]
+    for i, (bx, top) in enumerate(blades):
+        lean = (sway if i % 2 == 0 else -sway) * 1.2
+        fill_stroke(layer, [(bx, 24.5), (bx + lean * 0.4, 20.0), (bx + lean, top)], 1.1, "g")
+    return outlined(layer)
+
+
+def tank_frame(fish_at):
+    layer = blank()
+    for y in range(11, 28):
+        for x in range(3, 29):
+            layer[y][x] = "a"
+    for y in range(28, 32):
+        for x in range(2, 30):
+            layer[y][x] = "u"  # the stand
+    layer = put(layer, [(x, 11) for x in range(3, 29)], "w")  # water line
+    layer = put(layer, [(5, 14), (5, 15), (5, 16), (6, 14)], "w")  # glass shine
+    layer = put(layer, [(x, 27) for x in range(3, 29)], "t")  # sand
+    fill_stroke(layer, [(24.5, 26.5), (23.5, 22.0), (24.5, 18.0)], 1.0, "g")  # weed
+    fill_stroke(layer, [(7.5, 26.5), (8.5, 21.0)], 1.0, "g")
+    fx, fy, facing = fish_at
+    fill_ellipse(layer, fx, fy, 2.4, 1.5, "o")
+    tail = fx - 2.6 * facing
+    fill_triangle(layer, (tail, fy), (tail - 1.8 * facing, fy - 1.6), (tail - 1.8 * facing, fy + 1.6), "o")
+    layer = put(layer, [(int(fx + 1.0 * facing), int(fy) - 1)], "b")
+    bubbles = [(12, 15), (12, 13)] if facing > 0 else [(19, 16), (20, 13)]
+    layer = put(layer, bubbles, "w")
     return outlined(layer)
 
 
@@ -900,6 +1017,17 @@ def animation_specs():
         ("gift", 1000, True, [F(gift_frame)]),
         ("catnip", 1000, True, [F(catnip_frame)]),
         ("sparkle", 260, True, [F(glyph_frame, SPARKLE_A), F(glyph_frame, SPARKLE_B)]),
+        ("box", 1000, True, [F(box_frame, False)]),
+        ("box_front", 1000, True, [F(box_frame, True)]),
+        ("bed", 1000, True, [F(bed_frame, False)]),
+        ("bed_front", 1000, True, [F(bed_frame, True)]),
+        ("cushion", 1000, True, [F(cushion_frame)]),
+        ("post", 1000, True, [F(post_frame)]),
+        ("grass", 900, True, [F(grass_frame, 0.0), F(grass_frame, 1.0), F(grass_frame, 0.0),
+                              F(grass_frame, -1.0)]),
+        ("tank", 700, True, [F(tank_frame, (10.0, 19.0, 1)), F(tank_frame, (14.0, 18.0, 1)),
+                             F(tank_frame, (18.0, 20.0, 1)), F(tank_frame, (21.0, 21.0, -1)),
+                             F(tank_frame, (17.0, 22.0, -1)), F(tank_frame, (13.0, 20.0, -1))]),
         ("dance", 150, True, [F(dance_frame, i) for i in range(8)]),
         ("note", 400, True, [F(glyph_frame, NOTE)]),
         ("fish", 1000, True, [F(glyph_frame, FISH_BUBBLE)]),

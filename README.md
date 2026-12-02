@@ -53,9 +53,11 @@ The tests write the synthesised sounds to `build/*.wav` so you can listen to the
 
 ## How it works
 
-- The mod hooks nothing. It starts a thread inside explorer that creates two small
-  layered windows owned by the taskbar (the cat and its toy) and draws them with
-  per-pixel alpha, so empty space stays click-through.
+- The mod hooks nothing. It starts a thread inside explorer that creates small
+  layered windows owned by the taskbar (each pet, its toy, and every piece of
+  furniture) and draws them with per-pixel alpha, so empty space stays
+  click-through. A pet sitting in the box or the bed gets the front of it drawn
+  over itself, so it looks like it's really inside.
 - `engine` is a pure state machine: needs (energy, boredom, affection) drift over
   time and weight what the cat does next; mouse, Windows events, music and meals
   interrupt it. Everything takes the time and a `World` snapshot as input, which is

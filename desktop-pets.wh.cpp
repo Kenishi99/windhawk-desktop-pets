@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.9.5
+// @version         0.10.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -67,6 +67,16 @@ Playing with it:
   sparkles. Every other pet smells it too, wakes up if it has to and comes
   running. Afterwards they're all very mellow, and it only works again after
   a 2 minute break, like with real cats. Click the pouch to put it away.
+- **Furniture**: put a cardboard box, a cosy bed, a soft cushion, a
+  scratching post, cat grass or a fish tank on the taskbar (settings, page
+  "Furniture"). Drag them along the taskbar to wherever you like. The pets
+  use them on their own: they hop into the box, knead the bed and curl up in
+  it (bumps heal faster there), loaf on the cushion, stretch up the post,
+  nibble the grass and watch the fish, with a swipe at the glass now and
+  then. To send one, right-click the furniture, or right-click the pet and
+  pick "Play with...", or just drop the pet onto it. A shy pet, or one
+  that's still cross with you, might say no the first time. If someone else
+  is using it, it waits its turn for a bit.
 
 It also notices Windows: it looks up (and sometimes jumps) when a new window
 opens, trots over to the taskbar buttons when one flashes, says hello when you unlock
@@ -276,6 +286,22 @@ fullscreen app.
   $description: 1 to 30, while a pet is awake
 - gifts: true
   $name: Leave gifts
+- furnBox: false
+  $name: "Furniture: cardboard box"
+  $description: Drag furniture along the taskbar to move it, right-click it to send a pet
+- furnBed: false
+  $name: "Furniture: cosy bed"
+- furnCushion: false
+  $name: "Furniture: soft cushion"
+- furnPost: false
+  $name: "Furniture: scratching post"
+- furnGrass: false
+  $name: "Furniture: cat grass"
+- furnTank: false
+  $name: "Furniture: fish tank"
+- useFurniture: true
+  $name: Pets use the furniture on their own
+  $description: Off means only when you send them
 - catnip: true
   $name: Catnip in the right-click menu
   $description: >-
@@ -988,9 +1014,12 @@ constexpr uint32_t kPalette[] = {
     0xFFE8475B,  // heart red
     0xFF9A9AA6,  // toy grey
     0xFF7A4FB5,  // witch purple
+    0xFFD6AA70,  // cardboard
+    0xFF9C6E40,  // wood
+    0xFF9ADCEB,  // water
 };
 
-constexpr int kFrameCount = 135;
+constexpr int kFrameCount = 151;
 
 // One past the last frame is the end of the data.
 constexpr uint16_t kFrameOffsets[] = {
@@ -1000,12 +1029,13 @@ constexpr uint16_t kFrameOffsets[] = {
     8080, 8310, 8399, 8482, 8565, 8648, 8883, 9117, 9351, 9585, 9820, 10066,
     10316, 10566, 10812, 11061, 11311, 11571, 11816, 12059, 12297, 12537, 12767, 13039,
     13305, 13579, 13845, 14085, 14327, 14409, 14488, 14727, 14992, 15245, 15342, 15429,
-    15532, 15634, 15733, 15837, 15930, 16024, 16270, 16526, 16785, 17052, 17294, 17559,
-    17818, 18078, 18162, 18268, 18368, 18469, 18574, 18839, 19107, 19376, 19648, 19894,
-    20141, 20377, 20617, 20860, 21097, 21180, 21257, 21341, 21583, 21826, 22082, 22333,
-    22579, 22823, 23075, 23216, 23364, 23597, 23799, 24033, 24210, 24388, 24569, 24803,
-    25021, 25187, 25360, 25526, 25692, 25843, 25993, 26140, 26384, 26635, 26859, 27108,
-    27358, 27584, 27838, 28082,
+    15532, 15634, 15733, 15837, 15930, 16024, 16157, 16256, 16357, 16434, 16548, 16722,
+    16928, 17132, 17338, 17550, 17721, 17892, 18064, 18235, 18410, 18584, 18830, 19086,
+    19345, 19612, 19854, 20119, 20378, 20638, 20722, 20828, 20928, 21029, 21134, 21399,
+    21667, 21936, 22208, 22454, 22701, 22937, 23177, 23420, 23657, 23740, 23817, 23901,
+    24143, 24386, 24642, 24893, 25139, 25383, 25635, 25776, 25924, 26157, 26359, 26593,
+    26770, 26948, 27129, 27363, 27581, 27747, 27920, 28086, 28252, 28403, 28553, 28700,
+    28944, 29195, 29419, 29668, 29918, 30144, 30398, 30642,
 };
 
 constexpr uint8_t kFrameData[] = {
@@ -1996,9 +2026,9 @@ constexpr uint8_t kFrameData[] = {
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0x00, 0x01, 0xF0, 0xC0, 0x11, 0x09, 0x01, 0xF0, 0xA0, 0x01, 0x19, 0x01, 0x09, 0x01, 0xF0, 0x80,
-    0x01, 0x09, 0x31, 0xF0, 0x90, 0x11, 0x2A, 0x01, 0xF0, 0x80, 0x01, 0x55, 0x01, 0xF0, 0x60, 0x01,
-    0x75, 0x01, 0xF0, 0x50, 0x01, 0x15, 0x09, 0x35, 0x04, 0x01, 0xF0, 0x50, 0x01, 0x45, 0x09, 0x05,
-    0x04, 0x01, 0xF0, 0x60, 0x11, 0x04, 0x09, 0x14, 0x11, 0xF0, 0x90, 0x31, 0xD0, 0x30, 0x01, 0xF0,
+    0x01, 0x09, 0x31, 0xF0, 0x90, 0x11, 0x2A, 0x01, 0xF0, 0x80, 0x01, 0x5D, 0x01, 0xF0, 0x60, 0x01,
+    0x7D, 0x01, 0xF0, 0x50, 0x01, 0x1D, 0x09, 0x3D, 0x0E, 0x01, 0xF0, 0x50, 0x01, 0x4D, 0x09, 0x0D,
+    0x0E, 0x01, 0xF0, 0x60, 0x11, 0x0E, 0x09, 0x1E, 0x11, 0xF0, 0x90, 0x31, 0xD0, 0x30, 0x01, 0xF0,
     0xD0, 0x01, 0x09, 0x01, 0xF0, 0xB0, 0x01, 0x09, 0x08, 0x09, 0x01, 0xF0, 0xB0, 0x01, 0x09, 0x01,
     0x10, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x08, 0x01, 0xF0, 0xB0, 0x01, 0x08, 0x09, 0x08, 0x01,
     0xF0, 0xB0, 0x01, 0x08, 0x01, 0xF0, 0xD0, 0x01, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
@@ -2011,6 +2041,166 @@ constexpr uint8_t kFrameData[] = {
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xC0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0x10, 0x01, 0xF0, 0x90, 0x01, 0x20, 0x01, 0x0D, 0x11, 0xF0, 0x50, 0x11, 0x0D, 0x01,
+    0x10, 0x01, 0x2D, 0x01, 0xF0, 0x30, 0x01, 0x2D, 0x01, 0x20, 0x01, 0x2D, 0xF1, 0x31, 0x2D, 0x01,
+    0x40, 0x01, 0xFE, 0x7E, 0x01, 0x50, 0x01, 0xFE, 0x7E, 0x01, 0x50, 0x01, 0xFE, 0x7E, 0x01, 0x50,
+    0x01, 0xFE, 0x7E, 0x01, 0x50, 0x01, 0xF4, 0x74, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01,
+    0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0x7D, 0x7E, 0x7D, 0x01, 0x50, 0x01,
+    0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD,
+    0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x20, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0x01, 0xF4, 0x74, 0x01, 0x50, 0x01, 0xFD, 0x7D,
+    0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0x7D, 0x7E, 0x7D,
+    0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01,
+    0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x50, 0x01, 0xFD, 0x7D, 0x01, 0x20,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xD0, 0x31, 0xF0, 0x50, 0x51, 0x3C,
+    0x51, 0xD0, 0x11, 0xFC, 0x11, 0x90, 0x11, 0xFC, 0x3C, 0x11, 0x60, 0x01, 0xFC, 0x7C, 0x01, 0x40,
+    0x01, 0x4C, 0xF5, 0x4C, 0x01, 0x30, 0x01, 0x2C, 0xF5, 0x35, 0x2C, 0x01, 0x30, 0x01, 0x1C, 0x15,
+    0xFC, 0x1C, 0x15, 0x1C, 0x01, 0x30, 0x01, 0xF6, 0x96, 0x01, 0x30, 0x01, 0xFC, 0x9C, 0x01, 0x30,
+    0x01, 0xFC, 0x9C, 0x01, 0x10, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x30, 0x21, 0xFC,
+    0x1C, 0x21, 0x60, 0x01, 0xF6, 0x76, 0x01, 0x40, 0x01, 0xFC, 0x9C, 0x01, 0x30, 0x01, 0xFC, 0x9C,
+    0x01, 0x10, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0x80, 0xD1, 0xC0, 0x01, 0x00, 0x21, 0xD6, 0x21, 0x00, 0x01, 0x60, 0x01,
+    0x06, 0x01, 0xF6, 0x36, 0x01, 0x06, 0x01, 0x60, 0x01, 0x26, 0x08, 0x06, 0x08, 0x06, 0x08, 0x06,
+    0x08, 0x06, 0x08, 0x06, 0x08, 0x06, 0x08, 0x06, 0x08, 0x06, 0x08, 0x16, 0x01, 0x70, 0x01, 0xF6,
+    0x56, 0x01, 0x60, 0x01, 0x06, 0x11, 0xF6, 0x16, 0x11, 0x06, 0x01, 0x60, 0x01, 0x10, 0x31, 0x96,
+    0x31, 0x10, 0x01, 0x30, 0x80, 0xD1, 0xF0, 0x00, 0x01, 0xD6, 0x01, 0xF0, 0x01, 0xD6, 0x01, 0xF0,
+    0x01, 0xD6, 0x01, 0xF0, 0x00, 0x31, 0x5D, 0x21, 0x0A, 0x01, 0xF0, 0x30, 0x01, 0x5D, 0x01, 0x00,
+    0x01, 0x0A, 0x01, 0xF0, 0x30, 0x01, 0x5E, 0x01, 0x00, 0x01, 0x0A, 0x01, 0xF0, 0x30, 0x01, 0x5D,
+    0x11, 0x2A, 0x01, 0xF0, 0x20, 0x01, 0x5D, 0x01, 0x00, 0x01, 0x0A, 0x01, 0xF0, 0x30, 0x01, 0x5E,
+    0x01, 0x10, 0x01, 0xF0, 0x40, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01,
+    0x5E, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5E,
+    0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5E, 0x01,
+    0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5E, 0x01, 0xF0,
+    0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5E, 0x01, 0xF0, 0x70,
+    0x01, 0x5D, 0x01, 0xF0, 0x70, 0x01, 0x5D, 0x01, 0xF0, 0x10, 0x61, 0x5E, 0x61, 0xA0, 0x01, 0xFD,
+    0x3D, 0x01, 0x90, 0x01, 0xFE, 0x3E, 0x01, 0x90, 0x01, 0xFE, 0x3E, 0x01, 0x90, 0x01, 0xFE, 0x3E,
+    0x01, 0x40, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xE0, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x09, 0x01, 0xF0,
+    0x80, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x11, 0xF0, 0x70, 0x01, 0x09, 0x21, 0x09, 0x01, 0x09,
+    0x01, 0xF0, 0x60, 0x01, 0x09, 0x01, 0x09, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x50, 0x01, 0x09,
+    0x01, 0x09, 0x01, 0x09, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01,
+    0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0,
+    0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29,
+    0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01,
+    0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01,
+    0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09,
+    0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x20, 0x01, 0xBD,
+    0x01, 0xF0, 0x10, 0x01, 0xBE, 0x01, 0xF0, 0x10, 0x01, 0xBE, 0x01, 0xF0, 0x20, 0x01, 0x9E, 0x01,
+    0xF0, 0x30, 0x01, 0x9E, 0x01, 0xF0, 0x40, 0x01, 0x7E, 0x01, 0xF0, 0x50, 0x01, 0x7E, 0x01, 0xA0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x09, 0x01, 0xF0, 0x80, 0x01,
+    0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x80, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0,
+    0x80, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0x10, 0x01, 0xF0, 0x50, 0x01, 0x09, 0x01, 0x00,
+    0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x19, 0x11, 0x09, 0x01, 0x00, 0x01,
+    0x09, 0x01, 0xF0, 0x40, 0x01, 0x19, 0x11, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01,
+    0x19, 0x11, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x30, 0x01, 0x29, 0x01, 0x29, 0x11, 0x09,
+    0x01, 0xF0, 0x30, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09,
+    0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01,
+    0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01,
+    0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x20, 0x01, 0xBD, 0x01, 0xF0, 0x10, 0x01,
+    0xBE, 0x01, 0xF0, 0x10, 0x01, 0xBE, 0x01, 0xF0, 0x20, 0x01, 0x9E, 0x01, 0xF0, 0x30, 0x01, 0x9E,
+    0x01, 0xF0, 0x40, 0x01, 0x7E, 0x01, 0xF0, 0x50, 0x01, 0x7E, 0x01, 0xA0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xE0, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x09, 0x01, 0xF0, 0x80, 0x01, 0x09, 0x01, 0x00, 0x01,
+    0x09, 0x11, 0xF0, 0x70, 0x01, 0x09, 0x21, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x60, 0x01, 0x09, 0x01,
+    0x09, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x50, 0x01, 0x09, 0x01, 0x09, 0x01, 0x09, 0x01, 0x09,
+    0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40,
+    0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01,
+    0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0,
+    0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29,
+    0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01,
+    0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01,
+    0x29, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x20, 0x01, 0xBD, 0x01, 0xF0, 0x10, 0x01, 0xBE, 0x01,
+    0xF0, 0x10, 0x01, 0xBE, 0x01, 0xF0, 0x20, 0x01, 0x9E, 0x01, 0xF0, 0x30, 0x01, 0x9E, 0x01, 0xF0,
+    0x40, 0x01, 0x7E, 0x01, 0xF0, 0x50, 0x01, 0x7E, 0x01, 0xA0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xD0, 0x01,
+    0xF0, 0xA0, 0x01, 0x10, 0x01, 0x09, 0x01, 0xF0, 0x80, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01,
+    0x10, 0x01, 0xF0, 0x50, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0,
+    0x40, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09,
+    0x01, 0x00, 0x01, 0x09, 0x01, 0x00, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x00, 0x01,
+    0x19, 0x11, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x00, 0x01, 0x19, 0x11, 0x09, 0x01, 0xF0,
+    0x40, 0x01, 0x09, 0x01, 0x00, 0x01, 0x19, 0x11, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x19, 0x01, 0x29,
+    0x01, 0x19, 0x01, 0xF0, 0x50, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40,
+    0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01,
+    0x09, 0x01, 0x09, 0x01, 0xF0, 0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x01, 0xF0,
+    0x40, 0x01, 0x09, 0x01, 0x29, 0x01, 0x09, 0x01, 0x09, 0x11, 0xF0, 0x20, 0x01, 0xBD, 0x01, 0xF0,
+    0x10, 0x01, 0xBE, 0x01, 0xF0, 0x10, 0x01, 0xBE, 0x01, 0xF0, 0x20, 0x01, 0x9E, 0x01, 0xF0, 0x30,
+    0x01, 0x9E, 0x01, 0xF0, 0x40, 0x01, 0x7E, 0x01, 0xF0, 0x50, 0x01, 0x7E, 0x01, 0xA0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0x20, 0xF1, 0x91, 0x40, 0x01, 0xF8, 0x98, 0x01, 0x30, 0x01, 0xFF, 0x9F, 0x01, 0x30,
+    0x01, 0x8F, 0x08, 0xFF, 0x01, 0x30, 0x01, 0x1F, 0x18, 0xFF, 0x5F, 0x01, 0x30, 0x01, 0x1F, 0x08,
+    0x5F, 0x08, 0xFF, 0x01, 0x30, 0x01, 0x1F, 0x08, 0xFF, 0x6F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09,
+    0x3F, 0x01, 0x30, 0x01, 0x2F, 0x02, 0x0F, 0x22, 0x07, 0xBF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x2F,
+    0x02, 0x0F, 0x32, 0xBF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30,
+    0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30,
+    0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30,
+    0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30,
+    0x01, 0xFD, 0x9D, 0x01, 0x20, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01,
+    0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x00, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0xF1, 0x91,
+    0x40, 0x01, 0xF8, 0x98, 0x01, 0x30, 0x01, 0xFF, 0x9F, 0x01, 0x30, 0x01, 0x8F, 0x08, 0xFF, 0x01,
+    0x30, 0x01, 0x1F, 0x18, 0xFF, 0x5F, 0x01, 0x30, 0x01, 0x1F, 0x08, 0x5F, 0x08, 0xFF, 0x01, 0x30,
+    0x01, 0x1F, 0x08, 0xFF, 0x6F, 0x01, 0x30, 0x01, 0x6F, 0x02, 0x0F, 0x22, 0x07, 0x7F, 0x09, 0x3F,
+    0x01, 0x30, 0x01, 0x6F, 0x02, 0x0F, 0x32, 0x7F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09,
+    0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09,
+    0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09,
+    0x4F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09,
+    0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFD, 0x9D, 0x01, 0x20,
+    0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01,
+    0xFE, 0xBE, 0x01, 0x00, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0xF1, 0x91, 0x40, 0x01, 0xF8, 0x98, 0x01,
+    0x30, 0x01, 0xFF, 0x9F, 0x01, 0x30, 0x01, 0x8F, 0x08, 0xFF, 0x01, 0x30, 0x01, 0x1F, 0x18, 0xFF,
+    0x5F, 0x01, 0x30, 0x01, 0x1F, 0x08, 0x5F, 0x08, 0xFF, 0x01, 0x30, 0x01, 0x1F, 0x08, 0xFF, 0x6F,
+    0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30,
+    0x01, 0xAF, 0x02, 0x0F, 0x22, 0x07, 0x3F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0x4F, 0x02,
+    0x0F, 0x32, 0x2F, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01,
+    0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01,
+    0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01,
+    0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFD, 0x9D, 0x01, 0x20, 0x01, 0xFE, 0xBE, 0x01,
+    0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x00,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0xF1, 0x91, 0x40, 0x01, 0xF8, 0x98, 0x01, 0x30, 0x01, 0xFF, 0x9F,
+    0x01, 0x30, 0x01, 0xFF, 0x0F, 0x08, 0x7F, 0x01, 0x30, 0x01, 0x1F, 0x18, 0xFF, 0x5F, 0x01, 0x30,
+    0x01, 0x1F, 0x08, 0xFF, 0x6F, 0x01, 0x30, 0x01, 0x1F, 0x08, 0xCF, 0x08, 0x8F, 0x01, 0x30, 0x01,
+    0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFF, 0x4F,
+    0x09, 0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0x9F, 0x02, 0x07, 0x12, 0x09, 0x02, 0x3F, 0x01, 0x30,
+    0x01, 0x4F, 0x09, 0x9F, 0x32, 0x09, 0x02, 0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F,
+    0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F,
+    0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F,
+    0x01, 0x30, 0x01, 0xFD, 0x9D, 0x01, 0x20, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01,
+    0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x00, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20,
+    0xF1, 0x91, 0x40, 0x01, 0xF8, 0x98, 0x01, 0x30, 0x01, 0xFF, 0x9F, 0x01, 0x30, 0x01, 0xFF, 0x0F,
+    0x08, 0x7F, 0x01, 0x30, 0x01, 0x1F, 0x18, 0xFF, 0x5F, 0x01, 0x30, 0x01, 0x1F, 0x08, 0xFF, 0x6F,
+    0x01, 0x30, 0x01, 0x1F, 0x08, 0xCF, 0x08, 0x8F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01,
+    0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01,
+    0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0x5F, 0x02, 0x07, 0x12, 0x0F, 0x02,
+    0x1F, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0x5F, 0x32, 0x0F, 0x02, 0x1F, 0x09, 0x4F, 0x01,
+    0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01,
+    0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01,
+    0x30, 0x01, 0xFD, 0x9D, 0x01, 0x20, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10,
+    0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x00, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
+    0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0x20, 0xF1,
+    0x91, 0x40, 0x01, 0xF8, 0x98, 0x01, 0x30, 0x01, 0xFF, 0x9F, 0x01, 0x30, 0x01, 0xFF, 0x0F, 0x08,
+    0x7F, 0x01, 0x30, 0x01, 0x1F, 0x18, 0xFF, 0x5F, 0x01, 0x30, 0x01, 0x1F, 0x08, 0xFF, 0x6F, 0x01,
+    0x30, 0x01, 0x1F, 0x08, 0xCF, 0x08, 0x8F, 0x01, 0x30, 0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30,
+    0x01, 0xFF, 0x4F, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x7F, 0x02, 0x07, 0x12, 0x0F, 0x02, 0x6F, 0x09,
+    0x3F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0x1F, 0x32, 0x0F, 0x02, 0x5F, 0x09, 0x4F, 0x01, 0x30, 0x01,
+    0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01,
+    0x4F, 0x09, 0xDF, 0x09, 0x4F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01,
+    0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01, 0x3F, 0x09, 0xFF, 0x09, 0x3F, 0x01, 0x30, 0x01,
+    0xFD, 0x9D, 0x01, 0x20, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x10, 0x01, 0xFE,
+    0xBE, 0x01, 0x10, 0x01, 0xFE, 0xBE, 0x01, 0x00, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0,
     0xF0, 0xF0, 0xF0, 0x40, 0x01, 0xF0, 0xA0, 0x01, 0x10, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x02,
     0x01, 0x00, 0x01, 0x02, 0x01, 0xF0, 0x80, 0x01, 0x06, 0x02, 0x01, 0x02, 0x06, 0x02, 0x01, 0xF0,
     0x70, 0x01, 0x02, 0x03, 0x02, 0x03, 0x12, 0x01, 0xF0, 0x60, 0x01, 0x62, 0x01, 0xF0, 0x60, 0x01,
@@ -2795,6 +2985,14 @@ enum Anim {
     kGift,
     kCatnip,
     kSparkle,
+    kBox,
+    kBoxFront,
+    kBed,
+    kBedFront,
+    kCushion,
+    kPost,
+    kGrass,
+    kTank,
     kDance,
     kNote,
     kFish,
@@ -2899,6 +3097,22 @@ constexpr cat::Anchor kFrameAnchors[kFrameCount] = {
     {16, 8, false},  // catnip
     {16, 8, false},  // sparkle
     {16, 8, false},  // sparkle
+    {16, 8, false},  // box
+    {16, 8, false},  // box_front
+    {16, 8, false},  // bed
+    {16, 8, false},  // bed_front
+    {16, 8, false},  // cushion
+    {16, 8, false},  // post
+    {16, 8, false},  // grass
+    {16, 8, false},  // grass
+    {16, 8, false},  // grass
+    {16, 8, false},  // grass
+    {16, 8, false},  // tank
+    {16, 8, false},  // tank
+    {16, 8, false},  // tank
+    {16, 8, false},  // tank
+    {16, 8, false},  // tank
+    {16, 8, false},  // tank
     {20, 8, true},  // dance
     {20, 7, true},  // dance
     {21, 6, true},  // dance
@@ -2988,28 +3202,36 @@ constexpr cat::AnimInfo kAnims[kAnimCount] = {
     {73, 1, 1000, true},  // gift
     {74, 1, 1000, true},  // catnip
     {75, 2, 260, true},  // sparkle
-    {77, 8, 150, true},  // dance
-    {85, 1, 400, true},  // note
-    {86, 1, 1000, true},  // fish
-    {87, 1, 1000, true},  // hat_witch
-    {88, 1, 1000, true},  // hat_santa
-    {89, 1, 1000, true},  // hat_party
-    {90, 4, 170, true},  // scratch_up
-    {94, 2, 110, false},  // rise
-    {96, 1, 130, false},  // turn
-    {97, 3, 220, true},  // eat
-    {100, 3, 1000, true},  // bowl
-    {103, 1, 140, false},  // blink
-    {104, 6, 1000, true},  // sit_idle
-    {110, 2, 1000, true},  // sleep_idle
-    {112, 3, 150, false},  // jump
-    {115, 3, 1000, true},  // loaf_idle
-    {118, 2, 120, false},  // settle
-    {120, 3, 1100, true},  // sleep_side
-    {123, 1, 260, false},  // sprawl
-    {124, 3, 1300, true},  // doze
-    {127, 6, 70, true},  // run
-    {133, 2, 220, false},  // boop
+    {77, 1, 1000, true},  // box
+    {78, 1, 1000, true},  // box_front
+    {79, 1, 1000, true},  // bed
+    {80, 1, 1000, true},  // bed_front
+    {81, 1, 1000, true},  // cushion
+    {82, 1, 1000, true},  // post
+    {83, 4, 900, true},  // grass
+    {87, 6, 700, true},  // tank
+    {93, 8, 150, true},  // dance
+    {101, 1, 400, true},  // note
+    {102, 1, 1000, true},  // fish
+    {103, 1, 1000, true},  // hat_witch
+    {104, 1, 1000, true},  // hat_santa
+    {105, 1, 1000, true},  // hat_party
+    {106, 4, 170, true},  // scratch_up
+    {110, 2, 110, false},  // rise
+    {112, 1, 130, false},  // turn
+    {113, 3, 220, true},  // eat
+    {116, 3, 1000, true},  // bowl
+    {119, 1, 140, false},  // blink
+    {120, 6, 1000, true},  // sit_idle
+    {126, 2, 1000, true},  // sleep_idle
+    {128, 3, 150, false},  // jump
+    {131, 3, 1000, true},  // loaf_idle
+    {134, 2, 120, false},  // settle
+    {136, 3, 1100, true},  // sleep_side
+    {139, 1, 260, false},  // sprawl
+    {140, 3, 1300, true},  // doze
+    {143, 6, 70, true},  // run
+    {149, 2, 220, false},  // boop
 };
 
 }  // namespace sprites
@@ -3143,6 +3365,9 @@ enum class Activity {
     Eat,
     Greet,                // nose to nose with another pet
     Sniff,                // sniffing your cursor
+    Hop,                  // into the box or bed, onto the cushion, and out
+    Nibble,               // at the cat grass
+    Watch,                // the fish in the tank
 };
 
 enum class ToyKind { None, Butterfly, Yarn, Gift, Bowl, Catnip };
@@ -3228,6 +3453,20 @@ struct Edge {
 
 constexpr int kMaxEdges = 24;
 
+// Furniture you put on the taskbar. x is the left edge of its sprite cell,
+// which is as wide as a pet's.
+enum class SpotKind { Box, Bed, Cushion, Post, Grass, Tank, Count };
+
+struct Spot {
+    int id;  // > 0, the same for the same thing
+    SpotKind kind;
+    double x;
+    int userId;    // the pet that's using it or on its way, -1 = free
+    double width;  // of its cell, px (0 = as wide as this pet's)
+};
+
+constexpr int kMaxSpots = (int)SpotKind::Count;
+
 constexpr int kMaxFriends = 7;
 
 // Where on the pet a click landed.
@@ -3295,6 +3534,11 @@ struct World {
     double butterfliesPerHour = kButterfliesPerHour;
     int nightStartHour = kNightStartHour;
     int nightEndHour = kNightEndHour;
+    // Furniture.
+    int spotCount = 0;
+    Spot spots[kMaxSpots] = {};
+    bool useFurniture = true;  // on their own, not just when you send them
+    int myId = 0;              // this pet's id, as friends see it
 };
 
 struct CatState {
@@ -3423,6 +3667,18 @@ struct CatState {
     bool nipPending;       // sniffing the pouch, then it kicks in
     uint64_t nipUntilMs;
     uint64_t nipRestUntilMs;  // catnip does nothing for a while afterwards
+    // Furniture.
+    int spotId;          // what it's going to or using, 0 = nothing
+    bool spotArrive;     // walking there
+    bool spotPending;    // you sent it while it was busy or asleep
+    bool inSpot;         // in the box or bed, on the cushion
+    double seatLift;     // px up while it's in or on something
+    double hopFromX, hopToX, hopFromLift, hopToLift;
+    uint64_t hopAirMs;   // when the crouch ends and the hop starts
+    uint64_t spotWaitUntilMs;  // waiting for someone else to finish
+    uint64_t spotRestUntilMs;  // had a go, something else for a bit
+    uint64_t saidNoAtMs;       // didn't feel like it when you asked
+    uint64_t nextBatMs;        // watching the fish: the next swipe at the glass
 };
 
 enum SleepPose { kCurledUp, kOnItsSide, kDozing };
@@ -3465,6 +3721,9 @@ inline const wchar_t* ActivityName(Activity a) {
         case Activity::Eat: return L"eat";
         case Activity::Greet: return L"greet";
         case Activity::Sniff: return L"sniff";
+        case Activity::Hop: return L"hop";
+        case Activity::Nibble: return L"nibble";
+        case Activity::Watch: return L"watch";
     }
     return L"?";
 }
@@ -3559,6 +3818,8 @@ inline bool IsPastime(Activity a) {
         case Activity::Knead:
         case Activity::ChaseTail:
         case Activity::ScratchUp:
+        case Activity::Nibble:
+        case Activity::Watch:
             return true;
         default:
             return false;
@@ -3591,6 +3852,8 @@ inline Needs RatesFor(Activity a) {
         case Activity::ChaseTail: return {-0.5, -6.0, 0.05};
         case Activity::Bat: return {-0.3, -5.0, 0.05};
         case Activity::Dance: return {-0.05, -3.0, -0.5};
+        case Activity::Nibble: return {0.05, -1.0, 0.05};
+        case Activity::Watch: return {0.0, -2.5, 0.05};
         default: return {0.0, 0.0, 0.05};
     }
 }
@@ -5164,6 +5427,378 @@ inline CatState StartSniff(CatState s, const World& w, uint64_t now) {
     return s;
 }
 
+// --- furniture -----------------------------------------------------------------
+//
+// A cardboard box to sit in, a bed to nap in, a cushion to loaf on, a
+// scratching post, cat grass and a fish tank. Pets use them on their own,
+// or when you send them. A shy pet, or one that's cross with you, might say
+// no the first time.
+
+struct SpotShape {
+    int left, right;  // the visible part of its cell, sprite px
+    int seat;         // how high a pet in or on it sits, sprite px (0 = beside it)
+    int anim;         // sprites::Anim
+    int front;        // drawn over a pet that's in it, -1 = none
+};
+
+inline SpotShape ShapeOf(SpotKind kind) {
+    switch (kind) {
+        case SpotKind::Box: return {4, 28, 2, sprites::kBox, sprites::kBoxFront};
+        case SpotKind::Bed: return {3, 29, 3, sprites::kBed, sprites::kBedFront};
+        case SpotKind::Cushion: return {4, 28, 4, sprites::kCushion, -1};
+        case SpotKind::Post: return {12, 20, 0, sprites::kPost, -1};
+        case SpotKind::Grass: return {10, 22, 0, sprites::kGrass, -1};
+        default: return {2, 30, 0, sprites::kTank, -1};
+    }
+}
+
+inline bool SitsIn(SpotKind kind) {
+    return ShapeOf(kind).seat > 0;
+}
+
+constexpr uint64_t kHopCrouchMs = 380;
+constexpr uint64_t kHopMs = 360;
+constexpr uint64_t kSpotWaitMs = 20000;
+constexpr uint64_t kSpotRestMinMs = 60000;
+constexpr uint64_t kSpotRestMaxMs = 150000;
+constexpr uint64_t kSaidNoRememberMs = 120000;
+
+inline const Spot* FindSpot(const World& w, int id) {
+    for (int i = 0; i < w.spotCount; i++) {
+        if (w.spots[i].id == id) {
+            return &w.spots[i];
+        }
+    }
+    return nullptr;
+}
+
+inline bool SpotFree(const Spot& spot, const World& w) {
+    return spot.userId < 0 || spot.userId == w.myId;
+}
+
+inline double SpotWidth(const Spot& spot, const World& w) {
+    return spot.width > 0 ? spot.width : CatWidth(w);
+}
+
+inline double SpotCentre(const Spot& spot, const World& w) {
+    return spot.x + SpotWidth(spot, w) / 2;
+}
+
+// Sprite px of the thing in px on the taskbar.
+inline double SpotPx(const Spot& spot, const World& w, double spritePx) {
+    return spritePx * SpotWidth(spot, w) / cat::kSpriteSize;
+}
+
+// Somewhere it can get to (inside the roaming range).
+inline bool SpotReachable(const Spot& spot, const World& w) {
+    double c = SpotCentre(spot, w) - CatWidth(w) / 2;
+    return c >= w.minX - CatWidth(w) * 0.3 && c <= MaxX(w) + CatWidth(w) * 0.3;
+}
+
+// Where the pet stands to use it: right on it, beside it facing it, or
+// with its paws up on the post.
+inline double SpotStand(const CatState& s, const Spot& spot, const World& w, int* facing) {
+    double width = CatWidth(w);
+    double centre = SpotCentre(spot, w);
+    double half = SpotWidth(spot, w) / 2;
+    double side = s.x + width / 2 <= centre ? -1.0 : 1.0;
+    double here = centre - width / 2;  // right on it
+    if (here + side * (half + width * 0.5) < w.minX ||
+        here + side * (half + width * 0.5) > MaxX(w)) {
+        side = -side;
+    }
+    *facing = side < 0 ? 1 : -1;
+    switch (spot.kind) {
+        case SpotKind::Box:
+        case SpotKind::Bed:
+        case SpotKind::Cushion: {
+            *facing = s.dir;
+            return Clamp(here, w.minX, MaxX(w));
+        }
+        case SpotKind::Post: {
+            Edge e = {spot.x + SpotPx(spot, w, side < 0 ? 12.5 : 19.5), *facing, 0, 0};
+            return Clamp(ScratchSpot(e, w), w.minX, MaxX(w));
+        }
+        case SpotKind::Grass:
+            return Clamp(here + side * (half + width * 0.12), w.minX, MaxX(w));
+        default:  // the tank: a step back, to see all of it
+            return Clamp(here + side * (half + width * 0.28), w.minX, MaxX(w));
+    }
+}
+
+// The nearest free one of these kinds (a bit mask of SpotKind) it could
+// walk to now.
+inline const Spot* SpotToUse(const CatState& s, const World& w, int kinds, uint64_t now) {
+    if (s.floor > 0 || w.stayStill || now < s.spotRestUntilMs) {
+        return nullptr;
+    }
+    const Spot* best = nullptr;
+    double bestDistance = 1e18;
+    for (int i = 0; i < w.spotCount; i++) {
+        const Spot& spot = w.spots[i];
+        if (!(kinds & (1 << (int)spot.kind)) || !SpotFree(spot, w) || !SpotReachable(spot, w)) {
+            continue;
+        }
+        double d = fabs(spot.x - s.x);
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = &spot;
+        }
+    }
+    return best;
+}
+
+inline CatState ForgetSpot(CatState s) {
+    s.spotId = 0;
+    s.spotArrive = false;
+    s.spotPending = false;
+    s.spotWaitUntilMs = 0;
+    s.inSpot = false;
+    s.seatLift = 0;
+    return s;
+}
+
+inline CatState StartHop(CatState s, const World& w, uint64_t now, double toX, double toLift) {
+    s.hopFromX = s.x;
+    s.hopToX = Clamp(toX, w.minX, MaxX(w));
+    s.hopFromLift = s.seatLift;
+    s.hopToLift = toLift;
+    s.dir = s.hopToX > s.x + 0.5 ? 1 : s.hopToX < s.x - 0.5 ? -1 : s.dir;
+    s = Enter(s, Activity::Hop, sprites::kCrouch, false, now);
+    s.hopAirMs = s.startMs + kHopCrouchMs;
+    return s;
+}
+
+// In it, on it or at it: what it does there.
+inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t now) {
+    s.spotArrive = false;
+    s.spotWaitUntilMs = 0;
+    int facing = s.dir;
+    double stand = SpotStand(s, spot, w, &facing);
+    switch (spot.kind) {
+        case SpotKind::Box:
+        case SpotKind::Bed:
+        case SpotKind::Cushion:
+            s.inSpot = true;  // the box front goes over it as it jumps in
+            return StartHop(s, w, now, stand, SpotPx(spot, w, ShapeOf(spot.kind).seat));
+        case SpotKind::Post:
+            s.x = stand;
+            s.dir = facing;
+            s = AddLove(s, w, 0.3, now);
+            return StartTimed(s, Activity::ScratchUp, sprites::kScratchUp, now, 3000, 6000);
+        case SpotKind::Grass:
+            s.x = stand;
+            s.dir = facing;
+            return StartTimed(s, Activity::Nibble, sprites::kEat, now, 3000, 5500);
+        default:
+            s.x = stand;
+            s.dir = facing;
+            s = StartTimed(s, Activity::Watch, sprites::kSitTail, now, 8000, 16000);
+            s.rng = NextRandom(s.rng);
+            s.nextBatMs = now + RandomBetween(s.rng, 1500, 4000);
+            return s;
+    }
+}
+
+// Off to it. When you sent it, it might say no (shy, or still cross).
+inline CatState GoToSpot(CatState s, const World& w, uint64_t now, const Spot& spot) {
+    s.spotId = spot.id;
+    s.spotPending = false;
+    int facing = s.dir;
+    double stand = SpotStand(s, spot, w, &facing);
+    if (fabs(stand - s.x) < 1.0 || (SitsIn(spot.kind) && fabs(stand - s.x) < CatWidth(w) * 1.2)) {
+        if (!SpotFree(spot, w)) {
+            s.spotWaitUntilMs = s.spotWaitUntilMs ? s.spotWaitUntilMs : now + kSpotWaitMs;
+            s.dir = SpotCentre(spot, w) >= s.x + CatWidth(w) / 2 ? 1 : -1;
+            return StartSit(s, now);
+        }
+        return UseSpot(s, spot, w, now);
+    }
+    if (SitsIn(spot.kind)) {
+        // Stops a little before it, to hop in from the side.
+        double side = s.x < stand ? -1.0 : 1.0;
+        stand = Clamp(stand + side * CatWidth(w) * 0.9, w.minX, MaxX(w));
+    }
+    s = StartWalkTo(s, w, now, stand, false);
+    s.spotArrive = true;
+    return s;
+}
+
+inline CatState ArriveAtSpot(CatState s, const World& w, uint64_t now) {
+    s.spotArrive = false;
+    const Spot* spot = FindSpot(w, s.spotId);
+    if (!spot || s.floor > 0) {
+        return StartSit(ForgetSpot(s), now);
+    }
+    if (!SpotFree(*spot, w)) {
+        if (!s.spotWaitUntilMs) {
+            s.spotWaitUntilMs = now + kSpotWaitMs;
+        }
+        s.dir = SpotCentre(*spot, w) >= s.x + CatWidth(w) / 2 ? 1 : -1;
+        return StartSit(s, now);  // waits its turn
+    }
+    return GoToSpot(s, w, now, *spot);
+}
+
+// Done with it: hops out to the side with more room.
+inline CatState LeaveSpot(CatState s, const World& w, uint64_t now) {
+    double width = CatWidth(w);
+    s.rng = NextRandom(s.rng);
+    double side = s.rng & 1 ? 1.0 : -1.0;
+    if (s.x + side * width * 0.9 < w.minX || s.x + side * width * 0.9 > MaxX(w)) {
+        side = -side;
+    }
+    s.rng = NextRandom(s.rng);
+    s.spotRestUntilMs = now + RandomBetween(s.rng, kSpotRestMinMs, kSpotRestMaxMs);
+    return StartHop(s, w, now, s.x + side * width * 0.9, 0);
+}
+
+// Things it may do while in the bed or box or on the cushion. Anything else
+// and it pops out first.
+inline bool StaysInSpot(Activity a) {
+    switch (a) {
+        case Activity::Sit:
+        case Activity::Loaf:
+        case Activity::LieDown:
+        case Activity::Sleep:
+        case Activity::WakeUp:
+        case Activity::Stretch:
+        case Activity::Yawn:
+        case Activity::Purr:
+        case Activity::Meow:
+        case Activity::Alert:
+        case Activity::Groom:
+        case Activity::Knead:
+        case Activity::Hop:
+            return true;
+        default:
+            return false;
+    }
+}
+
+inline CatState StepHop(CatState s, const World& w, uint64_t now) {
+    if (now < s.hopAirMs) {
+        return s;  // the wiggle first
+    }
+    if (s.anim != sprites::kJump) {
+        uint64_t air = s.hopAirMs;
+        s = Enter(s, Activity::Hop, sprites::kJump, false, now);
+        s.startMs = now;
+        s.leadCount = 0;
+        s.hopAirMs = air;
+    }
+    double t = Clamp((double)(now - s.hopAirMs) / kHopMs, 0.0, 1.0);
+    double arc = 4.0 * t * (1.0 - t) * 9.0 * w.scale;
+    s.x = s.hopFromX + (s.hopToX - s.hopFromX) * t;
+    s.seatLift = s.hopFromLift + (s.hopToLift - s.hopFromLift) * t + arc;
+    if (t < 1.0) {
+        return s;
+    }
+    s.x = s.hopToX;
+    s.seatLift = s.hopToLift;
+    if (s.hopToLift <= 0) {
+        return StartSit(ForgetSpot(s), now);  // out again
+    }
+    const Spot* spot = FindSpot(w, s.spotId);
+    if (!spot) {
+        return StartSit(ForgetSpot(s), now);
+    }
+    s = AddLove(s, w, 0.4, now);
+    switch (spot->kind) {
+        case SpotKind::Bed:
+            // Kneads the blanket, then curls up.
+            return w.kneading ? StartKnead(s, now, true) : StartLieDown(s, now, false);
+        case SpotKind::Cushion:
+            s = StartLoaf(s, now);
+            s.rng = NextRandom(s.rng);
+            s.untilMs = now + RandomBetween(s.rng, 8000, 16000);
+            return s;
+        default: {  // the box: if it fits, it sits
+            s = StartSit(s, now);
+            s.rng = NextRandom(s.rng);
+            s.untilMs = now + RandomBetween(s.rng, 6000, 12000);
+            return s;
+        }
+    }
+}
+
+inline CatState StepWatch(CatState s, uint64_t now) {
+    if (s.anim == sprites::kBat) {
+        if (CurrentAnimDone(s, now)) {
+            uint64_t until = s.untilMs;
+            s = Enter(s, Activity::Watch, sprites::kSit, false, now);
+            s.untilMs = until;
+        }
+        return s;
+    }
+    if (now >= s.untilMs) {
+        s.spotId = 0;
+        s.rng = NextRandom(s.rng);
+        s.spotRestUntilMs = now + RandomBetween(s.rng, kSpotRestMinMs, kSpotRestMaxMs);
+        return StartSit(s, now);
+    }
+    if (now >= s.nextBatMs) {
+        // A swipe at the glass.
+        uint64_t until = s.untilMs;
+        s = Enter(s, Activity::Watch, sprites::kBat, false, now);
+        s.untilMs = until;
+        s.rng = NextRandom(s.rng);
+        s.nextBatMs = now + RandomBetween(s.rng, 2500, 6000);
+    }
+    return s;
+}
+
+// You sent it: from the item's right-click menu, "Play with..." in its
+// popup, or by dropping it right onto the thing.
+inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotId) {
+    const Spot* spot = FindSpot(w, spotId);
+    if (!spot || s.floor > 0 || !SpotReachable(*spot, w)) {
+        return s;
+    }
+    bool shy = (w.loveEnabled && s.love < 20) || now < s.waryUntilMs;
+    s.rng = NextRandom(s.rng);
+    bool askedLately = s.saidNoAtMs && now - s.saidNoAtMs < kSaidNoRememberMs;
+    if (shy && !askedLately && s.rng % 100 < 60) {
+        // Not now, thanks: turns away and has a wash.
+        s.saidNoAtMs = now;
+        if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
+            return s;
+        }
+        s.dir = -s.dir;
+        return w.grooming ? StartGroom(s, now) : StartSit(s, now);
+    }
+    if (s.inSpot && s.spotId != spotId) {
+        s = LeaveSpot(s, w, now);
+        s.spotRestUntilMs = 0;
+        s.spotId = spotId;
+        s.spotPending = true;
+        s.inSpot = true;  // still in the old one until the hop is done
+        return s;
+    }
+    s = ForgetSpot(s);
+    s.spotId = spotId;
+    s.spotRestUntilMs = 0;
+    if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
+        s.spotPending = true;
+        return StartWakeUp(s, now);
+    }
+    if (!IsPastime(s.activity) && s.activity != Activity::Purr && s.activity != Activity::Meow &&
+        s.activity != Activity::Sniff) {
+        s.spotPending = true;  // as soon as it's free
+        return s;
+    }
+    return GoToSpot(s, w, now, *spot);
+}
+
+// Dropped onto it: it lands there and gets in (or starts using it).
+inline CatState OnDroppedOnSpot(CatState s, int spotId) {
+    s = ForgetSpot(s);
+    s.spotId = spotId;
+    s.spotPending = true;
+    s.spotRestUntilMs = 0;
+    return s;
+}
+
 // --- catnip ---------------------------------------------------------------------
 
 constexpr uint64_t kNipMinMs = 15000;
@@ -5251,6 +5886,7 @@ inline CatState CatnipTurn(CatState s, const World& w, uint64_t now) {
         return StartPurr(s, now, 2500);
     }
     s = StartDance(s, w, now);
+    s.effect = Effect::Sparkles;  // no music needed
     s.rng = NextRandom(s.rng);
     s.untilMs = now + RandomBetween(s.rng, 2500, 4500);
     return s;
@@ -5304,6 +5940,9 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         s.napOnArrival = false;
         return StartNap(s, now);
     }
+    if (s.inSpot && (s.catnipPending || OnCatnip(s, now))) {
+        return LeaveSpot(s, w, now);  // catnip beats any box
+    }
     if (s.catnipOnArrival) {
         return StartCatnipSniff(s, w, now);
     }
@@ -5318,6 +5957,40 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         s.nipUntilMs = 0;
         s.needs.energy = Clamp(s.needs.energy - 15.0, 0, kNeedMax);
         return StartLoaf(s, now);
+    }
+    // Furniture: you sent it, it's on its way, waiting its turn, or in it.
+    if (s.inSpot) {
+        if (s.spotPending) {
+            return LeaveSpot(s, w, now);  // off to the other thing you picked
+        }
+        s.rng = NextRandom(s.rng);
+        const Spot* in = FindSpot(w, s.spotId);
+        if (in && in->kind != SpotKind::Box && s.needs.energy < kTiredEnergy + 10 &&
+            s.rng % 100 < 70) {
+            return StartNap(s, now);  // so comfy
+        }
+        if (in && s.rng % 100 < 30) {
+            return s.rng % 2 ? StartLoaf(s, now) : (w.grooming ? StartGroom(s, now) : StartSit(s, now));
+        }
+        return LeaveSpot(s, w, now);
+    }
+    if (s.spotArrive) {
+        return ArriveAtSpot(s, w, now);
+    }
+    if (s.spotPending) {
+        const Spot* spot = FindSpot(w, s.spotId);
+        return spot && s.floor <= 0 ? GoToSpot(s, w, now, *spot) : StartSit(ForgetSpot(s), now);
+    }
+    if (s.spotWaitUntilMs) {
+        const Spot* spot = FindSpot(w, s.spotId);
+        if (spot && SpotFree(*spot, w)) {
+            return GoToSpot(s, w, now, *spot);
+        }
+        if (!spot || now >= s.spotWaitUntilMs) {
+            s = ForgetSpot(s);  // never mind
+        } else {
+            return StartSit(s, now);
+        }
     }
     if (n.energy < kExhaustedEnergy) {
         return StartLieDown(s, now, false);
@@ -5445,6 +6118,18 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         seekYou = 0;
     }
 
+    // Furniture it might fancy for no reason: the box, the fish, the grass.
+    const Spot* fancy = nullptr;
+    double visitSpot = 0;
+    if (w.useFurniture && canMove > 0 && !hurt) {
+        fancy = SpotToUse(s, w, 1 << (int)SpotKind::Box | 1 << (int)SpotKind::Tank |
+                                    1 << (int)SpotKind::Grass | 1 << (int)SpotKind::Cushion,
+                          now);
+        if (fancy) {
+            visitSpot = (5.0 + n.boredom * 0.12) * me.curiosity;
+        }
+    }
+
     // Pick() reports seeking you out as Purr; it never starts a purr itself.
     // Visiting is reported as Bat, napping together as Knead and tag as
     // Stretch, climbing as LookUp and getting down as Leap: they're only
@@ -5469,13 +6154,23 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         {Activity::LookUp, climb},
         {Activity::Leap, getDown},
         {Activity::ScratchUp, scratchEdge},
+        {Activity::Watch, visitSpot},
     };
     s.rng = NextRandom(s.rng);
     switch (Pick(options, s.rng)) {
         case Activity::Walk: return StartWalk(s, w, now, false);
         case Activity::Trot: return StartWalk(s, w, now, true);
         case Activity::Loaf: return StartLoaf(s, now);
-        case Activity::LieDown:
+        case Activity::LieDown: {
+            // A bed (or the cushion) if there is one, mostly.
+            const Spot* bed =
+                w.useFurniture && canMove > 0
+                    ? SpotToUse(s, w, 1 << (int)SpotKind::Bed | 1 << (int)SpotKind::Cushion, now)
+                    : nullptr;
+            s.rng = NextRandom(s.rng);
+            if (bed && s.rng % 100 < (bed->kind == SpotKind::Bed ? 75 : 40)) {
+                return GoToSpot(s, w, now, *bed);
+            }
             // Mostly naps at its favourite spot, if it has one and it's not
             // too far.
             s.rng = NextRandom(s.rng);
@@ -5486,8 +6181,16 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
                 return s;
             }
             return StartNap(s, now);
+        }
         case Activity::Groom: return StartGroom(s, now);
-        case Activity::Scratch: return StartScratch(s, now);
+        case Activity::Scratch: {
+            // The scratching post beats the floor.
+            const Spot* post = w.useFurniture && canMove > 0
+                                   ? SpotToUse(s, w, 1 << (int)SpotKind::Post, now)
+                                   : nullptr;
+            return post ? GoToSpot(s, w, now, *post) : StartScratch(s, now);
+        }
+        case Activity::Watch: return GoToSpot(s, w, now, *fancy);
         case Activity::ChaseTail: return StartChaseTail(s, now);
         case Activity::Purr:
             return StartWalkTo(s, w, now, w.cursorX - CatWidth(w) / 2, false);
@@ -5931,6 +6634,17 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         s.effect = Effect::Sparkles;
         s.effectStartMs = now;
     }
+    if (s.inSpot && (!StaysInSpot(s.activity) || !FindSpot(w, s.spotId))) {
+        s = ForgetSpot(s);  // picked up, startled, or the thing was put away
+    }
+    if (s.spotId && !s.inSpot && !s.spotArrive && !s.spotPending && !s.spotWaitUntilMs &&
+        s.activity != Activity::ScratchUp && s.activity != Activity::Nibble &&
+        s.activity != Activity::Watch && s.activity != Activity::Hop) {
+        s.spotId = 0;  // got distracted on the way
+    }
+    if (s.inSpot && s.activity == Activity::Sleep && IsHurt(s, now)) {
+        s.hurtUntilMs -= (uint64_t)(dtSeconds * 1000.0);  // heals faster in bed
+    }
 
     switch (s.activity) {
         case Activity::Walk:
@@ -5940,12 +6654,14 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             if (s.anim == sprites::kSitTail && CurrentAnimDone(s, now)) {
                 s = Enter(s, Activity::Sit, sprites::kSit, false, now);
             }
-            if ((s.catnipPending || s.nipUntilMs != 0) && now >= s.startMs + kNipPauseMs) {
+            if ((s.catnipPending || s.nipUntilMs != 0 || s.spotPending ||
+                 (s.spotWaitUntilMs && now >= s.startMs + 1000)) &&
+                now >= s.startMs + kNipPauseMs) {
                 return ChooseNext(s, w, now);
             }
             return now < s.untilMs ? s : ChooseNext(s, w, now);
         case Activity::Loaf:
-            if (s.catnipPending && now >= s.startMs + kNipPauseMs) {
+            if ((s.catnipPending || s.spotPending) && now >= s.startMs + kNipPauseMs) {
                 return ChooseNext(s, w, now);
             }
             return now < s.untilMs ? s : ChooseNext(s, w, now);
@@ -6096,7 +6812,28 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         case Activity::Leap:
             return StepLeap(s, now, w);
         case Activity::ScratchUp:
-            return now < s.untilMs ? s : StartSit(s, now);
+            if (now < s.untilMs) {
+                return s;
+            }
+            if (s.spotId) {
+                s.needs.boredom = Clamp(s.needs.boredom - 20.0, 0, kNeedMax);
+                s.rng = NextRandom(s.rng);
+                s.spotRestUntilMs = now + RandomBetween(s.rng, kSpotRestMinMs, kSpotRestMaxMs);
+                s.spotId = 0;
+            }
+            return StartSit(s, now);
+        case Activity::Hop:
+            return StepHop(s, w, now);
+        case Activity::Nibble:
+            if (now < s.untilMs) {
+                return s;
+            }
+            s.spotId = 0;
+            s.rng = NextRandom(s.rng);
+            s.spotRestUntilMs = now + RandomBetween(s.rng, kSpotRestMinMs, kSpotRestMaxMs);
+            return w.grooming ? StartGroom(s, now) : StartSit(s, now);  // licks its lips
+        case Activity::Watch:
+            return StepWatch(s, now);
         case Activity::Sniff:
             if (now < s.untilMs) {
                 return s;
@@ -6159,6 +6896,8 @@ inline const wchar_t* MoodName(const CatState& s) {
         case Activity::Eat: return L"eating";
         case Activity::Greet: return L"saying hi";
         case Activity::Sniff: return L"curious";
+        case Activity::Nibble: return L"munching";
+        case Activity::Watch: return L"fish TV";
         default: break;
     }
     if (s.toy.perched) return L"wearing a butterfly";
@@ -6904,6 +7643,13 @@ struct Settings {
     int butterfliesPerHour;
     bool gifts;
     bool catnip;
+    bool furnBox;
+    bool furnBed;
+    bool furnCushion;
+    bool furnPost;
+    bool furnGrass;
+    bool furnTank;
+    bool useFurniture;
     bool meowSound;
     bool purrSound;
     bool peekOverEdges;
@@ -6976,6 +7722,13 @@ constexpr Settings kDefaultSettings = {
     .butterfliesPerHour = (int)engine::kButterfliesPerHour,
     .gifts = true,
     .catnip = true,
+    .furnBox = false,
+    .furnBed = false,
+    .furnCushion = false,
+    .furnPost = false,
+    .furnGrass = false,
+    .furnTank = false,
+    .useFurniture = true,
     .meowSound = true,
     .purrSound = true,
     .peekOverEdges = true,
@@ -7060,6 +7813,7 @@ enum Page : int {
     kPageYou,
     kPageTogether,
     kPageToys,
+    kPageFurniture,
     kPageWindows,
     kPageAbout,
     kPageCount,
@@ -7085,6 +7839,8 @@ constexpr PageInfo kPages[kPageCount] = {
     {L"Together", L"Pets together", L"What they get up to when there's more than one.", 0xFF7CC4A0},
     {L"Toys & sounds", L"Toys, music and sounds", L"Butterflies, gifts, dancing and their voices.",
      0xFF8FD3E8},
+    {L"Furniture", L"Their furniture", L"Put things on the taskbar for them. Drag to move, right-click to send a pet.",
+     0xFFD6AA70},
     {L"Windows", L"Windows as furniture", L"Jumping onto windows, riding along and scratching edges.",
      0xFFF2A65A},
     {L"About", L"About Desktop Pets", L"Where the settings live, and bringing over a cat.",
@@ -7303,6 +8059,19 @@ constexpr Option kOptions[] = {
     Toggle(kPageToys, L"ignoreFullscreenAudio", &S::ignoreFullscreenAudio,
            L"Not from fullscreen apps", L"Like games, or a video in fullscreen",
            L"danceToMusic"),
+    Heading(kPageFurniture, L"On the taskbar"),
+    Toggle(kPageFurniture, L"furnBox", &S::furnBox, L"Cardboard box", L"If it fits, it sits"),
+    Toggle(kPageFurniture, L"furnBed", &S::furnBed, L"Cosy bed",
+           L"Their favourite nap spot, bumps heal faster in it"),
+    Toggle(kPageFurniture, L"furnCushion", &S::furnCushion, L"Soft cushion", L"For loafing"),
+    Toggle(kPageFurniture, L"furnPost", &S::furnPost, L"Scratching post",
+           L"Great for bored pets"),
+    Toggle(kPageFurniture, L"furnGrass", &S::furnGrass, L"Cat grass", L"Something to nibble on"),
+    Toggle(kPageFurniture, L"furnTank", &S::furnTank, L"Fish tank",
+           L"Hours of fun. For the cats, not the fish"),
+    Heading(kPageFurniture, L"Using it"),
+    Toggle(kPageFurniture, L"useFurniture", &S::useFurniture, L"On their own",
+           L"Off: only when you send them"),
     Heading(kPageToys, L"Sounds"),
     Toggle(kPageToys, L"sounds", &S::sounds, L"Sounds",
            L"Quiet during Do Not Disturb and fullscreen apps"),
@@ -7561,10 +8330,10 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
     L.portrait = {Px(k, 20), Px(k, 22), Px(k, 20 + 56), Px(k, 22 + 56)};
     L.appName = {L.portrait.r + Px(k, 12), Px(k, 28), side - Px(k, 8), Px(k, 50)};
     L.appSub = {L.appName.l, Px(k, 50), side - Px(k, 8), Px(k, 70)};
-    int navY = Px(k, 104);
+    int navY = Px(k, 100);
     for (int i = 0; i < kPageCount; i++) {
-        L.nav[i] = {Px(k, 12), navY, side - Px(k, 12), navY + Px(k, 38)};
-        navY += Px(k, 42);
+        L.nav[i] = {Px(k, 12), navY, side - Px(k, 12), navY + Px(k, 35)};
+        navY += Px(k, 38);
     }
 
     L.content = {side, 0, width, height};
@@ -7796,6 +8565,7 @@ enum MenuId : UINT {
     kMenuImport,
     kMenuSettings,
     kMenuCatnip,
+    kMenuPlayWith,
 };
 
 using prefs::kCoats;
@@ -7835,6 +8605,14 @@ struct ToyWindow {
     bool visible = false;
 };
 
+// The front of the box or the bed, drawn over a pet that's in it: where it
+// is on the pet's surface.
+struct FrontLayer {
+    int frame = -1;
+    POINT offset = {};  // the furniture's cell, from the pet's surface origin
+    int scale = 1;
+};
+
 struct CatWindow {
     int index = 0;  // 0 = the first cat, 1.. = its friends
     HWND hwnd = nullptr;
@@ -7871,6 +8649,7 @@ struct CatWindow {
     int renderedDir = 0;
     engine::EffectDraw renderedEffect = {-1, 0, 0};
     int renderedOverlay = 0;
+    FrontLayer renderedFront;
     engine::CatState state = {};
     engine::World world = {};
     MouseState mouse;
@@ -8682,6 +9461,222 @@ void Push(HWND hwnd, const Surface& surface, POINT dst, SIZE size, BYTE alpha = 
     }
 }
 
+// --- furniture on the taskbar ------------------------------------------------
+//
+// Each piece has its own little window, drawn in the base colours (the
+// coats don't paint the furniture). Where it stands is remembered as a
+// fraction of the taskbar's width, so it stays put when the screen changes.
+
+constexpr wchar_t kFurnitureWindowClass[] = L"WindhawkDesktopPetsFurniture";
+
+struct FurnitureInfo {
+    const wchar_t* key;   // furn.<key>.at in the mod's storage
+    const wchar_t* name;  // in menus
+    bool Settings::*on;
+    int defaultAt;  // per mille along the taskbar
+};
+
+constexpr FurnitureInfo kFurnitureInfo[engine::kMaxSpots] = {
+    {L"box", L"The box", &Settings::furnBox, 200},
+    {L"bed", L"The bed", &Settings::furnBed, 245},
+    {L"cushion", L"The cushion", &Settings::furnCushion, 290},
+    {L"post", L"The scratching post", &Settings::furnPost, 160},
+    {L"grass", L"The cat grass", &Settings::furnGrass, 330},
+    {L"tank", L"The fish tank", &Settings::furnTank, 115},
+};
+
+struct FurnitureWindow {
+    HWND hwnd = nullptr;
+    Surface surface;
+    int scale = 0;
+    int renderedFrame = -1;
+    POINT pos = {};
+    bool visible = false;
+    bool placed = false;
+    int at = 500;    // per mille along the taskbar
+    double x = 0;    // left edge of its cell, px from the taskbar's left
+    bool down = false;
+    bool dragging = false;
+    POINT downCursor = {};
+    double downX = 0;
+};
+
+FurnitureWindow g_furniture[engine::kMaxSpots];
+std::vector<uint32_t> g_baseAtlas;  // every frame in the base colours
+HINSTANCE g_instance = nullptr;
+
+constexpr int kFramePixels = cat::kSpriteSize * cat::kSpriteSize;
+
+bool DecodeBaseAtlas() {
+    g_baseAtlas.assign((size_t)sprites::kFrameCount * kFramePixels, 0);
+    for (int i = 0; i < sprites::kFrameCount; i++) {
+        uint16_t begin = sprites::kFrameOffsets[i];
+        uint16_t end = sprites::kFrameOffsets[i + 1];
+        if (!cat::DecodeRleFrame(sprites::kFrameData + begin, end - begin, sprites::kPalette,
+                                 std::size(sprites::kPalette),
+                                 g_baseAtlas.data() + (size_t)i * kFramePixels, kFramePixels)) {
+            g_baseAtlas.clear();
+            return false;
+        }
+    }
+    return true;
+}
+
+const uint32_t* BaseFrame(const CatWindow& c, int frame) {
+    return g_baseAtlas.empty() ? c.atlas[frame] : g_baseAtlas.data() + (size_t)frame * kFramePixels;
+}
+
+// Furniture is drawn at the first pet's size.
+int FurnitureScale() {
+    return g_petCount > 0 && g_pets[0] && g_pets[0]->scale > 0 ? g_pets[0]->scale : 1;
+}
+
+double FurnitureX(const FurnitureWindow& f, const RECT& taskbar) {
+    if (f.dragging) {
+        return f.x;
+    }
+    double room = (double)(taskbar.right - taskbar.left) - cat::kSpriteSize * FurnitureScale();
+    return room > 0 ? room * f.at / 1000.0 : 0.0;
+}
+
+// What the pets know about the furniture: where it is and who's using it.
+void FillSpots(engine::World& w, const CatWindow& c) {
+    w.spotCount = 0;
+    w.myId = c.index;
+    for (int i = 0; i < engine::kMaxSpots; i++) {
+        const FurnitureWindow& f = g_furniture[i];
+        if (!f.placed || !f.hwnd) {
+            continue;
+        }
+        engine::Spot& spot = w.spots[w.spotCount++];
+        spot.id = i + 1;
+        spot.kind = (engine::SpotKind)i;
+        spot.x = FurnitureX(f, c.taskbarRect);
+        spot.width = cat::kSpriteSize * FurnitureScale();
+        spot.userId = -1;
+        for (int j = 0; j < g_petCount; j++) {
+            const CatWindow* other = g_pets[j];
+            if (!other || other == &c || other->state.spotId != spot.id) {
+                continue;
+            }
+            spot.userId = other->index;
+        }
+    }
+}
+
+void HideFurniture() {
+    for (FurnitureWindow& f : g_furniture) {
+        if (f.visible) {
+            ShowWindow(f.hwnd, SW_HIDE);
+            f.visible = false;
+        }
+    }
+}
+
+// Draws every placed piece, from the first pet's tick.
+void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
+    int scale = c.scale;
+    if (scale < 1) {
+        return;
+    }
+    int side = cat::kSpriteSize * scale;
+    for (int i = 0; i < engine::kMaxSpots; i++) {
+        FurnitureWindow& f = g_furniture[i];
+        if (!f.hwnd) {
+            continue;
+        }
+        if (!f.placed) {
+            if (f.visible) {
+                ShowWindow(f.hwnd, SW_HIDE);
+                f.visible = false;
+            }
+            continue;
+        }
+        if (f.scale != scale) {
+            if (!CreateSurface(f.surface, side, side)) {
+                continue;
+            }
+            f.scale = scale;
+            f.renderedFrame = -1;
+        }
+        f.x = FurnitureX(f, taskbar);
+        engine::SpotShape shape = engine::ShapeOf((engine::SpotKind)i);
+        const cat::AnimInfo& anim = sprites::kAnims[shape.anim];
+        int frame = anim.firstFrame + cat::FrameInAnim(anim, now + (uint64_t)i * 777);
+        POINT dst = cat::ComputeWindowOrigin(taskbar, f.x, side);
+        bool repaint = frame != f.renderedFrame;
+        if (repaint) {
+            const uint32_t* src = BaseFrame(c, frame);
+            for (int y = 0; y < side; y++) {
+                const uint32_t* srcRow = src + (y / scale) * cat::kSpriteSize;
+                uint32_t* dstRow = f.surface.bits + y * side;
+                for (int x = 0; x < side; x++) {
+                    dstRow[x] = srcRow[x / scale];
+                }
+            }
+            GdiFlush();
+            f.renderedFrame = frame;
+        }
+        if (repaint || !f.visible) {
+            Push(f.hwnd, f.surface, dst, {side, side});
+        } else if (dst.x != f.pos.x || dst.y != f.pos.y) {
+            SetWindowPos(f.hwnd, nullptr, dst.x, dst.y, 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        f.pos = dst;
+        if (!f.visible) {
+            ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
+            f.visible = true;
+        }
+    }
+}
+
+FrontLayer FrontFor(const CatWindow& c, POINT petOrigin) {
+    FrontLayer front;
+    int id = c.state.spotId;
+    if (!c.state.inSpot || id < 1 || id > engine::kMaxSpots) {
+        return front;
+    }
+    const FurnitureWindow& f = g_furniture[id - 1];
+    engine::SpotShape shape = engine::ShapeOf((engine::SpotKind)(id - 1));
+    if (shape.front < 0 || !f.visible || f.scale < 1) {
+        return front;
+    }
+    front.frame = sprites::kAnims[shape.front].firstFrame;
+    front.offset = {f.pos.x - petOrigin.x, f.pos.y - petOrigin.y};
+    front.scale = f.scale;
+    return front;
+}
+
+void PaintFront(const CatWindow& c, const FrontLayer& front) {
+    if (front.frame < 0) {
+        return;
+    }
+    const uint32_t* src = BaseFrame(c, front.frame);
+    int width = cat::kCanvasWidth * c.scale;
+    int height = cat::kCanvasHeight * c.scale;
+    int side = cat::kSpriteSize * front.scale;
+    for (int y = 0; y < height; y++) {
+        int fy = y - front.offset.y;
+        if (fy < 0 || fy >= side) {
+            continue;
+        }
+        const uint32_t* srcRow = src + (fy / front.scale) * cat::kSpriteSize;
+        uint32_t* dstRow = c.surface.bits + y * width;
+        for (int x = 0; x < width; x++) {
+            int fx = x - front.offset.x;
+            if (fx < 0 || fx >= side) {
+                continue;
+            }
+            uint32_t px = srcRow[fx / front.scale];
+            if (px >> 24) {
+                dstRow[x] = px;
+            }
+        }
+    }
+    GdiFlush();
+}
+
 // Composes the 1x canvas and upscales it nearest-neighbour into the bitmap.
 // What gets drawn over the pet right now, packed into one number so a
 // change can be spotted: bit 0 plaster, bits 1-4 star phase, bits 8+ love bar.
@@ -9366,6 +10361,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.bumpsEnabled = set.bumps;
     w.learnRoutine = set.learnRoutine;
     w.meetFriends = set.meetFriends;
+    w.useFurniture = set.useFurniture;
+    FillSpots(w, c);
     w.friendCount = 0;
     for (int i = 0; i < g_petCount && w.friendCount < engine::kMaxFriends; i++) {
         const CatWindow* other = g_pets[i];
@@ -9535,12 +10532,18 @@ void Present(CatWindow& c, ULONGLONG now) {
                    effect.y != c.renderedEffect.y;
     int overlay = OverlayKey(c, now);
     repaint = repaint || overlay != c.renderedOverlay;
-    if (repaint) {
-        PaintCanvas(c, frame, facing, effect, overlay, now);
-    }
     POINT dst = cat::ComputeWindowOrigin(c.taskbarRect, c.state.x,
                                          cat::kCanvasHeight * c.scale);
-    dst.y -= (LONG)(c.state.lift + c.state.floor);
+    dst.y -= (LONG)(c.state.lift + c.state.floor + c.state.seatLift);
+    FrontLayer front = FrontFor(c, dst);
+    repaint = repaint || front.frame != c.renderedFront.frame ||
+              (front.frame >= 0 && (front.offset.x != c.renderedFront.offset.x ||
+                                    front.offset.y != c.renderedFront.offset.y));
+    if (repaint) {
+        PaintCanvas(c, frame, facing, effect, overlay, now);
+        PaintFront(c, front);
+        c.renderedFront = front;
+    }
     if (repaint || !c.visible) {
         Push(c.hwnd, c.surface, dst, {cat::kCanvasWidth * c.scale, cat::kCanvasHeight * c.scale},
              PetAlpha(c));
@@ -9581,7 +10584,7 @@ void PresentToy(CatWindow& c, ULONGLONG now) {
     dst.y -= (LONG)c.state.toy.lift;
     bool repaint = draw.frame != t.renderedFrame || draw.mirror != t.renderedMirror;
     if (repaint) {
-        const uint32_t* src = c.atlas[draw.frame];
+        const uint32_t* src = BaseFrame(c, draw.frame);
         for (int y = 0; y < side; y++) {
             const uint32_t* srcRow = src + (y / c.scale) * cat::kSpriteSize;
             uint32_t* dstRow = t.surface.bits + y * side;
@@ -9620,6 +10623,20 @@ void Tick(CatWindow& c) {
     dt = dt > kMaxStepSeconds ? kMaxStepSeconds : dt;
     c.lastTick = now;
 
+    if (c.index == 0) {
+        // The furniture stands on the taskbar floor: shown whenever a pet
+        // on the floor would be.
+        RECT floorRect = {};
+        double floor = c.state.floor;
+        c.state.floor = 0;
+        bool show = !c.locked && ShouldShow(c, &floorRect);
+        c.state.floor = floor;
+        if (show) {
+            PresentFurniture(c, floorRect, now);
+        } else {
+            HideFurniture();
+        }
+    }
     if (c.locked || !ShouldShow(c, &c.taskbarRect)) {
         SetCatVisible(c, false);
         SetTimerInterval(c, kHiddenIntervalMs);  // also when it started hidden
@@ -9727,10 +10744,13 @@ void OnMouseMove(CatWindow& c) {
     }
 }
 
+void DropOntoFurniture(CatWindow& c);
+
 void EndDrag(CatWindow& c) {
     if (c.mouse.dragging) {
         c.mouse.dragging = false;
         SetState(c, engine::OnDrop(c.state, c.world, GetTickCount64()));
+        DropOntoFurniture(c);
     }
     c.mouse.buttonDown = false;
 }
@@ -11412,6 +12432,233 @@ void RefreshSettingsWindow() {
     InvalidateRect(sw.hwnd, nullptr, FALSE);
 }
 
+// --- furniture: placing, moving, sending pets ------------------------------------
+
+void SendPetTo(CatWindow& c, int spotId) {
+    c.world = BuildWorld(c, 0);
+    SetState(c, engine::OnSendToSpot(c.state, c.world, GetTickCount64(), spotId));
+}
+
+// New windows go on top: the pets have to stay in front of the furniture.
+void RaisePets() {
+    for (int i = 0; i < g_petCount; i++) {
+        CatWindow* c = g_pets[i];
+        if (!c || !c->hwnd) {
+            continue;
+        }
+        if (c->toy.hwnd) {
+            SetWindowPos(c->toy.hwnd, HWND_TOP, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        SetWindowPos(c->hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+void StorageKey(wchar_t* out, size_t size, int i) {
+    swprintf(out, size, L"furn.%ls.at", kFurnitureInfo[i].key);
+}
+
+// Puts out what's switched on in the settings and puts away the rest.
+void SyncFurniture() {
+    if (g_petCount < 1 || !g_pets[0]) {
+        return;
+    }
+    const CatWindow& first = *g_pets[0];
+    bool made = false;
+    for (int i = 0; i < engine::kMaxSpots; i++) {
+        FurnitureWindow& f = g_furniture[i];
+        bool want = first.settings.*kFurnitureInfo[i].on;
+        if (want && !f.placed) {
+            wchar_t key[48];
+            StorageKey(key, std::size(key), i);
+            f.at = ClampInt(Wh_GetIntValue(key, kFurnitureInfo[i].defaultAt), 0, 1000);
+        }
+        f.placed = want;
+        if (want && !f.hwnd) {
+            DWORD exStyle = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+            HWND owner = first.taskbar;
+#ifdef WH_STANDALONE
+            exStyle |= WS_EX_TOPMOST;
+            owner = nullptr;
+#endif
+            f.hwnd = CreateWindowEx(exStyle, kFurnitureWindowClass, L"Desktop Pets Furniture",
+                                    WS_POPUP, 0, 0, 1, 1, owner, nullptr, g_instance,
+                                    (LPVOID)(INT_PTR)(i + 1));
+            if (!f.hwnd) {
+                Wh_Log(L"Furniture window failed: %u", GetLastError());
+                continue;
+            }
+            f.scale = 0;
+            made = true;
+        }
+    }
+    if (made) {
+        RaisePets();
+    }
+}
+
+void DestroyFurniture() {
+    for (FurnitureWindow& f : g_furniture) {
+        if (f.hwnd) {
+            DestroyWindow(f.hwnd);
+        }
+        FreeSurface(f.surface);
+        f = FurnitureWindow();
+    }
+}
+
+void PutAwayFurniture(int i) {
+    wchar_t key[24];
+    swprintf(key, std::size(key), L"furn%lc%ls", towupper(kFurnitureInfo[i].key[0]),
+             kFurnitureInfo[i].key + 1);
+    int index = prefs::FindOption(key);
+    if (index >= 0) {
+        StoreOption(index, 0);
+        ReloadAllSettings();
+        RefreshSettingsWindow();
+    }
+}
+
+void ShowFurnitureMenu(int i, HWND hwnd) {
+    HMENU menu = CreatePopupMenu();
+    if (!menu) {
+        return;
+    }
+    for (int j = 0; j < g_petCount; j++) {
+        const CatWindow* c = g_pets[j];
+        if (!c || !c->hwnd) {
+            continue;
+        }
+        wchar_t text[96];
+        swprintf(text, std::size(text), L"Send %ls", c->settings.catName);
+        AppendMenu(menu, MF_STRING | (c->state.floor > 0 ? MF_GRAYED : 0), 100 + j, text);
+    }
+    AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenu(menu, MF_STRING, 1, L"Put away");
+    UINT id = RunMenu(hwnd, menu);
+    if (id == 1) {
+        PutAwayFurniture(i);
+    } else if (id >= 100 && (int)id - 100 < g_petCount && g_pets[id - 100]) {
+        SendPetTo(*g_pets[id - 100], i + 1);
+    }
+}
+
+// "Play with..." from the pet's popup.
+void ShowPlayWithMenu(CatWindow& c) {
+    HMENU menu = CreatePopupMenu();
+    if (!menu) {
+        return;
+    }
+    for (int i = 0; i < engine::kMaxSpots; i++) {
+        if (g_furniture[i].placed && g_furniture[i].hwnd) {
+            AppendMenu(menu, MF_STRING, 1 + i, kFurnitureInfo[i].name);
+        }
+    }
+    UINT id = RunMenu(c.hwnd, menu);
+    if (id >= 1 && id <= (UINT)engine::kMaxSpots) {
+        SendPetTo(c, (int)id);
+    }
+}
+
+bool AnyFurniture() {
+    for (const FurnitureWindow& f : g_furniture) {
+        if (f.placed && f.hwnd) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Let go of a pet right over a piece of furniture: it gets in (or starts
+// using it) once it has landed.
+void DropOntoFurniture(CatWindow& c) {
+    POINT cursor;
+    if (!GetCursorPos(&cursor)) {
+        return;
+    }
+    for (int i = 0; i < engine::kMaxSpots; i++) {
+        const FurnitureWindow& f = g_furniture[i];
+        if (!f.placed || !f.visible || f.scale < 1) {
+            continue;
+        }
+        engine::SpotShape shape = engine::ShapeOf((engine::SpotKind)i);
+        int side = cat::kSpriteSize * f.scale;
+        LONG left = f.pos.x + shape.left * f.scale;
+        LONG right = f.pos.x + shape.right * f.scale;
+        if (cursor.x >= left && cursor.x < right && cursor.y >= f.pos.y - side &&
+            cursor.y < f.pos.y + side) {
+            SetState(c, engine::OnDroppedOnSpot(c.state, i + 1));
+            Wh_Log(L"Dropped onto %ls", kFurnitureInfo[i].key);
+            return;
+        }
+    }
+}
+
+LRESULT CALLBACK FurnitureWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == WM_NCCREATE) {
+        SetWindowLongPtr(hwnd, GWLP_USERDATA,
+                         (LONG_PTR)((CREATESTRUCT*)lParam)->lpCreateParams);
+    }
+    int i = (int)GetWindowLongPtr(hwnd, GWLP_USERDATA) - 1;
+    if (i < 0 || i >= engine::kMaxSpots) {
+        return DefWindowProc(hwnd, msg, wParam, lParam);
+    }
+    FurnitureWindow& f = g_furniture[i];
+    switch (msg) {
+        case WM_LBUTTONDOWN:
+            f.down = true;
+            GetCursorPos(&f.downCursor);
+            f.downX = f.x;
+            SetCapture(hwnd);
+            return 0;
+        case WM_MOUSEMOVE: {
+            if (!f.down || g_petCount < 1 || !g_pets[0]) {
+                return 0;
+            }
+            POINT cursor;
+            GetCursorPos(&cursor);
+            LONG dx = cursor.x - f.downCursor.x;
+            if (!f.dragging && (dx > 3 || dx < -3)) {
+                f.dragging = true;
+            }
+            if (f.dragging) {
+                const RECT& tb = g_pets[0]->taskbarRect;
+                double room = (double)(tb.right - tb.left) - cat::kSpriteSize * FurnitureScale();
+                f.x = room > 0 ? std::clamp(f.downX + dx, 0.0, room) : 0.0;
+                f.at = room > 0 ? (int)(f.x * 1000.0 / room + 0.5) : 0;
+                POINT dst = {tb.left + (LONG)f.x, f.pos.y};
+                SetWindowPos(hwnd, nullptr, dst.x, dst.y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                f.pos = dst;
+            }
+            return 0;
+        }
+        case WM_LBUTTONUP:
+            if (GetCapture() == hwnd) {
+                ReleaseCapture();  // finishes in WM_CAPTURECHANGED
+            }
+            return 0;
+        case WM_CAPTURECHANGED:
+            if (f.dragging) {
+                wchar_t key[48];
+                StorageKey(key, std::size(key), i);
+                Wh_SetIntValue(key, f.at);
+            }
+            f.down = false;
+            f.dragging = false;
+            return 0;
+        case WM_RBUTTONUP:
+            ShowFurnitureMenu(i, hwnd);
+            return 0;
+        case WM_SETCURSOR:
+            SetCursor(LoadCursor(nullptr, f.dragging ? IDC_SIZEWE : IDC_HAND));
+            return TRUE;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+    }
+    return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
 // A pouch of catnip in front of this pet. Every pet on the same taskbar
 // smells it after its own little delay and comes over.
 void GiveCatnip(CatWindow& c, ULONGLONG now) {
@@ -11448,6 +12695,7 @@ void ShowMenu(CatWindow& c) {
                 : PopupButton{kMenuYarn, L"Play with yarn", !asleep, false, 0xFFE0607E, {}},
         {kMenuButterfly, L"Let a butterfly in", !butterflyOut, false, 0xFF8FD3E8, {}},
         {kMenuCatnip, L"Give catnip", !nipOut, false, 0xFF6BBF59, {}},
+        {kMenuPlayWith, L"Play with...", c.state.floor <= 0 && !asleep, false, 0xFFD6AA70, {}},
         {kMenuMoveOver, L"Move over", !asleep && !staying, false, 0xFFB5D99C, {}},
         {kMenuStayHere, L"Stay here", !c.settings.stayStill, c.stayHere, 0xFF7CC4A0, {}},
         {kMenuHide, L"Hide for 1 hour", true, false, 0xFFC0B4BA, {}},
@@ -11456,7 +12704,8 @@ void ShowMenu(CatWindow& c) {
     };
     int count = 0;
     for (const PopupButton& b : buttons) {
-        if ((b.id == kMenuImport && c.index != 0) || (b.id == kMenuCatnip && !c.settings.catnip)) {
+        if ((b.id == kMenuImport && c.index != 0) || (b.id == kMenuCatnip && !c.settings.catnip) ||
+            (b.id == kMenuPlayWith && !AnyFurniture())) {
             continue;
         }
         buttons[count++] = b;
@@ -11509,6 +12758,9 @@ void ShowMenu(CatWindow& c) {
             break;
         case kMenuCatnip:
             GiveCatnip(c, now);
+            break;
+        case kMenuPlayWith:
+            ShowPlayWithMenu(c);
             break;
     }
 }
@@ -11832,6 +13084,7 @@ void ReloadAllSettings() {
         ApplyGhostStyle(c);
         c.scale = 0;  // force bitmap rebuild in case size changed
     }
+    SyncFurniture();
 }
 
 void FreePets() {
@@ -11934,6 +13187,19 @@ DWORD WINAPI CatThread(LPVOID) {
         Wh_Log(L"RegisterClassEx (settings) failed: %u", GetLastError());
     }
 
+    WNDCLASSEX furnitureClass = {sizeof(furnitureClass)};
+    furnitureClass.lpfnWndProc = FurnitureWndProc;
+    furnitureClass.hInstance = instance;
+    furnitureClass.lpszClassName = kFurnitureWindowClass;
+    furnitureClass.hCursor = LoadCursor(nullptr, IDC_HAND);
+    if (!RegisterClassEx(&furnitureClass)) {
+        Wh_Log(L"RegisterClassEx (furniture) failed: %u", GetLastError());
+    }
+    g_instance = instance;
+    if (!DecodeBaseAtlas()) {
+        Wh_Log(L"Sprite data is malformed (base colours)");
+    }
+
     UINT taskbarCreatedMsg = RegisterWindowMessage(L"TaskbarCreated");
     // Started only now: from here on every way out of this thread goes
     // through StopAudioWatcher(), so the audio thread can't outlive the mod.
@@ -11952,6 +13218,7 @@ DWORD WINAPI CatThread(LPVOID) {
             break;
         }
         g_hwnd = g_pets[0]->hwnd;
+        SyncFurniture();
         // Stop may have been requested while the windows were being created.
         if (WaitForSingleObject(g_stopEvent, 0) == WAIT_OBJECT_0) {
             SendMessage(g_pets[0]->hwnd, WM_CLOSE, 0, 0);
@@ -11966,6 +13233,7 @@ DWORD WINAPI CatThread(LPVOID) {
             SaveCat(*g_pets[i]);
             StopSounds(*g_pets[i]);
         }
+        DestroyFurniture();
         FreePets();
         taskbar = nullptr;  // look for the (new) taskbar again
     }
@@ -11978,6 +13246,7 @@ DWORD WINAPI CatThread(LPVOID) {
     UnregisterClass(kWindowClass, instance);
     UnregisterClass(kToyWindowClass, instance);
     UnregisterClass(kPopupWindowClass, instance);
+    UnregisterClass(kFurnitureWindowClass, instance);
     return 0;
 }
 

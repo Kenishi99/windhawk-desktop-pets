@@ -814,7 +814,11 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kGift) || InAnim(i, sprites::kNote) || InAnim(i, sprites::kFish) ||
             InAnim(i, sprites::kHatWitch) || InAnim(i, sprites::kHatSanta) ||
             InAnim(i, sprites::kHatParty) || InAnim(i, sprites::kBowl) ||
-            InAnim(i, sprites::kCatnip) || InAnim(i, sprites::kSparkle)) {
+            InAnim(i, sprites::kCatnip) || InAnim(i, sprites::kSparkle) ||
+            InAnim(i, sprites::kBox) || InAnim(i, sprites::kBoxFront) ||
+            InAnim(i, sprites::kBed) || InAnim(i, sprites::kBedFront) ||
+            InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
+            InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2400,6 +2404,129 @@ static void TestCatnipWakesSleepersAndCanBePutAway() {
     CHECK(giver.toy.kind == engine::ToyKind::None);
 }
 
+static engine::World FurnishedWorld() {
+    engine::World w = MakeWorld();
+    const engine::SpotKind kinds[] = {engine::SpotKind::Box, engine::SpotKind::Bed,
+                                      engine::SpotKind::Cushion, engine::SpotKind::Post,
+                                      engine::SpotKind::Grass, engine::SpotKind::Tank};
+    for (int i = 0; i < 6; i++) {
+        w.spots[i] = {i + 1, kinds[i], 100.0 + 150.0 * i, -1, 32};
+    }
+    w.spotCount = 6;
+    return w;
+}
+
+// Sent to each piece: it walks over and uses it the way it's meant.
+static void TestFurnitureGetsUsed() {
+    engine::World w = FurnishedWorld();
+    for (int id = 1; id <= 6; id++) {
+        CatState s = engine::OnSendToSpot(CatWith({60, 40, 50}, 10 + id, 480), w, 0, id);
+        CHECK(s.spotId == id);
+        bool hopped = false, used = false;
+        double maxSeat = 0;
+        uint64_t now = 0;
+        for (int i = 0; i < 40000 / 33; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+            hopped |= s.activity == Activity::Hop;
+            maxSeat = s.seatLift > maxSeat ? s.seatLift : maxSeat;
+            switch (id) {
+                case 1: used |= s.inSpot && s.activity == Activity::Sit && s.seatLift == 2; break;
+                case 2: used |= s.inSpot && s.activity == Activity::Sleep && s.seatLift == 3; break;
+                case 3: used |= s.inSpot && s.activity == Activity::Loaf && s.seatLift == 4; break;
+                case 4: used |= s.activity == Activity::ScratchUp && s.spotId == 4; break;
+                case 5: used |= s.activity == Activity::Nibble; break;
+                default: used |= s.activity == Activity::Watch; break;
+            }
+            if (s.inSpot && s.activity != Activity::Hop) {
+                CHECK(fabs(s.x + 16 - (w.spots[id - 1].x + 16)) < 1.0);  // right in it
+            }
+        }
+        CHECK(used);
+        CHECK(hopped == (id <= 3));
+        CHECK(maxSeat < 16);  // a little hop, not a leap
+        if (id == 4) {
+            CHECK(s.needs.boredom < 40);
+        }
+    }
+    // The box: after a while it hops out again and doesn't come right back.
+    CatState box = engine::OnSendToSpot(CatWith({90, 40, 50}, 3, 480), w, 0, 1);
+    uint64_t end = 0;
+    box = Run(box, w, 0, 120000, [](const CatState& c) { return c.spotRestUntilMs != 0 && !c.inSpot && c.activity != Activity::Hop; }, &end);
+    CHECK(!box.inSpot && box.seatLift == 0 && box.spotRestUntilMs > end);
+}
+
+// Somebody else is in the box: it waits next to it, then gives up.
+static void TestFurnitureBusyAndShy() {
+    engine::World w = FurnishedWorld();
+    w.spots[0].userId = 3;
+    CatState s = engine::OnSendToSpot(CatWith({60, 40, 50}, 4, 300), w, 0, 1);
+    bool waited = false;
+    uint64_t now = 0;
+    for (int i = 0; i < 50000 / 33; i++) {
+        now += 33;
+        s = engine::Step(s, now, 0.033, w);
+        waited |= s.spotWaitUntilMs != 0 && s.activity == Activity::Sit;
+        CHECK(!s.inSpot);
+    }
+    CHECK(waited);
+    CHECK(s.spotId == 0);  // gave up
+
+    // A shy pet may say no the first time, but not the second.
+    engine::World shyWorld = FurnishedWorld();
+    shyWorld.loveEnabled = true;
+    int saidNo = 0;
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        CatState shy = CatWith({60, 40, 50}, seed, 480);
+        shy.love = 5;
+        CatState first = engine::OnSendToSpot(shy, shyWorld, 1000, 2);
+        if (first.spotId == 0) {
+            saidNo++;
+            CHECK(first.saidNoAtMs == 1000);
+            CatState second = engine::OnSendToSpot(first, shyWorld, 5000, 2);
+            CHECK(second.spotId == 2);
+        }
+    }
+    CHECK(saidNo > 5 && saidNo < 40);
+
+    // Out of reach, or up on a window: nothing happens.
+    engine::World narrow = FurnishedWorld();
+    narrow.maxX = 300;
+    CHECK(engine::OnSendToSpot(CatWith({60, 40, 50}), narrow, 0, 6).spotId == 0);
+    CatState up = CatWith({60, 40, 50});
+    up.floor = 100;
+    CHECK(engine::OnSendToSpot(up, w, 0, 1).spotId == 0);
+}
+
+// Tired pets pick the bed by themselves, and get out when picked up.
+static void TestFurnitureOnTheirOwn() {
+    engine::World w = MakeWorld();
+    w.spots[0] = {1, engine::SpotKind::Bed, 600, -1, 32};
+    w.spotCount = 1;
+    int inBed = 0;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        CatState s = CatWith({20, 40, 50}, seed, 300);
+        s = Run(s, w, 0, 90000, [](const CatState& c) { return c.inSpot && c.activity == Activity::Sleep; });
+        inBed += s.inSpot && s.activity == Activity::Sleep;
+    }
+    CHECK(inBed >= 5);
+
+    w.useFurniture = false;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        CatState s = Run(CatWith({20, 40, 50}, seed, 300), w, 0, 60000, [](const CatState& c) { return c.spotId != 0; });
+        CHECK(s.spotId == 0);
+    }
+
+    // Dropped right onto it: hops in once it's down.
+    w.useFurniture = true;
+    CatState dropped = engine::OnDroppedOnSpot(CatWith({80, 40, 50}, 2, 600), 1);
+    dropped = Run(dropped, w, 0, 5000, [](const CatState& c) { return c.inSpot && c.activity != Activity::Hop; });
+    CHECK(dropped.inSpot && dropped.seatLift == 3);
+    CatState held = engine::OnPickUp(dropped, 6000);
+    held = engine::Step(held, 6033, 0.033, w);
+    CHECK(!held.inSpot && held.seatLift == 0 && held.spotId == 0);
+}
+
 static void TestTellsMusicFromTalking() {
     static cat::VoiceGuess g;
     g = {};
@@ -2534,6 +2661,9 @@ int main() {
     TestTellsMusicFromTalking();
     TestCatnipMakesEveryoneSilly();
     TestCatnipWakesSleepersAndCanBePutAway();
+    TestFurnitureGetsUsed();
+    TestFurnitureBusyAndShy();
+    TestFurnitureOnTheirOwn();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

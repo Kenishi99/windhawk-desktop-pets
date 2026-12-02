@@ -44,6 +44,9 @@ PALETTE = [
     ("r", 0xFFE8475B, "heart red"),
     ("y", 0xFF9A9AA6, "toy grey"),
     ("v", 0xFF7A4FB5, "witch purple"),
+    ("t", 0xFFD6AA70, "cardboard"),
+    ("u", 0xFF9C6E40, "wood"),
+    ("a", 0xFF9ADCEB, "water"),
 ]
 
 

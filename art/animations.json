@@ -545,6 +545,86 @@
     ]
   },
   {
+    "name": "box",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "box_front",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "bed",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "bed_front",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "cushion",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "post",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "grass",
+    "frames": 4,
+    "ms": 900,
+    "loop": true,
+    "anchors": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "name": "tank",
+    "frames": 6,
+    "ms": 700,
+    "loop": true,
+    "anchors": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
     "name": "dance",
     "frames": 8,
     "ms": 150,
