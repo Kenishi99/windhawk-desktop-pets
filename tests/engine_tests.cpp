@@ -3166,6 +3166,38 @@ static void TestTalkingToEachOther() {
           Activity::Meow);
 }
 
+// Tagging along: a friend strolls off, this pet follows it the same way,
+// but not one walking toward it, and not with the setting off.
+static void TestTaggingAlong() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    double width = engine::CatWidth(w);
+    w.friendCount = 1;
+    auto follow = [&](double fx, int fdir) {
+        w.friends[0] = {};
+        w.friends[0].x = fx;
+        w.friends[0].dir = fdir;
+        w.friends[0].walking = true;
+        w.friends[0].id = 1;
+        CatState c = engine::StartSit(CatWith({90, 50, 50}, 8, 400), 0);
+        c.untilMs = 120000;
+        c.me.curiosity = 1.3;
+        for (uint64_t now = 33; now < 60000 && c.activity != Activity::Walk; now += 33) {
+            c = engine::Step(c, now, 0.033, w);
+            if (c.activity != Activity::Sit && c.activity != Activity::Walk) {
+                c = engine::StartSit(c, now);
+                c.untilMs = now + 120000;
+            }
+        }
+        return c;
+    };
+    CatState c = follow(400 + width * 1.5, 1);
+    CHECK(c.activity == Activity::Walk && c.targetX > 400 + width * 1.5 && c.taggedAlongAtMs > 0);
+    CHECK(follow(400 + width * 1.5, -1).activity != Activity::Walk);  // coming this way
+    w.tagAlong = false;
+    CHECK(follow(400 + width * 1.5, 1).activity != Activity::Walk);
+}
+
 // The laser dot darts about, cats and dogs chase it and pounce, it's never
 // caught, a bunny only watches, and a click switches it off.
 static void TestLaserPointer() {
@@ -3332,6 +3364,7 @@ int main() {
     TestCatchingYawns();
     TestGroomingEachOther();
     TestTalkingToEachOther();
+    TestTaggingAlong();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

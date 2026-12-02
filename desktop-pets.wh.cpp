@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.18.1
+// @version         0.19.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -164,10 +164,11 @@ the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/groom.gif)
 
-Sitting side by side, one sometimes gives the other a good wash, and
-that one purrs along. And yawns are catching: when one yawns, the one
-sitting next to it often has to yawn too. When one meows or barks, a
-friend close by likes to answer.
+Sitting side by side, one sometimes gives the other a good wash, and that
+one purrs along. And yawns are catching: when one yawns, the one sitting
+next to it often has to yawn too. When one meows or barks, a friend close
+by likes to answer. And when one strolls past, another sometimes gets up
+and tags along behind it.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when
 it's happy and stays down on the taskbar. The fox yips and climbs like a
@@ -530,6 +531,9 @@ taskbar is hidden". Empty taskbar space stays click-through.
 - chatter: true
   $name: Talking to each other
   $description: When one meows or barks, a friend close by often answers
+- tagAlong: true
+  $name: Tagging along
+  $description: A pet sometimes gets up and follows a friend strolling past
 - learnRoutine: true
   $name: Learn when I'm usually around
   $description: Pets come to say hi at the times you usually pet them
@@ -3887,6 +3891,7 @@ constexpr uint64_t kYawnAgainMs = 90000;  // a caught yawn, at most this often
 constexpr uint64_t kGroomFriendAgainMs = 240000;
 constexpr uint64_t kFriendPurrMs = 2500;
 constexpr uint64_t kAnswerAgainMs = 45000;
+constexpr uint64_t kTagAlongAgainMs = 120000;
 constexpr uint32_t kKneadBeforeNapPercent = 40;
 constexpr uint32_t kKneadAfterPurrPercent = 30;
 // Toys.
@@ -4116,6 +4121,7 @@ struct World {
     bool catchYawns = true;
     bool groomFriends = true;
     bool chatter = true;
+    bool tagAlong = true;
     bool sleepOnSide = true;
     bool dozing = true;
     bool gifts = true;
@@ -4290,6 +4296,7 @@ struct CatState {
     bool groomingFriend;       // the grooming is for preyId, not itself
     uint64_t groomedFriendAtMs;
     uint64_t answeredAtMs;     // last time it meowed back at a friend
+    uint64_t taggedAlongAtMs;  // last time it followed a friend
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -8419,6 +8426,32 @@ inline CatState AnswerFriend(CatState s, const World& w, uint64_t now, double dt
     return s;
 }
 
+// Tagging along: a friend strolls past, going away from this pet, and it
+// gets up and follows for a bit, so they walk along one behind the other.
+inline CatState TagAlong(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !w.tagAlong || w.stayStill || IsHurt(s, now) ||
+        s.needs.energy < 45 || s.floor > 0 || s.inSpot ||
+        (s.taggedAlongAtMs != 0 && now - s.taggedAlongAtMs < kTagAlongAgainMs) ||
+        (s.activity != Activity::Sit && s.activity != Activity::Loaf)) {
+        return s;
+    }
+    double width = CatWidth(w);
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        double ahead = (f.x - s.x) * f.dir;  // > 0: it's walking away from us
+        if (!f.walking || f.floor > 0 || ahead < width * 0.8 || ahead > width * 2.5) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 0.12 * s.me.curiosity * dtSeconds) {
+            s.taggedAlongAtMs = now;
+            // Toward where the friend is going; it ends up just behind it.
+            return StartWalkTo(s, w, now, f.x + f.dir * width * 3, false);
+        }
+    }
+    return s;
+}
+
 // Grooming each other: a pet sitting right next to a friend licks it for a
 // bit, and the friend purrs along. Stops when the friend gets up.
 inline CatState GroomEachOther(CatState s, const World& w, uint64_t now, double dtSeconds) {
@@ -8492,6 +8525,10 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
     }
     s = AnswerFriend(s, w, now, dtSeconds);
     if (s.activity == Activity::Meow) {
+        return s;
+    }
+    s = TagAlong(s, w, now, dtSeconds);
+    if (s.activity == Activity::Walk) {
         return s;
     }
     Activity before = s.activity;
@@ -9159,6 +9196,7 @@ struct Settings {
     bool catchYawns;
     bool groomFriends;
     bool chatter;
+    bool tagAlong;
     int butterfliesPerHour;
     bool gifts;
     bool catnip;
@@ -9249,6 +9287,7 @@ constexpr Settings kDefaultSettings = {
     .catchYawns = true,
     .groomFriends = true,
     .chatter = true,
+    .tagAlong = true,
     .butterfliesPerHour = (int)engine::kButterfliesPerHour,
     .gifts = true,
     .catnip = true,
@@ -9583,6 +9622,8 @@ constexpr Option kOptions[] = {
            L"Licking a friend sitting right next to it", L"meetFriends"),
     Toggle(kPageTogether, L"chatter", &S::chatter, L"Talking to each other",
            L"A friend close by answers a meow or a bark", L"meetFriends"),
+    Toggle(kPageTogether, L"tagAlong", &S::tagAlong, L"Tagging along",
+           L"Following a friend that strolls past", L"meetFriends"),
 
     Heading(kPageToys, L"Toys"),
     Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
@@ -12109,6 +12150,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.catchYawns = set.catchYawns;
     w.groomFriends = set.groomFriends;
     w.chatter = set.chatter;
+    w.tagAlong = set.tagAlong;
     w.sleepOnSide = set.sleepOnSide;
     w.dozing = set.dozing;
     w.gifts = set.gifts;

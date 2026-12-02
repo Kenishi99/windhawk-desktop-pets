@@ -148,10 +148,11 @@ the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](art/readme/groom.gif)
 
-Sitting side by side, one sometimes gives the other a good wash, and
-that one purrs along. And yawns are catching: when one yawns, the one
-sitting next to it often has to yawn too. When one meows or barks, a
-friend close by likes to answer.
+Sitting side by side, one sometimes gives the other a good wash, and that
+one purrs along. And yawns are catching: when one yawns, the one sitting
+next to it often has to yawn too. When one meows or barks, a friend close
+by likes to answer. And when one strolls past, another sometimes gets up
+and tags along behind it.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when
 it's happy and stays down on the taskbar. The fox yips and climbs like a
