@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.15.2
+// @version         0.16.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -164,7 +164,8 @@ thrilled. Dogs ask for a game with a play bow.
 
 Sitting side by side, one sometimes gives the other a good wash, and
 that one purrs along. And yawns are catching: when one yawns, the one
-sitting next to it often has to yawn too.
+sitting next to it often has to yawn too. When one meows or barks, a
+friend close by likes to answer.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when it's
 happy and stays down on the taskbar. The fox yips and climbs like a cat.
@@ -518,6 +519,9 @@ taskbar is hidden". Empty taskbar space stays click-through.
 - groomFriends: true
   $name: Grooming each other
   $description: A pet sometimes licks a friend sitting right next to it, who purrs along
+- chatter: true
+  $name: Talking to each other
+  $description: When one meows or barks, a friend close by often answers
 - learnRoutine: true
   $name: Learn when I'm usually around
   $description: Pets come to say hi at the times you usually pet them
@@ -3528,6 +3532,7 @@ constexpr uint32_t kYawnChancePercent = 50;
 constexpr uint64_t kYawnAgainMs = 90000;  // a caught yawn, at most this often
 constexpr uint64_t kGroomFriendAgainMs = 240000;
 constexpr uint64_t kFriendPurrMs = 2500;
+constexpr uint64_t kAnswerAgainMs = 45000;
 constexpr uint32_t kKneadBeforeNapPercent = 40;
 constexpr uint32_t kKneadAfterPurrPercent = 30;
 // Toys.
@@ -3652,6 +3657,7 @@ struct FriendView {
     bool inviting;  // a dog's play bow
     bool yawning;
     bool groomingMe;  // licking the pet that's looking
+    bool meowing;
 };
 
 // The top edge of a window a pet can jump onto. x0/x1 are where the edge
@@ -3755,6 +3761,7 @@ struct World {
     bool pounceFriends = true;
     bool catchYawns = true;
     bool groomFriends = true;
+    bool chatter = true;
     bool sleepOnSide = true;
     bool dozing = true;
     bool gifts = true;
@@ -3927,6 +3934,7 @@ struct CatState {
     uint64_t yawnedAtMs;       // last yawn, so two pets don't keep setting each other off
     bool groomingFriend;       // the grooming is for preyId, not itself
     uint64_t groomedFriendAtMs;
+    uint64_t answeredAtMs;     // last time it meowed back at a friend
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -7986,6 +7994,30 @@ inline CatState CatchYawn(CatState s, const World& w, uint64_t now, double dtSec
     return s;
 }
 
+// Talking to each other: a friend nearby meows, and this pet often answers.
+// Each one answers at most every so often, so a chat is two or three meows.
+inline CatState AnswerFriend(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !w.chatter || w.stayStill ||
+        (s.answeredAtMs != 0 && now - s.answeredAtMs < kAnswerAgainMs) ||
+        (s.activity != Activity::Sit && s.activity != Activity::Loaf)) {
+        return s;
+    }
+    double width = CatWidth(w);
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        if (!f.meowing || fabs(s.x - f.x) > width * 5) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        if (RandomUnit(s.rng) < 1.5 * dtSeconds) {
+            s.answeredAtMs = now;
+            s.dir = f.x >= s.x ? 1 : -1;
+            return StartMeow(s, now);
+        }
+    }
+    return s;
+}
+
 // Grooming each other: a pet sitting right next to a friend licks it for a
 // bit, and the friend purrs along. Stops when the friend gets up.
 inline CatState GroomEachOther(CatState s, const World& w, uint64_t now, double dtSeconds) {
@@ -8055,6 +8087,10 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
     }
     s = CatchYawn(s, w, now, dtSeconds);
     if (s.activity == Activity::Yawn) {
+        return s;
+    }
+    s = AnswerFriend(s, w, now, dtSeconds);
+    if (s.activity == Activity::Meow) {
         return s;
     }
     Activity before = s.activity;
@@ -8720,6 +8756,7 @@ struct Settings {
     bool pounceFriends;
     bool catchYawns;
     bool groomFriends;
+    bool chatter;
     int butterfliesPerHour;
     bool gifts;
     bool catnip;
@@ -8808,6 +8845,7 @@ constexpr Settings kDefaultSettings = {
     .pounceFriends = true,
     .catchYawns = true,
     .groomFriends = true,
+    .chatter = true,
     .butterfliesPerHour = (int)engine::kButterfliesPerHour,
     .gifts = true,
     .catnip = true,
@@ -9139,6 +9177,8 @@ constexpr Option kOptions[] = {
            L"One yawns, a friend close by yawns too", L"meetFriends"),
     Toggle(kPageTogether, L"groomFriends", &S::groomFriends, L"Grooming each other",
            L"Licking a friend sitting right next to it", L"meetFriends"),
+    Toggle(kPageTogether, L"chatter", &S::chatter, L"Talking to each other",
+           L"A friend close by answers a meow or a bark", L"meetFriends"),
 
     Heading(kPageToys, L"Toys"),
     Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
@@ -11633,6 +11673,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.inviting = o.activity == engine::Activity::Alert && o.bowing;
         f.yawning = o.activity == engine::Activity::Yawn;
         f.groomingMe = o.groomingFriend && o.preyId == c.index;
+        f.meowing = o.activity == engine::Activity::Meow;
         f.species = o.species;
         f.dir = o.dir;
         f.id = other->index;
@@ -11660,6 +11701,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.pounceFriends = set.pounceFriends;
     w.catchYawns = set.catchYawns;
     w.groomFriends = set.groomFriends;
+    w.chatter = set.chatter;
     w.sleepOnSide = set.sleepOnSide;
     w.dozing = set.dozing;
     w.gifts = set.gifts;

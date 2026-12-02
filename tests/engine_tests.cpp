@@ -3109,6 +3109,40 @@ static void TestGroomingEachOther() {
     CHECK(off.activity == Activity::Sit);
 }
 
+// Talking to each other: a friend meows, this pet answers, facing it, and
+// doesn't answer again right away.
+static void TestTalkingToEachOther() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    double width = engine::CatWidth(w);
+    w.friendCount = 1;
+    w.friends[0] = {};
+    w.friends[0].x = 400 - width * 3;
+    w.friends[0].meowing = true;
+    w.friends[0].id = 1;
+    auto listen = [&](CatState c, uint64_t from, uint64_t ms) {
+        for (uint64_t now = from; now < from + ms && c.activity != Activity::Meow; now += 33) {
+            if (c.activity != Activity::Sit) {
+                c = engine::StartSit(c, now);
+                c.untilMs = now + 60000;
+            }
+            c = engine::Step(c, now + 33, 0.033, w);
+        }
+        return c;
+    };
+    CatState c = engine::StartSit(CatWith({90, 50, 50}, 6, 400), 0);
+    c.untilMs = 60000;
+    c = listen(c, 0, 4000);
+    CHECK(c.activity == Activity::Meow && c.dir == -1 && c.answeredAtMs > 0);
+    uint64_t at = c.answeredAtMs;
+    c = listen(engine::StartSit(c, at + 2000), at + 2000, 20000);
+    CHECK(c.activity != Activity::Meow);
+
+    w.chatter = false;
+    CHECK(listen(engine::StartSit(CatWith({90, 50, 50}, 6, 400), 0), 0, 4000).activity !=
+          Activity::Meow);
+}
+
 // The laser dot darts about, cats and dogs chase it and pounce, it's never
 // caught, a bunny only watches, and a click switches it off.
 static void TestLaserPointer() {
@@ -3274,6 +3308,7 @@ int main() {
     TestLaserPointer();
     TestCatchingYawns();
     TestGroomingEachOther();
+    TestTalkingToEachOther();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
