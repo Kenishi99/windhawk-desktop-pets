@@ -772,6 +772,25 @@ def gift_frame():
     return outlined(layer)
 
 
+def catnip_frame():
+    """A little cloth pouch of catnip, tied with a red ribbon, a few leaves
+    poking out of the top."""
+    layer = blank()
+    fill_ellipse(layer, 16.0, 28.2, 4.0, 2.9, "c")
+    fill_triangle(layer, (14.2, 26.4), (17.8, 26.4), (16.0, 24.4), "c")
+    layer = recolour(layer, "l", lambda x, y: y >= 30 or (x >= 19 and y >= 28))
+    layer = put(layer, [(14, 28), (17, 29), (15, 30)], "g")  # the leaf print
+    layer = put(layer, [(15, 25), (16, 25), (17, 25)], "r")  # ribbon
+    layer = put(layer, [(14, 24), (15, 23), (16, 23), (17, 22), (18, 23)], "g")  # leaves
+    return outlined(layer)
+
+
+SPARKLE_A = ["...g......", "..gwg.....", "...g......", ".......w..", "......wgw.",
+             ".......w.."]
+SPARKLE_B = [".......g..", "......gwg.", ".w.....g..", "wgw.......", ".w........",
+             ".........."]
+
+
 def dance_frame(step):
     """Bobbing to the beat, two beats per loop: the head dips to one side with
     a paw tapping, comes up, then dips to the other side."""
@@ -879,6 +898,8 @@ def animation_specs():
         ("butterfly", 120, True, [F(butterfly_frame, True), F(butterfly_frame, False)]),
         ("yarn", 1000, True, [F(yarn_frame, 0), F(yarn_frame, 1)]),
         ("gift", 1000, True, [F(gift_frame)]),
+        ("catnip", 1000, True, [F(catnip_frame)]),
+        ("sparkle", 260, True, [F(glyph_frame, SPARKLE_A), F(glyph_frame, SPARKLE_B)]),
         ("dance", 150, True, [F(dance_frame, i) for i in range(8)]),
         ("note", 400, True, [F(glyph_frame, NOTE)]),
         ("fish", 1000, True, [F(glyph_frame, FISH_BUBBLE)]),

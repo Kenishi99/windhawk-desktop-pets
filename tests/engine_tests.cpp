@@ -55,7 +55,7 @@ static bool IsAirborneFrame(int frame) {
     for (int anim : {sprites::kPounce, sprites::kDangle, sprites::kHeart, sprites::kAlert,
                      sprites::kZzz, sprites::kButterfly, sprites::kNote, sprites::kFish,
                      sprites::kHatWitch, sprites::kHatSanta, sprites::kHatParty, sprites::kJump,
-                     sprites::kRun}) {
+                     sprites::kRun, sprites::kSparkle}) {
         const cat::AnimInfo& info = sprites::kAnims[anim];
         if (frame >= info.firstFrame && frame < info.firstFrame + info.frameCount) {
             return true;
@@ -813,7 +813,8 @@ static void TestAnchorsAreOnTheHead() {
         if (InAnim(i, sprites::kButterfly) || InAnim(i, sprites::kYarn) ||
             InAnim(i, sprites::kGift) || InAnim(i, sprites::kNote) || InAnim(i, sprites::kFish) ||
             InAnim(i, sprites::kHatWitch) || InAnim(i, sprites::kHatSanta) ||
-            InAnim(i, sprites::kHatParty) || InAnim(i, sprites::kBowl)) {
+            InAnim(i, sprites::kHatParty) || InAnim(i, sprites::kBowl) ||
+            InAnim(i, sprites::kCatnip) || InAnim(i, sprites::kSparkle)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2324,6 +2325,81 @@ static void TestIgnoredApps() {
 }
 
 // Music keeps going, talking comes in bursts with pauses.
+// Catnip: the pet sniffs the pouch, rolls in it, goes silly for a while
+// (zoomies, rolling, purring, dancing) with sparkles, then mellows out.
+// A friend further away comes over after its own delay.
+static void TestCatnipMakesEveryoneSilly() {
+    engine::World w = MakeWorld();
+    w.zoomies = true;
+    w.loveEnabled = true;
+    CatState a = CatWith({80, 40, 50}, 3, 300);
+    CatState b = CatWith({80, 40, 50}, 9, 700);
+    double loveBefore = a.love;
+    a = engine::OnGiveCatnip(a, w, 0);
+    CHECK(a.toy.kind == engine::ToyKind::Catnip);
+    CHECK(engine::CurrentToyFrame(a, 0, 1).frame == sprites::kAnims[sprites::kCatnip].firstFrame);
+    b = engine::OnCatnipNearby(b, a.catnipX, 0, 0);
+    CHECK(b.pendingEvent == engine::kEventCatnip);
+
+    bool sniffedA = false, sniffedB = false, sparkles = false;
+    int silly[4] = {};  // trot, roll, purr, dance
+    uint64_t now = 0;
+    Activity lastA = a.activity;
+    double closestB = 1e9;
+    for (int i = 0; i < 70000 / 33; i++) {
+        now += 33;
+        a = engine::Step(a, now, 0.033, w);
+        b = engine::Step(b, now, 0.033, w);
+        sniffedA |= a.activity == Activity::Sniff;
+        sniffedB |= b.activity == Activity::Sniff;
+        sparkles |= a.effect == engine::Effect::Sparkles;
+        if (engine::OnCatnip(a, now) && a.activity != lastA) {
+            silly[0] += a.activity == Activity::Trot;
+            silly[1] += a.activity == Activity::RollOver;
+            silly[2] += a.activity == Activity::Purr;
+            silly[3] += a.activity == Activity::Dance;
+        }
+        lastA = a.activity;
+        if (b.activity == Activity::Sniff) {
+            double d = fabs(b.x + cat::kSpriteSize / 2.0 - a.catnipX);
+            closestB = d < closestB ? d : closestB;
+        }
+    }
+    CHECK(sniffedA && sniffedB);
+    CHECK(closestB < cat::kSpriteSize);  // walked over to the pouch first
+    CHECK(sparkles);
+    CHECK(silly[1] >= 1);
+    CHECK(silly[0] + silly[1] + silly[2] + silly[3] >= 4);
+    CHECK(a.nipRestUntilMs > 0 && b.nipRestUntilMs > 0);
+    CHECK(a.love > loveBefore);
+    CHECK(!engine::OnCatnip(a, now) && a.nipUntilMs == 0);  // worn off by now
+    CHECK(a.toy.kind == engine::ToyKind::None);  // the pouch is gone again
+
+    // Straight away again: just a sniff, nothing happens.
+    CatState again = engine::OnGiveCatnip(a, w, now);
+    again = Run(again, w, now, 8000, [](const CatState& s) { return s.nipUntilMs != 0; });
+    CHECK(again.nipUntilMs == 0);
+}
+
+static void TestCatnipWakesSleepersAndCanBePutAway() {
+    engine::World w = MakeWorld();
+    CatState s = engine::StartSleep(CatWith({60, 40, 50}, 5, 400), 0, false);
+    s = engine::OnCatnipNearby(s, 600, 0, 0);
+    s = Run(s, w, 0, 20000, [](const CatState& c) { return engine::OnCatnip(c, 0) || c.nipUntilMs; });
+    CHECK(s.nipUntilMs != 0);
+
+    // A pet up on a window can't get to a pouch on the taskbar: it sniffs
+    // the air where it is.
+    CatState up = CatWith({80, 40, 50}, 6, 200);
+    up.floor = 120;
+    up = engine::OnCatnipNearby(up, 800, 0, 0);
+    CHECK(up.catnipX < 0);
+
+    CatState giver = engine::OnGiveCatnip(CatWith({80, 40, 50}, 2, 300), w, 0);
+    giver = engine::OnToyClicked(giver, w, 10);
+    CHECK(giver.toy.kind == engine::ToyKind::None);
+}
+
 static void TestTellsMusicFromTalking() {
     static cat::VoiceGuess g;
     g = {};
@@ -2456,6 +2532,8 @@ int main() {
     TestSettingsLayout();
     TestIgnoredApps();
     TestTellsMusicFromTalking();
+    TestCatnipMakesEveryoneSilly();
+    TestCatnipWakesSleepersAndCanBePutAway();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -526,6 +526,25 @@
     ]
   },
   {
+    "name": "catnip",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      null
+    ]
+  },
+  {
+    "name": "sparkle",
+    "frames": 2,
+    "ms": 260,
+    "loop": true,
+    "anchors": [
+      null,
+      null
+    ]
+  },
+  {
     "name": "dance",
     "frames": 8,
     "ms": 150,
