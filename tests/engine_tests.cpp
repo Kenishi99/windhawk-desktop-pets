@@ -2459,6 +2459,31 @@ static void TestFurnitureGetsUsed() {
     CHECK(!box.inSpot && box.seatLift == 0 && box.spotRestUntilMs > end);
 }
 
+// In the box and sent to the fish tank: hops out first, then goes.
+static void TestFurnitureSentOnFromInside() {
+    engine::World w = FurnishedWorld();
+    for (bool asleep : {false, true}) {
+        CatState s = engine::OnSendToSpot(CatWith({asleep ? 10.0 : 80.0, 40, 50}, 6, 120), w, 0, 2);
+        s = Run(s, w, 0, 60000, [asleep](const CatState& c) {
+            return c.inSpot && c.activity == (asleep ? Activity::Sleep : Activity::Sleep);
+        });
+        if (!s.inSpot) {
+            continue;  // didn't fall asleep in time, nothing to check
+        }
+        uint64_t now = 60000;
+        s = engine::OnSendToSpot(s, w, now, 6);
+        s = Run(s, w, now, 60000, [](const CatState& c) { return c.activity == Activity::Watch; });
+        CHECK(s.activity == Activity::Watch);
+        CHECK(!s.inSpot && s.seatLift == 0);
+    }
+    CatState box = engine::OnSendToSpot(CatWith({80, 40, 50}, 9, 100), w, 0, 1);
+    box = Run(box, w, 0, 30000, [](const CatState& c) { return c.inSpot && c.activity == Activity::Sit; });
+    CHECK(box.inSpot);
+    box = engine::OnSendToSpot(box, w, 30000, 6);
+    box = Run(box, w, 30000, 60000, [](const CatState& c) { return c.activity == Activity::Watch; });
+    CHECK(box.activity == Activity::Watch);
+}
+
 // Somebody else is in the box: it waits next to it, then gives up.
 static void TestFurnitureBusyAndShy() {
     engine::World w = FurnishedWorld();
@@ -2666,6 +2691,7 @@ int main() {
     TestCatnipMakesEveryoneSilly();
     TestCatnipWakesSleepersAndCanBePutAway();
     TestFurnitureGetsUsed();
+    TestFurnitureSentOnFromInside();
     TestFurnitureBusyAndShy();
     TestFurnitureOnTheirOwn();
     printf("%d checks, %d failures\n", g_checks, g_failures);

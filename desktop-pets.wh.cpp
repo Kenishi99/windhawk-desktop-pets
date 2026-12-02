@@ -3728,6 +3728,7 @@ struct CatState {
     uint64_t spotRestUntilMs;  // had a go, something else for a bit
     uint64_t saidNoAtMs;       // didn't feel like it when you asked
     uint64_t nextBatMs;        // watching the fish: the next swipe at the glass
+    int nextSpotId;            // sent somewhere else while in something: after hopping out
 };
 
 enum SleepPose { kCurledUp, kOnItsSide, kDozing };
@@ -5579,8 +5580,9 @@ inline double SpotStand(const CatState& s, const Spot& spot, const World& w, int
 
 // The nearest free one of these kinds (a bit mask of SpotKind) it could
 // walk to now.
-inline const Spot* SpotToUse(const CatState& s, const World& w, int kinds, uint64_t now) {
-    if (s.floor > 0 || w.stayStill || now < s.spotRestUntilMs) {
+inline const Spot* SpotToUse(const CatState& s, const World& w, int kinds, uint64_t now,
+                             bool forNap = false) {
+    if (s.floor > 0 || w.stayStill || (now < s.spotRestUntilMs && !forNap)) {
         return nullptr;
     }
     const Spot* best = nullptr;
@@ -5749,7 +5751,15 @@ inline CatState StepHop(CatState s, const World& w, uint64_t now) {
     s.x = s.hopToX;
     s.seatLift = s.hopToLift;
     if (s.hopToLift <= 0) {
-        return StartSit(ForgetSpot(s), now);  // out again
+        int next = s.nextSpotId;
+        s = ForgetSpot(s);  // out again
+        s.nextSpotId = 0;
+        if (next) {
+            s.spotId = next;  // off to where you sent it
+            s.spotPending = true;
+            s.spotRestUntilMs = 0;
+        }
+        return StartSit(s, now);
     }
     const Spot* spot = FindSpot(w, s.spotId);
     if (!spot) {
@@ -5826,11 +5836,13 @@ inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotI
         return w.grooming ? StartGroom(s, now) : StartSit(s, now);
     }
     if (s.inSpot && s.spotId != spotId) {
+        if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
+            s.nextSpotId = spotId;
+            return StartWakeUp(s, now);  // gets up, then hops out and goes
+        }
         s = LeaveSpot(s, w, now);
         s.spotRestUntilMs = 0;
-        s.spotId = spotId;
-        s.spotPending = true;
-        s.inSpot = true;  // still in the old one until the hop is done
+        s.nextSpotId = spotId;
         return s;
     }
     s = ForgetSpot(s);
@@ -6026,8 +6038,10 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     }
     // Furniture: you sent it, it's on its way, waiting its turn, or in it.
     if (s.inSpot) {
-        if (s.spotPending) {
-            return LeaveSpot(s, w, now);  // off to the other thing you picked
+        if (s.nextSpotId) {
+            s = LeaveSpot(s, w, now);  // off to the other thing you picked
+            s.spotRestUntilMs = 0;
+            return s;
         }
         s.rng = NextRandom(s.rng);
         const Spot* in = FindSpot(w, s.spotId);
@@ -6230,14 +6244,18 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         case Activity::Loaf: return StartLoaf(s, now);
         case Activity::LieDown: {
             // A bed (or the cushion) if there is one, mostly.
+            bool furniture = w.useFurniture && canMove > 0;
             const Spot* bed =
-                w.useFurniture && canMove > 0
-                    ? SpotToUse(s, w, 1 << (int)SpotKind::Bed | 1 << (int)SpotKind::Cushion |
-                                          1 << (int)SpotKind::Tree, now)
-                    : nullptr;
+                furniture ? SpotToUse(s, w, 1 << (int)SpotKind::Bed, now, true) : nullptr;
+            const Spot* other = furniture ? SpotToUse(s, w, 1 << (int)SpotKind::Cushion |
+                                                                1 << (int)SpotKind::Tree, now, true)
+                                          : nullptr;
             s.rng = NextRandom(s.rng);
-            if (bed && s.rng % 100 < (bed->kind == SpotKind::Bed ? 75 : 40)) {
+            if (bed && s.rng % 100 < 85) {
                 return GoToSpot(s, w, now, *bed);
+            }
+            if (other && s.rng % 100 < 35) {
+                return GoToSpot(s, w, now, *other);
             }
             // Mostly naps at its favourite spot, if it has one and it's not
             // too far.
@@ -6704,6 +6722,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     }
     if (s.inSpot && (!StaysInSpot(s.activity) || !FindSpot(w, s.spotId))) {
         s = ForgetSpot(s);  // picked up, startled, or the thing was put away
+        if (s.nextSpotId) {
+            s.spotId = s.nextSpotId;  // still wants to go where you sent it
+            s.spotPending = true;
+            s.nextSpotId = 0;
+        }
     }
     if (s.spotId && !s.inSpot && !s.spotArrive && !s.spotPending && !s.spotWaitUntilMs &&
         s.activity != Activity::ScratchUp && s.activity != Activity::Nibble &&
@@ -6722,7 +6745,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             if (s.anim == sprites::kSitTail && CurrentAnimDone(s, now)) {
                 s = Enter(s, Activity::Sit, sprites::kSit, false, now);
             }
-            if ((s.catnipPending || s.nipUntilMs != 0 || s.spotPending ||
+            if ((s.catnipPending || s.nipUntilMs != 0 || s.spotPending || s.nextSpotId ||
                  (s.spotWaitUntilMs && now >= s.startMs + 1000)) &&
                 now >= s.startMs + kNipPauseMs) {
                 return ChooseNext(s, w, now);
@@ -12805,7 +12828,7 @@ void ShowMenu(CatWindow& c) {
                 : PopupButton{kMenuYarn, L"Play with yarn", !asleep, false, 0xFFE0607E, {}},
         {kMenuButterfly, L"Let a butterfly in", !butterflyOut, false, 0xFF8FD3E8, {}},
         {kMenuCatnip, L"Give catnip", !nipOut, false, 0xFF6BBF59, {}},
-        {kMenuPlayWith, L"Play with...", c.state.floor <= 0 && !asleep, false, 0xFFD6AA70, {}},
+        {kMenuPlayWith, L"Play with...", c.state.floor <= 0, false, 0xFFD6AA70, {}},
         {kMenuMoveOver, L"Move over", !asleep && !staying, false, 0xFFB5D99C, {}},
         {kMenuStayHere, L"Stay here", !c.settings.stayStill, c.stayHere, 0xFF7CC4A0, {}},
         {kMenuHide, L"Hide for 1 hour", true, false, 0xFFC0B4BA, {}},
