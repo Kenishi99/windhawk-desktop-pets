@@ -2664,24 +2664,27 @@ static void TestComesDownForCatnipAndFurniture() {
     }
 }
 
-// Dogs and bunnies skip the post and the cat tree and shrug at catnip; the
-// fox is in on all of it. Every animal still uses the rest.
+// Dogs and bunnies skip the post and the cat tree, raccoons and red pandas
+// just the post. Only cats and the fox go silly on catnip. Every animal still
+// uses the rest.
 static void TestAnimalsHaveTheirOwnWays() {
     engine::World w = FurnishedWorld();
     for (int species = 0; species < sprites::kSpeciesCount; species++) {
-        bool picky = species == 1 || species == 3;
+        bool picky = species == 1 || species == 3;           // dog, bunny
+        bool climber = species == 4 || species == 5;         // raccoon, red panda
+        bool nip = species == 0 || species == 2;             // cat, fox
         for (int id = 1; id <= 7; id++) {
             CatState s = CatWith({60, 40, 50}, 20 + id, 480);
             s.species = species;
             s = engine::OnSendToSpot(s, w, 0, id);
-            bool skips = picky && (id == 4 || id == 7);
+            bool skips = (picky && (id == 4 || id == 7)) || (climber && id == 4);
             CHECK((s.spotId == id) != skips);
         }
         CatState n = CatWith({80, 40, 50}, 31, 300);
         n.species = species;
         n = engine::OnGiveCatnip(n, w, 0);
         n = Run(n, w, 0, 10000, [](const CatState& c) { return c.nipUntilMs != 0; });
-        CHECK((n.nipUntilMs != 0) == !picky);
+        CHECK((n.nipUntilMs != 0) == nip);
     }
     // A dog coming at a bunny: it's off much more often than from a cat.
     int fromDog = 0, fromCat = 0;

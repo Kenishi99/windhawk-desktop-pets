@@ -1,7 +1,7 @@
 """Convert the sprite sheets into the generated block inside the mod.
 
-Reads art/cat_sheet.png, art/dog_sheet.png, art/fox_sheet.png and
-art/bunny_sheet.png (32x32 cells, one row per animation, the same rows in
+Reads art/cat_sheet.png and the other animals' sheets (art/<animal>_sheet.png,
+32x32 cells, one row per animation, the same rows in
 each) and art/animations.json, then rewrites everything between the
 BEGIN/END GENERATED SPRITES markers in desktop-pets.wh.cpp.
 
@@ -102,7 +102,7 @@ def camel(name):
     return "".join(part.capitalize() for part in name.split("_"))
 
 
-SPECIES = ["cat", "dog", "fox", "bunny"]  # same order as tools/cat_rig.py
+SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda"]  # same order as tools/cat_rig.py
 
 
 def sheet_path(species):

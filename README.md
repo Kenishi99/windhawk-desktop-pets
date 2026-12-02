@@ -4,7 +4,7 @@
 
 A Windhawk mod with little pixel-art pets that live on the Windows 11 taskbar.
 The orange cat to start with, plus up to 7 friends in six coats: more cats,
-dogs, foxes or bunnies.
+dogs, foxes, bunnies, raccoons or red pandas.
 
 This is based on [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
 by viraj-rgb. The cat, its art and most of what it does come from there.
@@ -31,7 +31,7 @@ and purr out loud (off by default).
 | Path | What |
 |---|---|
 | `desktop-pets.wh.cpp` | The mod. One file, as Windhawk requires. |
-| `art/cat_sheet.png`, `art/dog_sheet.png`, `art/fox_sheet.png`, `art/bunny_sheet.png`, `art/animations.json` | One sprite sheet per animal (same rows in each), the timings and head anchors. |
+| `art/cat_sheet.png`, `art/dog_sheet.png`, `art/fox_sheet.png`, `art/bunny_sheet.png`, `art/raccoon_sheet.png`, `art/panda_sheet.png`, `art/animations.json` | One sprite sheet per animal (same rows in each), the timings and head anchors. |
 | `tools/cat_rig.py` | Draws every frame from simple shapes and writes the sheet. Stop running it once you hand-edit the sheet. |
 | `tools/sprites_to_cpp.py` | Converts the sheet into the generated block inside the mod. Owns the palette. |
 | `tools/make_preview_gif.py` | Renders `art/preview.gif` from the sprite sheet. |
