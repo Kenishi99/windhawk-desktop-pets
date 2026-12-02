@@ -1291,7 +1291,11 @@ def animation_specs():
                                   F(sit_frame, head_dx=-1.4, head_dy=0.4),
                                   F(sit_frame, eyes="happy"),
                                   F(sit_frame, chest=0.5),
-                                  F(sit_frame, head_dy=1.6, head_dx=0.6)]),
+                                  F(sit_frame, head_dy=1.6, head_dx=0.6),
+                                  # Nose up, sniffing the air.
+                                  F(sit_frame, eyes="closed", head_dy=-1.6, head_dx=0.9),
+                                  # A tiny nudge forward: a bunny's twitching nose.
+                                  F(sit_frame, head_dx=0.45, head_dy=0.15)]),
         ("sleep_idle", 1000, True, [F(curled_frame, 0, tail_twitch=1.6),
                                     F(curled_frame, 1, ear="flick")]),
         ("jump", 150, False, [F(jump_frame, 0), F(jump_frame, 1), F(jump_frame, 2)]),
