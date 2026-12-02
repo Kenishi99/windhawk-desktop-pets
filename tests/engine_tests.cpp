@@ -2761,6 +2761,42 @@ static void TestBoxGameAndTreeBall() {
     }
 }
 
+// A dog plays with the yarn for a bit, then carries it over to where the
+// mouse pointer is, drops it there and waits. Cats never carry it.
+static void TestDogFetches() {
+    int fetched = 0;
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        for (int species : {0, 1}) {
+            engine::World w = MakeWorld();
+            w.cursorX = 800;
+            CatState s = CatWith({90, 80, 50}, seed, 200);
+            s.species = species;
+            s = engine::OnGiveYarn(s, w, 0);
+            bool carried = false, dropped = false;
+            uint64_t now = 0;
+            for (int i = 0; i < 40000 / 33 && !dropped; i++) {
+                now += 33;
+                s = engine::Step(s, now, 0.033, w);
+                if (s.toy.carried) {
+                    carried = true;
+                    CHECK(s.activity == Activity::Walk || s.activity == Activity::Trot);
+                    CHECK(fabs(s.toy.lift - 9.0) < 0.01 || fabs(s.toy.lift - 11.0) < 0.01);
+                } else if (carried) {
+                    dropped = true;
+                    CHECK(s.toy.lift == 0 && !s.fetching);
+                    CHECK(fabs(s.x + cat::kSpriteSize / 2.0 - 800) < 2.0 * cat::kSpriteSize);
+                }
+            }
+            if (species == 0) {
+                CHECK(!carried);
+            } else {
+                fetched += dropped;
+            }
+        }
+    }
+    CHECK(fetched >= 15);
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2868,6 +2904,7 @@ int main() {
     TestComesDownForCatnipAndFurniture();
     TestAnimalsHaveTheirOwnWays();
     TestBoxGameAndTreeBall();
+    TestDogFetches();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

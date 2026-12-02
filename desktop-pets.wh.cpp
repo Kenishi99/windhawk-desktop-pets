@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.11.1
+// @version         0.11.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -147,7 +147,9 @@ so renaming one starts it fresh.
 
 The animals: the cat does everything. The dog barks instead of meowing,
 pants when it's happy, stays down on the taskbar (no jumping onto windows)
-and leaves the scratching post and the cat tree to the cats. The fox yips,
+and leaves the scratching post and the cat tree to the cats. Give it the
+yarn and it fetches: it brings the ball to your mouse pointer and waits for
+you to click it again. The fox yips,
 climbs and loves catnip just like a cat. The bunny hops instead of walking,
 hardly makes a sound, skips the post and the tree too, and bolts when a dog
 comes running at it. Catnip does nothing for dogs and bunnies.
@@ -333,6 +335,9 @@ fullscreen app.
   $description: Ducks down, peeks over the edge and pops up again
 - treeBall: true
   $name: Swiping at the ball on the cat tree
+- fetch: true
+  $name: Dogs fetch the yarn
+  $description: A dog brings the yarn ball back to the mouse pointer and waits for you to click it again
 - catnip: true
   $name: Catnip in the right-click menu
   $description: >-
@@ -3589,6 +3594,7 @@ struct Toy {
     uint64_t perchUntilMs;
     bool empty;            // bowl: licked clean
     bool half;             // bowl: half eaten
+    bool carried;          // yarn: in a dog's mouth, being brought back
 };
 
 enum class Effect { None, Hearts, Alert, Zzz, Notes, Fish, Sparkles };
@@ -3742,6 +3748,7 @@ struct World {
     bool useFurniture = true;  // on their own, not just when you send them
     bool boxGame = true;       // hide and seek in the box
     bool treeBall = true;      // swiping at the ball on the cat tree
+    bool fetch = true;         // dogs bring the yarn back
     int myId = 0;              // this pet's id, as friends see it
 };
 
@@ -3885,6 +3892,7 @@ struct CatState {
     uint64_t spotRestUntilMs;  // had a go, something else for a bit
     uint64_t saidNoAtMs;       // didn't feel like it when you asked
     uint64_t nextBatMs;        // watching the fish: the next swipe at the glass
+    bool fetching;             // a dog bringing the yarn back to you
     bool batHigh;              // at the cat tree, swiping at the dangling ball
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
@@ -4845,6 +4853,9 @@ inline Toy StepToy(Toy t, double dtSeconds, const World& w, uint64_t now) {
             return t;
         }
         case ToyKind::Yarn: {
+            if (t.carried) {
+                return t;  // goes where the dog goes
+            }
             t.x += t.vx * dtSeconds;
             double slow = kYarnFrictionPerScale * w.scale * dtSeconds;
             t.vx = fabs(t.vx) <= slow ? 0.0 : t.vx - (t.vx > 0 ? slow : -slow);
@@ -4864,7 +4875,7 @@ inline Toy StepToy(Toy t, double dtSeconds, const World& w, uint64_t now) {
 
 // The cat notices toys while it has nothing better to do.
 inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
-    if (!IsPastime(s.activity) || s.needs.energy < kHuntMinEnergy) {
+    if (!IsPastime(s.activity) || s.needs.energy < kHuntMinEnergy || s.toy.carried) {
         return s;
     }
     double catWidth = CatWidth(w);
@@ -4931,6 +4942,30 @@ inline CatState ReactToToy(CatState s, const World& w, uint64_t now) {
     }
 }
 
+// A dog lets go of the yarn it was carrying.
+inline CatState DropYarn(CatState s) {
+    s.fetching = false;
+    if (s.toy.carried) {
+        s.toy.carried = false;
+        s.toy.lift = s.toy.baseLift;
+        s.toy.vx = 0;
+    }
+    return s;
+}
+
+// Carried in the mouth: right where the snout is.
+inline CatState CarryYarn(CatState s, const World& w) {
+    double sc = w.scale;
+    if (s.anim == sprites::kTurn) {  // facing you for a moment: in front
+        s.toy.x = s.x;
+        s.toy.lift = s.toy.baseLift + 11.0 * sc;
+        return s;
+    }
+    s.toy.x = s.x + (s.dir > 0 ? 12.5 : -13.0) * sc;
+    s.toy.lift = s.toy.baseLift + 9.0 * sc;
+    return s;
+}
+
 // The paw lands: the yarn rolls away.
 inline CatState HitYarn(CatState s, const World& w, uint64_t now) {
     s.batHit = true;
@@ -4952,6 +4987,20 @@ inline CatState FinishBat(CatState s, const World& w, uint64_t now) {
     }
     s.batsInRow++;
     s.rng = NextRandom(s.rng);
+    if (s.species == 1 && w.fetch && s.batsInRow >= 2 && !w.stayStill && s.toy.kind == ToyKind::Yarn) {
+        // A dog doesn't bat it about for long: it picks it up and brings it
+        // to you, then waits for the next throw.
+        s.batsInRow = 0;
+        s.toy.carried = true;
+        s.toy.vx = 0;
+        s.fetching = true;
+        double width = CatWidth(w);
+        double to = Clamp(w.cursorX - width / 2, w.minX, MaxX(w));
+        if (fabs(to - s.x) < width * 1.5) {
+            to = Clamp(s.x + (s.x > (w.minX + MaxX(w)) / 2 ? -1 : 1) * width * 3, w.minX, MaxX(w));
+        }
+        return CarryYarn(StartWalkTo(s, w, now, to, true), w);
+    }
     if (s.batsInRow >= 3 + (int)(s.rng % 3)) {
         s.batsInRow = 0;
         s.playPauseUntilMs = now + RandomBetween(s.rng, 4000, 8000);
@@ -5039,6 +5088,8 @@ inline CatState OnToyClicked(CatState s, const World& w, uint64_t now) {
                                          : s;
         case ToyKind::Yarn: {
             s = AddLove(s, w, 0.8, now);
+            s = DropYarn(s);  // thrown again
+            s.playPauseUntilMs = 0;
             double away = ToyCenter(s, w) >= w.cursorX ? 1.0 : -1.0;
             s.toy.vx = away * kBatMaxPerScale * w.scale;
             s.toy.untilMs = now + kYarnStaysMs;
@@ -6283,6 +6334,14 @@ inline CatState OnGiveCatnip(CatState s, const World& w, uint64_t now) {
 }
 
 inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
+    if (s.fetching) {
+        // Brought it back: drops it and waits, wagging, for the next throw.
+        s = DropYarn(s);
+        s.dir = w.cursorX >= s.x + CatWidth(w) / 2 ? 1 : -1;
+        s.playPauseUntilMs = now + 7000;
+        s = AddLove(s, w, 0.5, now);
+        return StartPurr(s, now, 2500);
+    }
     const Needs& n = s.needs;
     const Personality& me = s.me;
     bool hurt = IsHurt(s, now);
@@ -6993,7 +7052,14 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     s.needs = DriftNeeds(s.needs, s.activity, dtSeconds, night);
     bool userAway = IsUserAway(w);
 
+    if (s.toy.carried && (s.toy.kind != ToyKind::Yarn ||
+                          (s.activity != Activity::Walk && s.activity != Activity::Trot))) {
+        s = DropYarn(s);  // picked up, startled, or there
+    }
     s.toy = StepToy(s.toy, dtSeconds, w, now);
+    if (s.toy.carried) {
+        s = CarryYarn(s, w);
+    }
     s = StepButterfly(s, w, now, dtSeconds);
     s = MaybeSpawnButterfly(s, w, now, dtSeconds);
     if (userAway && IsPastime(s.activity)) {
@@ -8155,6 +8221,7 @@ struct Settings {
     bool useFurniture;
     bool boxGame;
     bool treeBall;
+    bool fetch;
     bool meowSound;
     bool purrSound;
     bool peekOverEdges;
@@ -8237,6 +8304,7 @@ constexpr Settings kDefaultSettings = {
     .useFurniture = true,
     .boxGame = true,
     .treeBall = true,
+    .fetch = true,
     .meowSound = true,
     .purrSound = true,
     .peekOverEdges = true,
@@ -8556,6 +8624,8 @@ constexpr Option kOptions[] = {
            L"toys"),
     Toggle(kPageToys, L"catnip", &S::catnip, L"Catnip",
            L"In the popup: everyone goes silly for a bit"),
+    Toggle(kPageToys, L"fetch", &S::fetch, L"Dogs fetch",
+           L"A dog brings the yarn back to you; click it to throw it again"),
     Toggle(kPageToys, L"danceToMusic", &S::danceToMusic, L"Dance to music",
            L"They listen to every sound output of the PC"),
     Toggle(kPageToys, L"musicNotTalk", &S::musicNotTalk, L"Only music, not talking",
@@ -10958,6 +11028,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.useFurniture = set.useFurniture;
     w.boxGame = set.boxGame;
     w.treeBall = set.treeBall;
+    w.fetch = set.fetch;
     FillSpots(w, c);
     w.friendCount = 0;
     for (int i = 0; i < g_petCount && w.friendCount < engine::kMaxFriends; i++) {
