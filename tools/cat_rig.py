@@ -32,7 +32,7 @@ COLOURS = {key: argb_to_rgba(argb) for key, argb, _ in PALETTE}
 # Which animal is being drawn. Every species shares the cat's poses; the
 # head, the tail and the markings change.
 SPECIES = "cat"
-ALL_SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda", "ferret"]
+ALL_SPECIES = ["cat", "dog", "fox", "bunny", "raccoon", "panda", "ferret", "hedgehog"]
 
 # Every head() call records where the top of the skull is, so each frame can
 # export an anchor for effects and hats: (x, y, upright).
@@ -231,6 +231,16 @@ def other_head(cx, cy, eyes, mouth, ear):
         layer = outlined(layer)
         layer = face_details(layer, cx, cy, "open_light" if eyes == "open" else eyes, mouth, nose="b")
         return layer
+    if SPECIES == "hedgehog":
+        HEAD_LOG.append((cx, cy - 3.5, True))
+        # Spiny on top (the body colour turns into spines later), a little
+        # round ear and a pale, pointy face with a dark button nose.
+        fill_ellipse(layer, cx - 0.2, cy - 3.6, 1.3, 1.3, "c")
+        fill_ellipse(layer, cx - 0.6, cy - 0.4, 4.2, 3.6, "o")
+        fill_triangle(layer, (cx + 0.2, cy - 2.4), (cx + 0.2, cy + 3.0), (cx + 5.6, cy + 1.4), "c")
+        fill_ellipse(layer, cx + 1.4, cy + 0.6, 2.6, 2.4, "c")
+        layer = outlined(layer)
+        return face_details(layer, cx, cy, "open_light" if eyes == "open" else eyes, mouth, nose="b")
     if SPECIES == "ferret":
         HEAD_LOG.append((cx, cy - 3.5, True))
         # Small round ears, a long head with a pale muzzle and the dark mask.
@@ -316,6 +326,8 @@ def tabby_stripes(layer, top, every=4, depth=3):
 def leg(hip, foot, ch, paw="l"):
     if SPECIES in ("panda", "ferret"):  # dark legs all the way down
         ch, paw = ("d", "d") if ch == "o" else ("b", "b")
+    elif SPECIES == "hedgehog":  # short pale legs, dark little feet
+        ch, paw = ("l", "d") if ch == "o" else ("d", "b")
     layer = blank()
     fill_stroke(layer, [hip, foot], 2.4, ch)
     fx, fy = int(foot[0]), int(foot[1])
@@ -340,6 +352,15 @@ def tail(points, width=2.2):
     if SPECIES == "ferret":  # thin and dark all along
         fill_stroke(layer, points, width - 0.2, "d")
         return outlined(layer)
+    if SPECIES == "hedgehog":
+        # A tiny tail, mostly hidden under the spines: only shows as a stub
+        # where the tail would lie on the ground or hang down.
+        if points[-1][1] >= 28.0 and len(points) >= 2:
+            a, b = points[-2], points[-1]
+            start = (b[0] + (a[0] - b[0]) * 0.4, b[1] + (a[1] - b[1]) * 0.4)
+            fill_stroke(layer, [start, b], 2.2, "l")
+            return outlined(layer)
+        return layer
     if SPECIES in ("raccoon", "panda"):  # thick and ringed
         fill_stroke(layer, points, width + 1.2, "o")
         layer = recolour(layer, "d", lambda x, y: (x + y) % 5 < 2)
@@ -394,9 +415,31 @@ def binky_frame(k):
     return mirrored(frame) if k == 2 else frame
 
 
+def hedgehog_walk_frame(i, count):
+    """A hedgehog scurries: low and round, little legs pattering underneath."""
+    phase = i / count * 2 * math.pi
+    bob = -1 if i % (count // 2) == 0 else 0
+    body_cy = 22.6 + bob * 0.5
+
+    def foot(hip_x, offset):
+        swing = math.sin(phase + offset)
+        lift = 1 if math.cos(phase + offset) > 0.5 else 0
+        return (hip_x + 1.6 * swing, 29.5 - lift)
+
+    legs_far = [leg((x, 26.0), foot(x, off), "d", paw="d") for x, off in ((11.5, math.pi), (20.5, 0))]
+    legs_near = [leg((x, 26.0), foot(x, off), "o") for x, off in ((10.0, 0), (19.0, math.pi))]
+    body = blank()
+    fill_ellipse(body, 14.8, body_cy, 9.6, 5.8, "o")
+    body = recolour(body, "l", lambda x, y: y >= body_cy + 3.8)
+    body = outlined(body)
+    return stack(*legs_far, body, *legs_near, head(24.0, 22.0 + bob * 0.5))
+
+
 def walk_frame(i, count=6):
     if SPECIES == "bunny":
         return bunny_hop_frame(i, count)
+    if SPECIES == "hedgehog":
+        return hedgehog_walk_frame(i, count)
     phase = i / count * 2 * math.pi
     bob = -1 if i % (count // 2) == 0 else 0
     body_cy = 20.5 + bob
@@ -437,6 +480,8 @@ def run_frame(i):
     ]
     if SPECIES == "bunny":
         return bunny_hop_frame(i, 6, reach=1.5)
+    if SPECIES == "hedgehog":
+        return hedgehog_walk_frame(i, 6)
     cy, half, back, front, face, tip = poses[i]
     hip_x, shoulder_x = 15.5 - half + 2.5, 15.5 + half - 2.0
     far_back = leg((hip_x + 1.0, cy + 2.0), back[1], "d", paw="d")
@@ -486,6 +531,12 @@ def curled_frame(breath, head_up=False, tail_twitch=0.0, ear=None):
     tail_layer = tail([(5.5, 28.8), (12.0, 29.6), (19.5, 29.4 - tail_twitch)], width=2.4)
     if head_up:
         face = head(23.0, 21.0, eyes="open")
+    elif SPECIES == "hedgehog":
+        # Rolled up into a spiky ball, nose tucked away.
+        ball = blank()
+        fill_ellipse(ball, 15.5, 30.6 - ry - 1.6, 9.6, ry + 1.6, "o")
+        HEAD_LOG.append((17.0, 30.6 - 2 * ry - 2.0, True))
+        return outlined(ball)
     else:
         face = head(23.0, 24.5 - breath * 0.5, eyes="closed", ear=ear)
     if SPECIES in ("fox", "panda") and not head_up:
@@ -837,7 +888,7 @@ def turn_frame():
     elif SPECIES == "bunny":
         fill_stroke(face, [(14.0, 10.0), (12.6, 1.5)], 2.6, "o")
         fill_stroke(face, [(18.0, 10.0), (19.4, 1.5)], 2.6, "o")
-    elif SPECIES in ("raccoon", "panda", "ferret"):
+    elif SPECIES in ("raccoon", "panda", "ferret", "hedgehog"):
         fill_ellipse(face, 11.8, 9.0, 2.0, 2.0, "o")
         fill_ellipse(face, 20.2, 9.0, 2.0, 2.0, "o")
     fill_ellipse(face, 16.0, 13.0, 5.4, 4.4, "o")
@@ -853,6 +904,8 @@ def turn_frame():
     if SPECIES == "ferret":
         face = recolour(face, "d", lambda x, y: 11 <= y <= 13 and 11 <= x <= 20 and not 15 <= x <= 16)
         face = recolour(face, "c", lambda x, y: y <= 8 or y >= 14)
+    if SPECIES == "hedgehog":
+        face = recolour(face, "c", lambda x, y: y >= 11 or (y == 10 and 14 <= x <= 17))
     if SPECIES == "panda":
         face = recolour(face, "c", lambda x, y: y <= 8 or (y == 10 and x in (13, 18)))
         face = recolour(face, "c", lambda x, y: y >= 14 and 12 <= x <= 19)
@@ -868,7 +921,7 @@ def turn_frame():
         face = put(face, [(12, 8), (19, 8)], "p")
     face = put(face, [(13, 12), (13, 13), (18, 12), (18, 13)], "b")
     face = put(face, [(14, 12), (19, 12)], "w" if SPECIES in ("raccoon", "ferret") else "g")
-    face = put(face, [(15, 15), (16, 15)], "b" if SPECIES in ("dog", "fox", "raccoon", "panda") else "p")
+    face = put(face, [(15, 15), (16, 15)], "b" if SPECIES in ("dog", "fox", "raccoon", "panda", "hedgehog") else "p")
     HEAD_LOG.append((16.0, 8.5, True))
     return stack(tail_layer, body, legs[0], legs[1], face)
 
@@ -1290,10 +1343,38 @@ def hat_frame(kind):
 
 # --- sheet ------------------------------------------------------------------
 
+def spiny(frame):
+    """The hedgehog's coat: every body-colour pixel becomes spines, light
+    tips and dark streaks, with little spikes sticking out of the outline
+    along the top and the back."""
+    out = [row[:] for row in frame]
+    for y in range(CELL):
+        for x in range(CELL):
+            if frame[y][x] != "o":
+                continue
+            if frame[y - 1][x] == "k" if y > 0 else False:
+                out[y][x] = "l"  # pale tips along the top
+            elif (x - y) % 3 == 0:
+                out[y][x] = "d"  # spines raking back
+    for y in range(2, CELL):
+        for x in range(1, CELL - 1):
+            if frame[y][x] != "o":
+                continue
+            # A spike above the top edge every other pixel...
+            if frame[y - 1][x] == "k" and frame[y - 2][x] == "." and x % 2 == 0:
+                out[y - 2][x] = "k"
+            # ...and off the back (left) side every other row.
+            if frame[y][x - 1] == "k" and x >= 2 and frame[y][x - 2] == "." and y % 2 == 0 and y < 28:
+                out[y][x - 2] = "k"
+    return out
+
+
 def framed(thunk):
     """Draws one frame and returns it with its head anchor (or None)."""
     HEAD_LOG.clear()
     frame = thunk()
+    if SPECIES == "hedgehog" and HEAD_LOG:
+        frame = spiny(frame)
     return frame, (HEAD_LOG[-1] if HEAD_LOG else None)
 
 

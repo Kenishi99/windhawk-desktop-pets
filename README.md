@@ -4,8 +4,9 @@
 
 Little pixel-art pets that live on your Windows 11 taskbar. One orange cat
 to start with, and up to 7 friends if you like: more cats, dogs, foxes,
-bunnies, raccoons, red pandas or ferrets, in six coats. They wander, nap,
-play, get hungry, make friends with each other and (slowly) with you.
+bunnies, raccoons, red pandas, ferrets or hedgehogs, in six coats. They
+wander, nap, play, get hungry, make friends with each other and (slowly)
+with you.
 
 Desktop Pets started out from [Taskbar Cat](https://github.com/viraj-rgb/windhawk-taskbar-cat)
 by viraj-rgb. The cat and most of what it does come from there, so a big
@@ -144,7 +145,7 @@ to each other and play tag.
 
 Cats, foxes and ferrets like to lie in wait for a friend walking by and
 pounce at them (landing just short, it's only a game). The bunny thumps
-and bolts, the dog is thrilled. Dogs ask for a game with a play bow.
+and bolts, the hedgehog rolls up into a spiky ball, the dog is thrilled. Dogs ask for a game with a play bow.
 
 ![Grooming each other](art/readme/groom.gif)
 
@@ -162,7 +163,11 @@ cat. The bunny hops instead of walking, does happy binkies and hardly
 makes a sound. The raccoon, in its bandit mask, chitters, loves the fish
 tank and washes its paws at the fountain, the red panda twitters and
 climbs everything, and the ferret dooks happily, does its bouncy war dance
-when it's bored, sneaks up on friends and climbs too.
+when it's bored, sneaks up on friends and climbs too. The hedgehog
+scurries about on its little legs, huffs and snuffles, stays on the
+ground and rolls into a ball when something gives it a fright.
+
+![The hedgehog rolls into a ball](art/readme/hedgehog.gif)
 
 ---
 
@@ -257,7 +262,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
 | Path | What |
 |---|---|
 | `desktop-pets.wh.cpp` | The mod. One file, as Windhawk requires. |
-| `art/cat_sheet.png`, `art/dog_sheet.png`, `art/fox_sheet.png`, `art/bunny_sheet.png`, `art/raccoon_sheet.png`, `art/panda_sheet.png`, `art/ferret_sheet.png`, `art/animations.json` | One sprite sheet per animal (same rows in each), the timings and head anchors. |
+| `art/cat_sheet.png`, `art/dog_sheet.png`, `art/fox_sheet.png`, `art/bunny_sheet.png`, `art/raccoon_sheet.png`, `art/panda_sheet.png`, `art/ferret_sheet.png`, `art/hedgehog_sheet.png`, `art/animations.json` | One sprite sheet per animal (same rows in each), the timings and head anchors. |
 | `tools/cat_rig.py` | Draws every frame from simple shapes and writes the sheet. Stop running it once you hand-edit the sheet. |
 | `tools/sprites_to_cpp.py` | Converts the sheet into the generated block inside the mod. Owns the palette. |
 | `tools/make_preview_gif.py` | Renders `art/preview.gif` from the sprite sheet. |

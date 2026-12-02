@@ -297,6 +297,48 @@
         11,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ]
     ]
   },
   {
@@ -347,6 +389,13 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         21,
         8,
@@ -512,6 +561,28 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -600,6 +671,18 @@
       [
         23,
         20,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
+      [
+        17,
+        19,
+        true
+      ],
+      [
+        17,
+        17,
         true
       ]
     ]
@@ -727,6 +810,23 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        23,
+        18,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -777,6 +877,13 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        22,
+        15,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         22,
         15,
@@ -862,6 +969,18 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        26,
+        20,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         26,
         20,
@@ -982,6 +1101,23 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        25,
+        10,
+        true
+      ],
+      [
+        26,
+        20,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         24,
         10,
@@ -1157,6 +1293,28 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -1282,6 +1440,23 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        6,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -1362,6 +1537,18 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        24,
+        22,
+        true
+      ],
+      [
+        25,
+        21,
+        false
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         24,
         22,
@@ -1462,6 +1649,18 @@
         21,
         false
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        25,
+        21,
+        false
+      ],
+      [
+        25,
+        21,
+        false
+      ]
     ]
   },
   {
@@ -1552,6 +1751,18 @@
         4,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        16,
+        4,
+        true
+      ],
+      [
+        16,
+        4,
+        true
+      ]
     ]
   },
   {
@@ -1586,6 +1797,10 @@
     "anchors_ferret": [
       null,
       null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null
     ]
   },
   {
@@ -1618,6 +1833,10 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null
     ]
@@ -1815,6 +2034,33 @@
         14,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        14,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        25,
+        20,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -1955,6 +2201,28 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         21,
         7,
@@ -2275,6 +2543,48 @@
         14,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ],
+      [
+        22,
+        12,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ],
+      [
+        14,
+        13,
+        true
+      ],
+      [
+        14,
+        14,
+        true
+      ]
     ]
   },
   {
@@ -2435,6 +2745,28 @@
         9,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -2525,6 +2857,18 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -2557,6 +2901,10 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null
     ]
@@ -2684,6 +3032,23 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -2716,6 +3081,10 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null
     ]
@@ -2752,6 +3121,10 @@
     "anchors_ferret": [
       null,
       null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null
     ]
   },
   {
@@ -2779,6 +3152,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -2805,6 +3181,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -2840,6 +3219,10 @@
     "anchors_ferret": [
       null,
       null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null
     ]
   },
   {
@@ -2866,6 +3249,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -2894,6 +3280,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -2920,6 +3309,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -2948,6 +3340,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -2975,6 +3370,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -3001,6 +3399,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -3050,6 +3451,12 @@
       null,
       null,
       null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null,
+      null,
+      null
     ]
   },
   {
@@ -3094,6 +3501,12 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null,
       null,
@@ -3154,6 +3567,14 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null,
       null,
@@ -3460,6 +3881,48 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        20,
+        9,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        9,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -3486,6 +3949,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -3514,6 +3980,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -3540,6 +4009,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -3568,6 +4040,9 @@
     ],
     "anchors_ferret": [
       null
+    ],
+    "anchors_hedgehog": [
+      null
     ]
   },
   {
@@ -3594,6 +4069,9 @@
       null
     ],
     "anchors_ferret": [
+      null
+    ],
+    "anchors_hedgehog": [
       null
     ]
   },
@@ -3755,6 +4233,28 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -3845,6 +4345,18 @@
         10,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        23,
+        9,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ]
     ]
   },
   {
@@ -3895,6 +4407,13 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        16,
+        8,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         16,
         8,
@@ -4025,6 +4544,23 @@
         22,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        20,
+        true
+      ],
+      [
+        24,
+        22,
+        true
+      ]
     ]
   },
   {
@@ -4063,6 +4599,11 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null,
       null
@@ -4116,6 +4657,13 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        21,
+        8,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         21,
         8,
@@ -4421,6 +4969,48 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        7,
+        true
+      ],
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ],
+      [
+        22,
+        10,
+        true
+      ],
+      [
+        22,
+        6,
+        true
+      ],
+      [
+        21,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -4509,6 +5099,18 @@
       [
         23,
         20,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
+      [
+        17,
+        19,
+        true
+      ],
+      [
+        17,
+        17,
         true
       ]
     ]
@@ -4621,6 +5223,23 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        20,
+        8,
+        true
+      ],
+      [
+        24,
+        10,
+        true
+      ],
+      [
+        24,
+        14,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         20,
         8,
@@ -4796,6 +5415,28 @@
         15,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ],
+      [
+        22,
+        15,
+        true
+      ]
     ]
   },
   {
@@ -4876,6 +5517,18 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        21,
+        11,
+        true
+      ],
+      [
+        22,
+        13,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         21,
         11,
@@ -5011,6 +5664,23 @@
         23,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ],
+      [
+        24,
+        23,
+        true
+      ]
     ]
   },
   {
@@ -5061,6 +5731,13 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        23,
+        20,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         23,
         20,
@@ -5176,6 +5853,23 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        22,
+        16,
+        true
+      ],
+      [
+        22,
+        17,
+        true
+      ],
+      [
+        22,
+        18,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         22,
         16,
@@ -5421,6 +6115,38 @@
         12,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ],
+      [
+        24,
+        18,
+        true
+      ]
     ]
   },
   {
@@ -5581,6 +6307,28 @@
         9,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        24,
+        12,
+        true
+      ],
+      [
+        27,
+        9,
+        true
+      ],
+      [
+        27,
+        8,
+        true
+      ],
+      [
+        27,
+        9,
+        true
+      ]
     ]
   },
   {
@@ -5706,6 +6454,23 @@
         8,
         true
       ]
+    ],
+    "anchors_hedgehog": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
     ]
   },
   {
@@ -5738,6 +6503,10 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null
     ]
@@ -5781,6 +6550,11 @@
       null,
       null,
       null
+    ],
+    "anchors_hedgehog": [
+      null,
+      null,
+      null
     ]
   },
   {
@@ -5819,6 +6593,11 @@
       null
     ],
     "anchors_ferret": [
+      null,
+      null,
+      null
+    ],
+    "anchors_hedgehog": [
       null,
       null,
       null
@@ -5902,6 +6681,18 @@
       ]
     ],
     "anchors_ferret": [
+      [
+        23,
+        9,
+        true
+      ],
+      [
+        24,
+        9,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
       [
         23,
         9,

@@ -733,6 +733,37 @@ static void TestUnlockSaysHello() {
     CHECK(asleep.activity == Activity::WakeUp && asleep.greetPending);
     CatState held = engine::GreetUser(engine::OnPickUp(CatWith({80, 30, 50}), 0), 0);
     CHECK(held.activity == Activity::Held);
+    // A cat startled mid-walk sits down first, then does its little jump.
+    {
+        engine::World w = MakeWorld();
+        CatState c = engine::StartWalkTo(CatWith({80, 30, 50}), w, 0, 900, false);
+        c = engine::StartStartle(c, 100);
+        CHECK(c.startMs > 100);
+        CatState next = engine::Step(c, 133, 0.033, w);
+        CHECK(next.activity == Activity::Startle);
+        bool jumped = false;
+        uint64_t t = 133;
+        while (next.activity == Activity::Startle && t < 5000) {
+            t += 33;
+            next = engine::Step(next, t, 0.033, w);
+            jumped |= next.lift > 0;
+        }
+        CHECK(jumped);
+    }
+    // A hedgehog rolls up into a ball when something gives it a fright,
+    // and unrolls after a bit.
+    {
+        engine::World w = MakeWorld();
+        CatState h = CatWith({80, 30, 50});
+        h.species = 7;
+        h = engine::StartStartle(engine::StartSit(h, 0), 100);
+        CHECK(h.activity == Activity::Startle && h.anim == sprites::kSleep);
+        CHECK(wcscmp(engine::MoodName(h), L"rolled into a ball") == 0);
+        h = engine::Step(h, 1000, 0.033, w);
+        CHECK(h.activity == Activity::Startle && h.lift == 0);
+        h = Run(h, w, 1000, 5000, [](const CatState& c) { return c.activity != Activity::Startle; });
+        CHECK(h.activity == Activity::Sit);
+    }
     // Bunnies and ferrets hop for joy instead, awake or just woken.
     for (int species : {3, 6}) {
         CatState quiet = CatWith({80, 30, 50});
@@ -2742,8 +2773,8 @@ static void TestAnimalsHaveTheirOwnWays() {
     engine::World w = FurnishedWorld();
     CHECK(engine::CanAmbush(6) && !engine::CanAmbush(1) && !engine::CanAmbush(3));
     for (int species = 0; species < sprites::kSpeciesCount; species++) {
-        bool picky = species == 1 || species == 3;           // dog, bunny
-        bool climber = species >= 4;  // raccoon, red panda, ferret
+        bool picky = species == 1 || species == 3 || species == 7;  // dog, bunny, hedgehog
+        bool climber = species >= 4 && species <= 6;  // raccoon, red panda, ferret
         bool nip = species == 0 || species == 2;             // cat, fox
         for (int id = 1; id <= 7; id++) {
             CatState s = CatWith({60, 40, 50}, 20 + id, 480);
