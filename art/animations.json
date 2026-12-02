@@ -4944,6 +4944,42 @@
     ]
   },
   {
+    "name": "fountain",
+    "frames": 3,
+    "ms": 260,
+    "loop": true,
+    "anchors": [
+      null,
+      null,
+      null
+    ],
+    "anchors_dog": [
+      null,
+      null,
+      null
+    ],
+    "anchors_fox": [
+      null,
+      null,
+      null
+    ],
+    "anchors_bunny": [
+      null,
+      null,
+      null
+    ],
+    "anchors_raccoon": [
+      null,
+      null,
+      null
+    ],
+    "anchors_panda": [
+      null,
+      null,
+      null
+    ]
+  },
+  {
     "name": "boop",
     "frames": 2,
     "ms": 220,

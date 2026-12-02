@@ -832,7 +832,8 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kBed) || InAnim(i, sprites::kBedFront) ||
             InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
-            InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser)) {
+            InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser) ||
+            InAnim(i, sprites::kFountain)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2469,7 +2470,16 @@ static void TestFurnitureGetsUsed() {
             CHECK(s.needs.boredom < 40);
         }
     }
-    // The box: after a while it hops out again and doesn't come right back.
+    // The water fountain: a drink beside it, and the tooltip says so.
+    engine::World fw = MakeWorld();
+    fw.spots[0] = {1, engine::SpotKind::Fountain, 700, -1, 32};
+    fw.spotCount = 1;
+    CatState d = engine::OnSendToSpot(CatWith({60, 40, 50}, 5, 300), fw, 0, 1);
+    d = Run(d, fw, 0, 40000, [](const CatState& c) { return c.activity == Activity::Nibble; });
+    CHECK(d.activity == Activity::Nibble && d.drinking);
+    CHECK(wcscmp(engine::MoodName(d), L"having a drink") == 0);
+    CHECK(fabs(d.x - 700) > 10 && fabs(d.x - 700) < 40);  // beside it, not on it
+        // The box: after a while it hops out again and doesn't come right back.
     CatState box = engine::OnSendToSpot(CatWith({90, 40, 50}, 3, 480), w, 0, 1);
     uint64_t end = 0;
     box = Run(box, w, 0, 120000, [](const CatState& c) { return c.spotRestUntilMs != 0 && !c.inSpot && c.activity != Activity::Hop; }, &end);

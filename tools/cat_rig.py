@@ -1136,6 +1136,30 @@ def grass_frame(sway):
     return outlined(layer)
 
 
+def fountain_frame(phase):
+    """A little pet water fountain: a round cream bowl with a pink band, a
+    spout in the middle and water bubbling over the top. The water has no
+    outline, it's see-through."""
+    layer = blank()
+    fill_ellipse(layer, 16.0, 27.6, 8.4, 4.2, "c")              # the bowl
+    layer = put(layer, [(x, 28) for x in range(8, 25)], "p")   # pink band
+    for y in range(19, 25):                                     # the spout
+        layer[y][15] = "y"
+        layer[y][16] = "y"
+    layer = outlined(layer)
+    layer = put(layer, [(x, 24) for x in range(10, 23)], "a")  # water in the bowl
+    layer = put(layer, [(x, 25) for x in range(9, 24)], "a")
+    arcs = [[(15, 17), (16, 17), (14, 18), (17, 18), (13, 19), (18, 19), (12, 21), (19, 21),
+             (12, 23), (19, 23)],
+            [(15, 16), (16, 16), (14, 17), (17, 17), (12, 18), (19, 18), (11, 20), (20, 20),
+             (11, 22), (20, 22)],
+            [(15, 17), (16, 16), (13, 18), (18, 17), (12, 20), (19, 19), (11, 22), (20, 21),
+             (12, 23), (20, 23)]]
+    layer = put(layer, arcs[phase], "a")
+    layer = put(layer, [(15 + phase % 2, 16 + (phase != 1))], "w")  # a sparkle on top
+    return put(layer, [(11 + phase * 4, 25)], "w")              # ripples
+
+
 def tank_frame(fish_at):
     layer = blank()
     for y in range(11, 28):
@@ -1325,6 +1349,7 @@ def animation_specs():
                               F(binky_frame, 1)]),
         ("bat_high", 120, False, [F(bat_high_frame, 0), F(bat_high_frame, 1), F(bat_high_frame, 2)]),
         ("laser", 90, True, [F(laser_frame, True), F(laser_frame, False)]),
+        ("fountain", 260, True, [F(fountain_frame, 0), F(fountain_frame, 1), F(fountain_frame, 2)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),

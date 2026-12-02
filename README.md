@@ -116,15 +116,16 @@ sniff. Click the pouch to put it away.
 
 ## 📦 Furniture
 
-![Fish tank, box, bed and cat tree](art/readme/furniture.gif)
+![Water fountain, box, bed and cat tree](art/readme/furniture.gif)
 
 Put a cardboard box, a cosy bed, a soft cushion, a scratching post, a cat
-tree, cat grass or a fish tank on the taskbar (settings, page
+tree, cat grass, a fish tank or a water fountain on the taskbar (settings, page
 "Furniture") and drag them wherever you like. The pets use them on their
 own: they hop into the box (and sometimes play hide and seek in it,
 peeking over the edge), knead the bed and curl up in it, loaf on the
 cushion, jump up the cat tree or swipe at the ball dangling off it, stretch
-up the post, nibble the grass and watch the fish. To send one, right-click
+up the post, nibble the grass, watch the fish and have a drink at the
+fountain. To send one, right-click
 the furniture, or right-click the pet and pick "Play with...", or just
 drop the pet onto it.
 
