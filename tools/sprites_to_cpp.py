@@ -109,22 +109,49 @@ def sheet_path(species):
     return SHEET if species == "cat" else SHEET.with_name(f"{species}_sheet.png")
 
 
-def render_block(frames, animations):
-    """frames: every species' frames, one sheet after the other. A frame that
-    looks the same as the cat's (toys, furniture, effects) is stored once."""
-    per_species = len(frames) // len(SPECIES)
-    data, starts, sizes = [], [], []
+SAME_AS_CAT = 0xFFFF
+
+
+def delta(indices, base):
+    return [(a - b) & 0x0F for a, b in zip(indices, base)]
+
+
+def pack_frames(frames, per_species):
+    """Each frame is stored the shortest of three ways: as it is, as the
+    difference to the cat's frame, or as the difference to the frame before it
+    (same animal). A frame that looks exactly like the cat's (toys, furniture,
+    effects) isn't stored at all.
+
+    Record per frame: u16 code (0 = as it is, 0xFFFF = the cat's, otherwise
+    1 + the frame it's the difference to), then u16 size and the RLE bytes.
+    Returns the packed bytes and how many bytes the plain frames take."""
+    packed, plain_total = [], 0
     for i, indices in enumerate(frames):
-        encoded = encode_rle(indices)
-        if decode_rle(encoded) != indices:
+        cat_frame = i % per_species
+        if i >= per_species and frames[cat_frame] == indices:
+            packed += [0xFF, 0xFF]
+            continue
+        plain = encode_rle(indices)
+        if decode_rle(plain) != indices:
             sys.exit("error: RLE round trip failed")
-        if i >= per_species and frames[i % per_species] == indices:
-            starts.append(starts[i % per_species])
-        else:
-            starts.append(len(data))
-            data.extend(encoded)
-        sizes.append(len(encoded))
-    text = base64.b64encode(bytes(data)).decode("ascii")
+        plain_total += len(plain)
+        options = [(len(plain), 0, plain)]
+        if i >= per_species:
+            d = encode_rle(delta(indices, frames[cat_frame]))
+            options.append((len(d), cat_frame + 1, d))
+        if cat_frame > 0:
+            d = encode_rle(delta(indices, frames[i - 1]))
+            options.append((len(d), i, d))
+        size, code, data = min(options, key=lambda o: o[0])
+        packed += [code >> 8, code & 0xFF, size >> 8, size & 0xFF] + data
+    return packed, plain_total
+
+
+def render_block(frames, animations):
+    """frames: every species' frames, one sheet after the other."""
+    per_species = len(frames) // len(SPECIES)
+    packed, plain_total = pack_frames(frames, per_species)
+    text = base64.b64encode(bytes(packed)).decode("ascii")
 
     lines = [BEGIN + " (tools/sprites_to_cpp.py, do not edit by hand)", "namespace sprites {", ""]
     lines.append("constexpr uint32_t kPalette[] = {")
@@ -134,23 +161,16 @@ def render_block(frames, animations):
     lines.append("")
     lines.append(f"constexpr int kFrameCount = {per_species};  // per animal")
     lines.append(f"constexpr int kSpeciesCount = {len(SPECIES)};  // " + ", ".join(SPECIES))
-    lines.append(f"constexpr int kFrameByteCount = {len(data)};")
+    lines.append(f"constexpr int kPackedByteCount = {len(packed)};")
+    lines.append(f"constexpr int kFrameByteCount = {plain_total};  // all frames unpacked")
     lines.append("")
-    lines.append("// Frame f of animal n is kFrameSizes[i] bytes at kFrameStarts[i] in the")
-    lines.append("// decoded data, i = n * kFrameCount + f.")
-    lines.append("constexpr uint32_t kFrameStarts[] = {")
-    for i in range(0, len(starts), 12):
-        lines.append("    " + ", ".join(str(o) for o in starts[i:i + 12]) + ",")
-    lines.append("};")
-    lines.append("constexpr uint16_t kFrameSizes[] = {")
-    for i in range(0, len(sizes), 16):
-        lines.append("    " + ", ".join(str(o) for o in sizes[i:i + 16]) + ",")
-    lines.append("};")
-    lines.append("")
-    lines.append("// The run-length data, base64 so the file stays small.")
+    lines.append("// The packed frames, base64 so the file stays small. Each frame is a")
+    lines.append("// 2-byte code (0 = run-length bytes as they are, 0xFFFF = same as the")
+    lines.append("// cat's, else 1 + the frame these bytes are the difference to), then a")
+    lines.append("// 2-byte size and the run-length bytes. See tools/sprites_to_cpp.py.")
     lines.append("constexpr char kFrameText[] =")
-    for i in range(0, len(text), 96):
-        lines.append(f'    "{text[i:i + 96]}"')
+    for i in range(0, len(text), 88):
+        lines.append(f'    "{text[i:i + 88]}"')
     lines.append(";")
     lines.append("")
     lines.append("inline int Base64Value(char ch) {")
@@ -160,12 +180,56 @@ def render_block(frames, animations):
     lines.append("    return ch == '+' ? 62 : ch == '/' ? 63 : -1;")
     lines.append("}")
     lines.append("")
+    lines.append("constexpr int kAllFrames = kSpeciesCount * kFrameCount;")
+    lines.append("constexpr int kFramePixels = cat::kSpriteSize * cat::kSpriteSize;")
+    lines.append("")
+    lines.append("// Every frame as plain run-length bytes (index in the low nibble, run - 1")
+    lines.append("// in the high one), unpacked once.")
     lines.append("struct FrameBytes {")
     lines.append("    uint8_t bytes[kFrameByteCount] = {};")
+    lines.append("    uint32_t start[kAllFrames] = {};")
+    lines.append("    uint16_t size[kAllFrames] = {};")
+    lines.append("    int used = 0;")
+    lines.append("")
+    lines.append("    // Run-length bytes to palette indices. False if they don't fit.")
+    lines.append("    static bool Expand(const uint8_t* data, int count, uint8_t* out) {")
+    lines.append("        int n = 0;")
+    lines.append("        for (int i = 0; i < count; i++) {")
+    lines.append("            int run = (data[i] >> 4) + 1;")
+    lines.append("            if (n + run > kFramePixels) {")
+    lines.append("                return false;")
+    lines.append("            }")
+    lines.append("            for (int j = 0; j < run; j++) {")
+    lines.append("                out[n++] = data[i] & 0x0F;")
+    lines.append("            }")
+    lines.append("        }")
+    lines.append("        return n == kFramePixels;")
+    lines.append("    }")
+    lines.append("")
+    lines.append("    // Palette indices to run-length bytes, appended to `bytes`.")
+    lines.append("    bool Append(const uint8_t* pixels, int frame) {")
+    lines.append("        start[frame] = (uint32_t)used;")
+    lines.append("        for (int i = 0; i < kFramePixels;) {")
+    lines.append("            int run = 1;")
+    lines.append("            while (i + run < kFramePixels && run < 16 && pixels[i + run] == pixels[i]) {")
+    lines.append("                run++;")
+    lines.append("            }")
+    lines.append("            if (used >= kFrameByteCount) {")
+    lines.append("                return false;")
+    lines.append("            }")
+    lines.append("            bytes[used++] = (uint8_t)(((run - 1) << 4) | pixels[i]);")
+    lines.append("            i += run;")
+    lines.append("        }")
+    lines.append("        size[frame] = (uint16_t)(used - start[frame]);")
+    lines.append("        return true;")
+    lines.append("    }")
+    lines.append("")
     lines.append("    FrameBytes() {")
-    lines.append("        int n = 0, bits = 0;")
+    lines.append("        std::vector<uint8_t> packed;")
+    lines.append("        packed.reserve(kPackedByteCount);")
+    lines.append("        int bits = 0;")
     lines.append("        uint32_t acc = 0;")
-    lines.append("        for (const char* p = kFrameText; *p && n < kFrameByteCount; p++) {")
+    lines.append("        for (const char* p = kFrameText; *p; p++) {")
     lines.append("            int v = Base64Value(*p);")
     lines.append("            if (v < 0) {")
     lines.append("                continue;")
@@ -174,21 +238,57 @@ def render_block(frames, animations):
     lines.append("            bits += 6;")
     lines.append("            if (bits >= 8) {")
     lines.append("                bits -= 8;")
-    lines.append("                bytes[n++] = (uint8_t)(acc >> bits);")
+    lines.append("                packed.push_back((uint8_t)(acc >> bits));")
+    lines.append("            }")
+    lines.append("        }")
+    lines.append("        uint8_t pixels[kFramePixels];")
+    lines.append("        uint8_t base[kFramePixels];")
+    lines.append("        size_t at = 0;")
+    lines.append("        for (int f = 0; f < kAllFrames; f++) {")
+    lines.append("            if (at + 2 > packed.size()) {")
+    lines.append("                return;  // leaves the rest empty, they fail to decode")
+    lines.append("            }")
+    lines.append("            int code = (packed[at] << 8) | packed[at + 1];")
+    lines.append("            at += 2;")
+    lines.append("            if (code == 0xFFFF) {")
+    lines.append("                start[f] = start[f % kFrameCount];")
+    lines.append("                size[f] = size[f % kFrameCount];")
+    lines.append("                continue;")
+    lines.append("            }")
+    lines.append("            if (at + 2 > packed.size()) {")
+    lines.append("                return;")
+    lines.append("            }")
+    lines.append("            int count = (packed[at] << 8) | packed[at + 1];")
+    lines.append("            at += 2;")
+    lines.append("            if (at + count > packed.size() || !Expand(packed.data() + at, count, pixels)) {")
+    lines.append("                return;")
+    lines.append("            }")
+    lines.append("            at += count;")
+    lines.append("            if (code > 0) {")
+    lines.append("                int ref = code - 1;")
+    lines.append("                if (ref >= f || !Expand(bytes + start[ref], size[ref], base)) {")
+    lines.append("                    return;")
+    lines.append("                }")
+    lines.append("                for (int i = 0; i < kFramePixels; i++) {")
+    lines.append("                    pixels[i] = (uint8_t)((pixels[i] + base[i]) & 0x0F);")
+    lines.append("                }")
+    lines.append("            }")
+    lines.append("            if (!Append(pixels, f)) {")
+    lines.append("                return;")
     lines.append("            }")
     lines.append("        }")
     lines.append("    }")
     lines.append("};")
     lines.append("")
-    lines.append("// The encoded bytes of one frame, decoded from the text on first use.")
+    lines.append("// The run-length bytes of one frame, unpacked on first use.")
     lines.append("inline const uint8_t* Frame(int species, int frame, size_t* size) {")
     lines.append("    static const FrameBytes data;")
     lines.append("    if (species < 0 || species >= kSpeciesCount) {")
     lines.append("        species = 0;")
     lines.append("    }")
     lines.append("    int i = species * kFrameCount + frame;")
-    lines.append("    *size = kFrameSizes[i];")
-    lines.append("    return data.bytes + kFrameStarts[i];")
+    lines.append("    *size = data.size[i];")
+    lines.append("    return data.bytes + data.start[i];")
     lines.append("}")
     lines.append("")
     lines.append("enum Anim {")
@@ -204,12 +304,14 @@ def render_block(frames, animations):
         key = "anchors" if species == "cat" else f"anchors_{species}"
         for anim in animations:
             anchors = anim.get(key) or [None] * anim["frames"]
+            cells = []
             for a in anchors:
                 if a is None:
-                    lines.append(f"        {{{DEFAULT_ANCHOR[0]}, {DEFAULT_ANCHOR[1]}, false}},  // {anim['name']}")
-                else:
-                    upright = "true" if a[2] else "false"
-                    lines.append(f"        {{{a[0]}, {a[1]}, {upright}}},  // {anim['name']}")
+                    a = (DEFAULT_ANCHOR[0], DEFAULT_ANCHOR[1], False)
+                cells.append(f"{{{a[0]}, {a[1]}, {'true' if a[2] else 'false'}}},")
+            for i in range(0, len(cells), 5):
+                note = f"  // {anim['name']}" if i == 0 else ""
+                lines.append("        " + " ".join(cells[i:i + 5]) + note)
         lines.append("    },")
     lines.append("};")
     lines.append("constexpr const cat::Anchor* kFrameAnchors = kAnchors[0];  // the cat's")
