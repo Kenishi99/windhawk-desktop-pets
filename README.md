@@ -54,7 +54,7 @@ you're usually around.
 
 ## 💤 Moods and naps
 
-![Three cats napping](art/readme/naps.gif)
+![Napping, the fox with its tail over its nose](art/readme/naps.gif)
 
 Every pet has moods. Energy, boredom and a need for attention drift over
 time and decide what it does next: strolls, the odd burst of zoomies,
