@@ -833,7 +833,7 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kCushion) || InAnim(i, sprites::kPost) ||
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
             InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser) ||
-            InAnim(i, sprites::kFountain)) {
+            InAnim(i, sprites::kFountain) || InAnim(i, sprites::kHeater)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2479,6 +2479,20 @@ static void TestFurnitureGetsUsed() {
     CHECK(d.activity == Activity::Nibble && d.drinking);
     CHECK(wcscmp(engine::MoodName(d), L"having a drink") == 0);
     CHECK(fabs(d.x - 700) > 10 && fabs(d.x - 700) < 40);  // beside it, not on it
+    // The heater: a long, toasty loaf beside it.
+    engine::World hw = MakeWorld();
+    hw.spots[0] = {1, engine::SpotKind::Heater, 700, -1, 32};
+    hw.spotCount = 1;
+    CatState h = engine::OnSendToSpot(CatWith({60, 40, 50}, 5, 300), hw, 0, 1);
+    uint64_t warmAt = 0;
+    h = Run(h, hw, 0, 40000, [](const CatState& c) { return c.warming; }, &warmAt);
+    CHECK(h.activity == Activity::Loaf && h.warming && !h.inSpot);
+    CHECK(wcscmp(engine::MoodName(h), L"toasty") == 0);
+    CHECK(fabs(h.x - 700) > 10 && fabs(h.x - 700) < 45);
+    CHECK(h.untilMs >= warmAt + 15000);
+    h = engine::OnPickUp(h, warmAt + 1000);
+    h = engine::Step(h, warmAt + 1033, 0.033, hw);
+    CHECK(!h.warming);
         // The box: after a while it hops out again and doesn't come right back.
     CatState box = engine::OnSendToSpot(CatWith({90, 40, 50}, 3, 480), w, 0, 1);
     uint64_t end = 0;

@@ -1160,6 +1160,31 @@ def fountain_frame(phase):
     return put(layer, [(11 + phase * 4, 25)], "w")              # ripples
 
 
+def heater_frame(phase):
+    """A little retro heater: a grey case on short feet with three glowing
+    bars, a red knob, and warm air wobbling up from the top (no outline)."""
+    layer = blank()
+    for y in range(18, 30):
+        for x in range(9, 23):
+            if (y == 18 and x in (9, 22)) or (y == 29 and x in (9, 22)):
+                continue  # rounded corners
+            layer[y][x] = "y"
+    for y in range(20, 28):
+        for x in range(11, 20):
+            layer[y][x] = "k"  # the dark grille behind the bars
+    layer = put(layer, [(21, 21), (21, 22)], "r")  # the knob
+    layer = put(layer, [(10, 30), (11, 30), (20, 30), (21, 30)], "y")  # feet
+    layer = outlined(layer)
+    hot = ["o", "l", "o"]
+    for i, y in enumerate((21, 23, 25)):
+        ch = hot[(i + phase) % 3]
+        layer = put(layer, [(x, y) for x in range(12, 19)], ch)
+        layer = put(layer, [(x, y + 1) for x in range(12, 19)], "d")
+    wobble = [[(12, 15), (12, 14), (13, 13), (16, 16), (16, 15), (17, 14), (20, 15), (20, 14)],
+              [(13, 15), (12, 14), (12, 13), (17, 16), (16, 15), (16, 14), (19, 15), (20, 14)]]
+    return put(layer, wobble[phase % 2], "l")
+
+
 def tank_frame(fish_at):
     layer = blank()
     for y in range(11, 28):
@@ -1350,6 +1375,7 @@ def animation_specs():
         ("bat_high", 120, False, [F(bat_high_frame, 0), F(bat_high_frame, 1), F(bat_high_frame, 2)]),
         ("laser", 90, True, [F(laser_frame, True), F(laser_frame, False)]),
         ("fountain", 260, True, [F(fountain_frame, 0), F(fountain_frame, 1), F(fountain_frame, 2)]),
+        ("heater", 340, True, [F(heater_frame, 0), F(heater_frame, 1), F(heater_frame, 2)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),
