@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.19.0
+// @version         0.19.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -9610,22 +9610,26 @@ constexpr Option kOptions[] = {
     Heading(kPageTogether, L"With more than one pet"),
     Toggle(kPageTogether, L"meetFriends", &S::meetFriends, L"Play together",
            L"Visiting each other and hanging out"),
-    Toggle(kPageTogether, L"noseBoops", &S::noseBoops, L"Nose boops",
-           L"Saying hi nose to nose", L"meetFriends"),
+
+    Heading(kPageTogether, L"Playing"),
     Toggle(kPageTogether, L"playTag", &S::playTag, L"Play tag", L"Chasing each other around",
            L"meetFriends"),
-    Toggle(kPageTogether, L"napTogether", &S::napTogether, L"Nap together",
-           L"Curling up next to a sleeping friend", L"meetFriends"),
     Toggle(kPageTogether, L"pounceFriends", &S::pounceFriends, L"Sneak attacks",
            L"Cats, foxes and ferrets pounce at a friend walking by", L"meetFriends"),
-    Toggle(kPageTogether, L"catchYawns", &S::catchYawns, L"Yawns are catching",
-           L"One yawns, a friend close by yawns too", L"meetFriends"),
-    Toggle(kPageTogether, L"groomFriends", &S::groomFriends, L"Grooming each other",
-           L"Licking a friend sitting right next to it", L"meetFriends"),
-    Toggle(kPageTogether, L"chatter", &S::chatter, L"Talking to each other",
-           L"A friend close by answers a meow or a bark", L"meetFriends"),
     Toggle(kPageTogether, L"tagAlong", &S::tagAlong, L"Tagging along",
            L"Following a friend that strolls past", L"meetFriends"),
+
+    Heading(kPageTogether, L"Being close"),
+    Toggle(kPageTogether, L"noseBoops", &S::noseBoops, L"Nose boops",
+           L"Saying hi nose to nose", L"meetFriends"),
+    Toggle(kPageTogether, L"napTogether", &S::napTogether, L"Nap together",
+           L"Curling up next to a sleeping friend", L"meetFriends"),
+    Toggle(kPageTogether, L"groomFriends", &S::groomFriends, L"Grooming each other",
+           L"Licking a friend sitting right next to it", L"meetFriends"),
+    Toggle(kPageTogether, L"catchYawns", &S::catchYawns, L"Yawns are catching",
+           L"One yawns, a friend close by yawns too", L"meetFriends"),
+    Toggle(kPageTogether, L"chatter", &S::chatter, L"Talking to each other",
+           L"A friend close by answers a meow or a bark", L"meetFriends"),
 
     Heading(kPageToys, L"Toys"),
     Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
