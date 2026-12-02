@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.19.4
+// @version         0.19.5
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -141,8 +141,8 @@ pets use them on their own: they hop into the box (and sometimes play hide
 and seek in it, peeking over the edge), knead the bed and curl up in it,
 loaf on the cushion, jump up the cat tree or swipe at the ball dangling
 off it, stretch up the post, nibble the grass, watch the fish and have a
-drink at the fountain. In the evening the heater is the favourite spot for
-a long, toasty loaf. To send one, right-click the furniture, or right-
+drink at the fountain. In the evening (and in winter) the heater is the
+favourite spot for a long, toasty loaf. To send one, right-click the furniture, or right-
 click the pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/heater.gif)
@@ -4070,6 +4070,7 @@ struct World {
     double walkSpeed;  // px per second
     int scale;         // sprite pixel size
     int localHour;     // 0-23
+    int localMonth;    // 1-12, 0 when unknown
     uint32_t userIdleSeconds;
     bool toysEnabled;         // butterflies and gifts
     bool musicPlaying;
@@ -7149,9 +7150,12 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     const Spot* fancy = nullptr;
     double visitSpot = 0;
     if (w.useFurniture && canMove > 0 && !hurt) {
-        // In the evening the heater is the place to be, most of the time.
-        bool evening = (w.localHour >= 18 || w.localHour < 7) && (s.rng >> 8) % 100 < 60;
-        fancy = evening ? SpotToUse(s, w, 1 << (int)SpotKind::Heater, now) : nullptr;
+        // In the evening the heater is the place to be, most of the time,
+        // and in winter it's never a bad idea.
+        bool winter = w.localMonth == 12 || w.localMonth == 1 || w.localMonth == 2;
+        bool evening = w.localHour >= 18 || w.localHour < 7;
+        int chance = evening ? 60 : (winter ? 30 : 0);
+        fancy = (int)((s.rng >> 8) % 100) < chance ? SpotToUse(s, w, 1 << (int)SpotKind::Heater, now) : nullptr;
         if (!fancy) {
             fancy = SpotToUse(s, w, 1 << (int)SpotKind::Box | 1 << (int)SpotKind::Tank |
                                         1 << (int)SpotKind::Grass | 1 << (int)SpotKind::Cushion |
@@ -11577,6 +11581,12 @@ int LocalHour() {
     return t.wHour;
 }
 
+int LocalMonth() {
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    return t.wMonth;
+}
+
 uint32_t UserIdleSeconds() {
     LASTINPUTINFO info = {sizeof(info)};
     if (!GetLastInputInfo(&info)) {
@@ -12101,6 +12111,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.walkSpeed = cat::kWalkSpeedPerScale * c.scale * set.walkSpeedPercent / 100.0;
     w.scale = c.scale;
     w.localHour = LocalHour();
+    w.localMonth = LocalMonth();
     w.userIdleSeconds = UserIdleSeconds();
     w.idleNapSeconds = (uint32_t)set.idleNapMinutes * 60;
     w.nightAware = set.sleepierAtNight;

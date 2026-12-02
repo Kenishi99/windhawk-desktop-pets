@@ -2511,6 +2511,23 @@ static void TestFurnitureGetsUsed() {
     h = engine::OnPickUp(h, warmAt + 1000);
     h = engine::Step(h, warmAt + 1033, 0.033, hw);
     CHECK(!h.warming);
+    // In winter it goes to the heater in the daytime too, in summer hardly.
+    int warmTicks[2] = {0, 0};
+    for (int winter = 0; winter < 2; winter++) {
+        engine::World mw = FurnishedWorld();
+        mw.spots[mw.spotCount++] = {9, engine::SpotKind::Heater, 900, -1, 32};
+        mw.localMonth = winter ? 1 : 7;
+        for (uint32_t seed = 1; seed <= 12; seed++) {
+            CatState m = CatWith({80, 60, 50}, seed, 400);
+            uint64_t t = 0;
+            for (int i = 0; i < 1200000 / 100; i++) {
+                t += 100;
+                m = engine::Step(m, t, 0.1, mw);
+                warmTicks[winter] += m.warming;
+            }
+        }
+    }
+    CHECK(warmTicks[1] > warmTicks[0] * 2);
         // The box: after a while it hops out again and doesn't come right back.
     CatState box = engine::OnSendToSpot(CatWith({90, 40, 50}, 3, 480), w, 0, 1);
     uint64_t end = 0;
