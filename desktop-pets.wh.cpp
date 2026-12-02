@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.13.0
+// @version         0.13.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -552,6 +552,8 @@ taskbar is hidden". Empty taskbar space stays click-through.
 #include <cwctype>
 #include <iterator>
 #include <new>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 // ---------------------------------------------------------------------------
@@ -9575,6 +9577,9 @@ struct FrontLayer {
 
 struct CatWindow {
     int index = 0;  // 0 = the first cat, 1.. = its friends
+    // What the last save wrote, by key, so the minute-by-minute save only
+    // writes what changed. Cleared whenever something else writes the save.
+    mutable std::unordered_map<std::wstring, std::wstring> written;
     HWND hwnd = nullptr;
     HWND taskbar = nullptr;
     RECT taskbarRect = {};
@@ -10000,31 +10005,56 @@ int SharedBirthday() {
     return g_pets[0] ? Birthday(*g_pets[0]) : LocalDay();
 }
 
+// Writes a value of the save unless the last save already wrote just that.
+void SaveValue(const CatWindow& c, PCWSTR name, PCWSTR value) {
+    PetKey key(c, name);
+    auto it = c.written.find(key.text);
+    if (it != c.written.end() && it->second == value) {
+        return;
+    }
+    if (Wh_SetStringValue(key, value)) {
+        c.written[key.text] = value;
+    }
+}
+
+void SaveInt(const CatWindow& c, PCWSTR name, int value) {
+    PetKey key(c, name);
+    wchar_t text[16];
+    swprintf(text, std::size(text), L"i%d", value);
+    auto it = c.written.find(key.text);
+    if (it != c.written.end() && it->second == text) {
+        return;
+    }
+    if (Wh_SetIntValue(key, value)) {
+        c.written[key.text] = text;
+    }
+}
+
 void SaveCat(const CatWindow& c) {
     const engine::CatState& s = c.state;
-    SetPetInt(c, L"energy", (int)s.needs.energy);
-    SetPetInt(c, L"boredom", (int)s.needs.boredom);
-    SetPetInt(c, L"affection", (int)s.needs.affection);
-    SetPetInt(c, L"x", (int)s.x);
-    SetPetInt(c, L"gifts", s.gifts);
+    SaveInt(c, L"energy", (int)s.needs.energy);
+    SaveInt(c, L"boredom", (int)s.needs.boredom);
+    SaveInt(c, L"affection", (int)s.needs.affection);
+    SaveInt(c, L"x", (int)s.x);
+    SaveInt(c, L"gifts", s.gifts);
     SetPetInt(c, L"savedAt", NowMinutes());
-    SetPetInt(c, L"saved", 1);
+    SaveInt(c, L"saved", 1);
     // Taskbar Cat doesn't know these, it just ignores them.
-    SetPetInt(c, L"love", (int)lround(s.love * 10));
+    SaveInt(c, L"love", (int)lround(s.love * 10));
     ULONGLONG now = GetTickCount64();
-    SetPetInt(c, L"hurtSeconds", s.hurtUntilMs > now ? (int)((s.hurtUntilMs - now) / 1000) : 0);
-    SetPetInt(c, L"napSpot", (int)s.napSpotX);
+    SaveInt(c, L"hurtSeconds", s.hurtUntilMs > now ? (int)((s.hurtUntilMs - now) / 1000) : 0);
+    SaveInt(c, L"napSpot", (int)s.napSpotX);
     wchar_t hours[24 * 2 + 1] = {};
     for (int h = 0; h < 24; h++) {
         swprintf(hours + h * 2, 3, L"%02x", s.hours[h]);
     }
-    Wh_SetStringValue(PetKey(c, L"hours"), hours);
+    SaveValue(c, L"hours", hours);
     wchar_t meetings[128] = {};
     for (int i = 0, used = 0; i < (int)std::size(s.meetings); i++) {
         used += swprintf(meetings + used, std::size(meetings) - used, L"%d,",
                          ClampInt(s.meetings[i], 0, 9999));
     }
-    Wh_SetStringValue(PetKey(c, L"meetings"), meetings);
+    SaveValue(c, L"meetings", meetings);
 }
 
 // The extra bits Desktop Pets remembers on top of the Taskbar Cat save.
@@ -10295,6 +10325,7 @@ void DescribeChange(const migrate::Plan& plan, const migrate::Change& ch, wchar_
 }
 
 void ApplyImport(CatWindow& c, const migrate::CatSave& r) {
+    c.written.clear();  // the save is written from scratch below
     SetPetInt(c, L"firstDay", r.firstDay);
     SetPetInt(c, L"gifts", r.gifts);
     SetPetInt(c, L"fedMeal", r.fedMeal);
