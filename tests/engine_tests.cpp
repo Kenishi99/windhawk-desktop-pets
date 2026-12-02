@@ -779,6 +779,73 @@ static void TestUnlockSaysHello() {
         h = Run(h, w, 1000, 5000, [](const CatState& c) { return c.activity != Activity::Startle; });
         CHECK(h.activity == Activity::Sit);
     }
+    // A fox pounces high, the mouse jump.
+    {
+        engine::World w = MakeWorld();
+        double peak[2] = {0, 0};
+        for (int i = 0; i < 2; i++) {
+            CatState c = CatWith({80, 30, 50});
+            c.species = i == 0 ? 0 : 2;
+            c = engine::Enter(c, Activity::Pounce, sprites::kPounce, false, 0);
+            c.fromX = c.x;
+            c.targetX = c.x + 40;
+            for (uint64_t t = 0; t < 400; t += 10) {
+                CatState p = engine::StepPounce(c, t, w);
+                peak[i] = std::max(peak[i], p.lift);
+            }
+        }
+        CHECK(peak[1] > peak[0] * 1.5);
+    }
+    // A red panda doesn't jump, it stands up tall with its paws spread to
+    // look big, then sits back down.
+    {
+        engine::World w = MakeWorld();
+        CatState p = CatWith({80, 30, 50});
+        p.species = 5;
+        p = engine::StartStartle(engine::StartSit(p, 0), 100);
+        CHECK(p.activity == Activity::Startle && p.anim == sprites::kRear);
+        CHECK(wcscmp(engine::MoodName(p), L"looking big") == 0);
+        p = engine::Step(p, 900, 0.033, w);
+        CHECK(p.activity == Activity::Startle && p.lift == 0);
+        p = Run(p, w, 900, 5000, [](const CatState& c) { return c.activity != Activity::Startle; });
+        CHECK(p.activity == Activity::Sit);
+    }
+    // Bunnies, raccoons, red pandas and ferrets stand up on their hind legs
+    // to look round, cats and dogs just sit up.
+    for (int species = 0; species < 8; species++) {
+        CatState c = CatWith({80, 30, 50});
+        c.species = species;
+        c.me.boldness = 0.0;
+        bool up = engine::StandsUpToLook(species);
+        int looked = 0;
+        for (uint32_t seed = 1; seed < 400; seed++) {
+            c.rng = seed;
+            c.reactCooldownUntilMs = 0;
+            CatState r = engine::ReactToNewWindow(engine::StartSit(c, 0), 10);
+            if (r.activity == Activity::Alert) {
+                CHECK(r.anim == (up ? sprites::kLookout : sprites::kSit));
+                looked++;
+            }
+        }
+        CHECK(looked > 0);
+        CHECK(up == (species == 3 || species == 4 || species == 5 || species == 6));
+    }
+    {
+        engine::World w = MakeWorld();
+        int lookouts = 0;
+        for (uint32_t seed = 1; seed < 600; seed++) {
+            CatState b = CatWith({20, 20, 50});
+            b.species = 3;
+            b.rng = seed;
+            b = engine::ChooseNext(b, w, 10);
+            if (b.anim == sprites::kLookout) {
+                lookouts++;
+                CHECK(b.activity == Activity::Alert && b.untilMs >= 1510 && b.untilMs <= 3510);
+                CHECK(wcscmp(engine::MoodName(b), L"on the lookout") == 0);
+            }
+        }
+        CHECK(lookouts > 0);
+    }
     // Bunnies and ferrets hop for joy instead, awake or just woken.
     for (int species : {3, 6}) {
         CatState quiet = CatWith({80, 30, 50});

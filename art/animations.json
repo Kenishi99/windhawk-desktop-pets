@@ -6826,5 +6826,169 @@
         true
       ]
     ]
+  },
+  {
+    "name": "lookout",
+    "frames": 1,
+    "ms": 1000,
+    "loop": true,
+    "anchors": [
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        18,
+        7,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        18,
+        8,
+        true
+      ]
+    ],
+    "anchors_raccoon": [
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_panda": [
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        18,
+        7,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
+      [
+        18,
+        7,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "rear",
+    "frames": 2,
+    "ms": 160,
+    "loop": false,
+    "anchors": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        18,
+        8,
+        true
+      ],
+      [
+        18,
+        8,
+        true
+      ]
+    ],
+    "anchors_raccoon": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_panda": [
+      [
+        18,
+        6,
+        true
+      ],
+      [
+        18,
+        6,
+        true
+      ]
+    ],
+    "anchors_ferret": [
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ]
+    ],
+    "anchors_hedgehog": [
+      [
+        18,
+        7,
+        true
+      ],
+      [
+        18,
+        7,
+        true
+      ]
+    ]
   }
 ]

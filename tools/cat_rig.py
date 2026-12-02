@@ -872,6 +872,31 @@ def rise_frame(k):
     return stack(tail_layer, back_far, front_far, body, back_near, front_near, face)
 
 
+def rear_frame(arms):
+    """Up on the hind legs, looking around. arms=0: front paws tucked at the
+    chest (a bunny, raccoon or ferret on lookout), arms=1: paws spread wide,
+    the red panda's "I'm big, go away!"."""
+    top = 2.0 if SPECIES == "bunny" else 0.0  # room for the long ears
+    tail_layer = tail([(11.0, 28.5), (7.5, 29.5), (4.5, 28.0), (2.5, 25.5)])
+    haunch = blank()
+    fill_ellipse(haunch, 14.0, 25.5, 4.8, 4.6, "o")
+    haunch = haunch_marks(haunch)
+    haunch = outlined(haunch)
+    torso = thick_body([(15.0, 24.0), (17.0, 15.5 + top)], 7.0)
+    torso = recolour(torso, "c", lambda x, y: x >= 18 and 16 + top <= y <= 23 and torso[y][x] == "o")
+    back_far = leg((13.0, 26.0), (13.0, 29.5), "d", paw="d")
+    back_near = leg((15.5, 26.5), (17.5, 29.5), "o")
+    if arms:
+        front_far = leg((16.0, 17.0 + top), (10.5, 12.0 + top), "d", paw="d")
+        front_near = leg((19.0, 17.5 + top), (25.5, 14.0 + top), "o")
+        face = head(17.5, 10.5 + top, eyes="open", mouth="small")
+    else:
+        front_far = leg((18.0, 17.0 + top), (20.0, 20.5 + top), "d", paw="d")
+        front_near = leg((19.0, 17.5 + top), (21.5, 21.0 + top), "o")
+        face = head(18.0, 10.5 + top)
+    return stack(tail_layer, back_far, front_far, haunch, torso, back_near, face, front_near)
+
+
 def turn_frame():
     """Facing you for a moment, halfway through turning around."""
     tail_layer = tail([(19.5, 26.5), (23.5, 24.0), (24.5, 19.0), (23.0, 16.5)])
@@ -1552,6 +1577,9 @@ def animation_specs():
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),
+        # Standing up tall: on lookout, or (paws up) trying to look big.
+        ("lookout", 1000, True, [F(rear_frame, 0)]),
+        ("rear", 160, False, [F(rear_frame, 0), F(rear_frame, 1)]),
     ]
 
 
