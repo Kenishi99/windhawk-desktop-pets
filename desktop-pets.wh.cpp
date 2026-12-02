@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.9.0
+// @version         0.9.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -9143,14 +9143,51 @@ HFONT PopupFont(float k, int size, bool bold) {
                       ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 }
 
-// GDI draws text with alpha 0, so after drawing it the pixels inside the
-// solid bubble get their alpha back.
+// Plain GDI text. Fine where alpha doesn't matter (the settings window),
+// the see-through popup goes through InkText below.
 void PopupText(HDC dc, const wchar_t* text, RECT r, HFONT font, COLORREF colour, UINT format) {
     HGDIOBJ old = SelectObject(dc, font);
     SetTextColor(dc, colour);
     SetBkMode(dc, TRANSPARENT);
     DrawText(dc, text, -1, &r, format | DT_NOPREFIX);
     SelectObject(dc, old);
+}
+
+// Draws text into a premultiplied ARGB buffer with real alpha. GDI only
+// renders the letter shapes, into a separate mask, so it can't mess up the
+// buffer's alpha.
+struct TextInk {
+    uint32_t* bits;
+    int w, h;
+    Surface* mask;
+};
+
+void InkText(TextInk& ink, const wchar_t* text, RECT r, HFONT font, COLORREF colour,
+             UINT format) {
+    RECT area = {std::max(0, (int)r.left), std::max(0, (int)r.top), std::min(ink.w, (int)r.right),
+                 std::min(ink.h, (int)r.bottom)};
+    if (area.right <= area.left || area.bottom <= area.top) {
+        return;
+    }
+    GdiFlush();
+    for (int y = area.top; y < area.bottom; y++) {
+        std::fill(ink.mask->bits + y * ink.w + area.left, ink.mask->bits + y * ink.w + area.right,
+                  0u);
+    }
+    PopupText(ink.mask->dc, text, r, font, RGB(255, 255, 255), format);
+    GdiFlush();  // the letters must be in the mask before it's read
+    uint32_t argb = 0xFF000000u | ((uint32_t)GetRValue(colour) << 16) |
+                    ((uint32_t)GetGValue(colour) << 8) | GetBValue(colour);
+    for (int y = area.top; y < area.bottom; y++) {
+        for (int x = area.left; x < area.right; x++) {
+            uint32_t m = ink.mask->bits[y * ink.w + x];
+            uint32_t coverage = std::max(std::max((m >> 16) & 0xFF, (m >> 8) & 0xFF), m & 0xFF);
+            if (coverage) {
+                uint32_t& dst = ink.bits[y * ink.w + x];
+                dst = cat::BlendOver(Premultiplied(argb, coverage / 255.0), dst);
+            }
+        }
+    }
 }
 
 void PaintPopup(Popup& p) {
@@ -9216,26 +9253,30 @@ void PaintPopup(Popup& p) {
         FillRound(bits, w, h, dot, dotR, b.enabled ? b.dot : 0xFFD8CCD0);
     }
 
-    // Remember which pixels are solid so text can't punch holes in them.
-    std::vector<uint8_t> solid(w * h);
-    for (int i = 0; i < w * h; i++) {
-        solid[i] = (bits[i] >> 24) == 0xFF;
+    // Text goes through a mask: GDI draws it white on black there, and the
+    // shape of the letters is painted into the bubble here, fully opaque.
+    // Drawing straight into the bubble leaves the letters see-through on
+    // some PCs (GDI zeroes the alpha), and then whatever is behind the popup
+    // shines through them.
+    Surface mask;
+    if (!CreateSurface(mask, w, h)) {
+        return;
     }
-    HDC dc = p.surface.dc;
+    TextInk ink = {bits, w, h, &mask};
     HFONT big = PopupFont(k, 17, true);
     HFONT small = PopupFont(k, 12, false);
     HFONT label = PopupFont(k, 12, false);
     const wchar_t* name = c.settings.catName[0] ? c.settings.catName : L"Your cat";
     RECT r = {textX, y0 - (int)lround(2 * k), inner.right - pad, y0 + (int)lround(22 * k)};
-    PopupText(dc, name, r, big, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    InkText(ink, name, r, big, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     wchar_t line[96];
     swprintf(line, std::size(line), L"%ls, day %d", engine::MoodName(c.state),
              cat::DayOfLife(Birthday(c), LocalDay()));
     r = {textX, y0 + (int)lround(22 * k), inner.right - pad, y0 + (int)lround(40 * k)};
-    PopupText(dc, line, r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    InkText(ink, line, r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     if (c.settings.loveMeter) {
         r = {textX, barY + (int)lround(12 * k), inner.right - pad, barY + (int)lround(30 * k)};
-        PopupText(dc, engine::LoveLevelName(c.state.love), r, small, RGB(196, 60, 116),
+        InkText(ink, engine::LoveLevelName(c.state.love), r, small, RGB(196, 60, 116),
                   DT_LEFT | DT_SINGLELINE);
     }
     ULONGLONG now = GetTickCount64();
@@ -9243,27 +9284,20 @@ void PaintPopup(Popup& p) {
         int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
         swprintf(line, std::size(line), L"Has a bump, better in %d min", minutes);
         r = {x0, y0 + cell + (int)lround(4 * k), inner.right - pad, y0 + cell + (int)lround(22 * k)};
-        PopupText(dc, line, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
+        InkText(ink, line, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
     }
     for (int i = 0; i < p.count; i++) {
         const PopupButton& b = p.buttons[i];
         RECT tr = b.rect;
         tr.left += (int)lround(26 * k);
         tr.right -= (int)lround(6 * k);
-        PopupText(dc, b.text, tr, label, b.enabled ? RGB(90, 58, 70) : RGB(165, 145, 153),
+        InkText(ink, b.text, tr, label, b.enabled ? RGB(90, 58, 70) : RGB(165, 145, 153),
                   DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     DeleteObject(big);
     DeleteObject(small);
     DeleteObject(label);
-    // GDI may still hold the text back in its batch. Let it write first, or
-    // the alpha fix below runs too early and the text comes out see-through.
-    GdiFlush();
-    for (int i = 0; i < w * h; i++) {
-        if (solid[i]) {
-            bits[i] |= 0xFF000000;
-        }
-    }
+    FreeSurface(mask);
     RECT window;
     GetWindowRect(p.hwnd, &window);
     Push(p.hwnd, p.surface, {window.left, window.top}, {w, h});
