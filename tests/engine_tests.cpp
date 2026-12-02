@@ -2437,6 +2437,7 @@ static engine::World FurnishedWorld() {
 // Sent to each piece: it walks over and uses it the way it's meant.
 static void TestFurnitureGetsUsed() {
     engine::World w = FurnishedWorld();
+    w.treeBall = false;  // up the tree every time (the ball has its own test)
     for (int id = 1; id <= 7; id++) {
         CatState s = engine::OnSendToSpot(CatWith({60, 40, 50}, 10 + id, 480), w, 0, id);
         CHECK(s.spotId == id);
@@ -2621,12 +2622,14 @@ static void TestComesDownForCatnipAndFurniture() {
         s.rng = seed * 7919;
         s.x = 420;
         s = engine::OnSendToSpot(s, w, 0, 1);
+        CHECK(s.activity != Activity::Leap && s.activity != Activity::LookUp);  // goes in Step
         bool inBox = false;
         uint64_t now = 0;
         for (int i = 0; i < 40000 / 33 && !inBox; i++) {
             now += 33;
             s = engine::Step(s, now, 0.033, w);
             CHECK(s.hurtUntilMs == 0);
+            CHECK(s.x >= 60 - 1 || s.inSpot);  // never flies off to the far left
             inBox = s.inSpot && s.spotId == 1 && s.floor <= 0;
         }
         boxed += inBox;
@@ -2735,7 +2738,9 @@ static void TestBoxGameAndTreeBall() {
         now = 0;
         for (int i = 0; i < 30000 / 33; i++) {
             now += 33;
+            double before = t.x;
             t = engine::Step(t, now, 0.033, w);
+            CHECK(fabs(t.x - before) < 4.0);  // walks there, no jumping sideways
             if (t.anim == sprites::kBatHigh) {
                 swipes++;
                 CHECK(fabs(t.x - (w.spots[6].x + 22)) < 1.0 && t.dir < 0 && t.floor == 0);
@@ -2795,6 +2800,30 @@ static void TestDogFetches() {
         }
     }
     CHECK(fetched >= 15);
+}
+
+// No way down that works (only narrow ledges below): it gives up after a
+// few tries instead of looking down, sitting, looking down forever.
+static void TestGivesUpGettingDown() {
+    for (int mode = 0; mode < 2; mode++) {
+        engine::World w = MakeWorld();
+        w.climbEnabled = true;
+        w.climbReach = 3 * cat::kSpriteSize;
+        w.ledgeCount = 3;
+        w.ledges[0] = {300, 500, 120, 7};
+        w.ledges[1] = {490, 515, 60, 8};
+        w.ledges[2] = {280, 305, 60, 9};
+        w.spots[0] = {1, engine::SpotKind::Bed, 100, -1, 32};
+        w.spotCount = 1;
+        CatState s = CatWith({80, 40, 50}, 3, 400);
+        s.floor = 120;
+        s.perchId = 7;
+        s.perchX0 = 300;
+        s.love = 80;
+        s = mode == 0 ? engine::OnSendToSpot(s, w, 1000, 1) : engine::OnCatnipNearby(s, 120, 0, 1000);
+        s = Run(s, w, 1000, 61000, [](const CatState&) { return false; });
+        CHECK(!s.spotPending && !s.catnipPending);
+    }
 }
 
 int main() {
@@ -2905,6 +2934,7 @@ int main() {
     TestAnimalsHaveTheirOwnWays();
     TestBoxGameAndTreeBall();
     TestDogFetches();
+    TestGivesUpGettingDown();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

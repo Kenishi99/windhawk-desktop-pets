@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.11.2
+// @version         0.11.3
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -3875,6 +3875,7 @@ struct CatState {
     // Catnip: where the pouch is, and how long the silliness lasts.
     double catnipX;  // centre of the pouch
     double catnipFloor;  // which level it's on (0 = the taskbar)
+    int getDownTries;    // coming down from a window for catnip or furniture
     bool catnipPending;    // smelled it, goes over as soon as it can
     bool catnipOnArrival;  // walking to the pouch
     bool nipPending;       // sniffing the pouch, then it kicks in
@@ -5853,27 +5854,27 @@ inline CatState StartHop(CatState s, const World& w, uint64_t now, double toX, d
 }
 
 // In it, on it or at it: what it does there.
+constexpr double kTreeBallStandPx = 22.0;  // sprite px from the tree's left edge
+
 inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t now) {
     s.spotArrive = false;
-    s.batHigh = false;
     s.spotWaitUntilMs = 0;
     int facing = s.dir;
     double stand = SpotStand(s, spot, w, &facing);
-    if (spot.kind == SpotKind::Tree) {
-        // Now and then the ball hanging off the platform is too tempting:
-        // sits by it and swipes away instead of going up.
-        s.rng = NextRandom(s.rng);
-        double by = spot.x + SpotPx(spot, w, 22.0);
-        if (w.treeBall && s.rng % 100 < 40 && by <= MaxX(w) && !IsHurt(s, now)) {
+    if (spot.kind == SpotKind::Tree && s.batHigh) {
+        // The ball hanging off the platform was too tempting: sits by it
+        // and swipes away instead of going up.
+        double by = spot.x + SpotPx(spot, w, kTreeBallStandPx);
+        if (fabs(by - s.x) <= 2.0) {
             s.x = by;
             s.dir = -1;
-            s.batHigh = true;
             s = AddLove(s, w, 0.3, now);
             s = StartTimed(s, Activity::Watch, sprites::kSitTail, now, 5000, 9000);
             s.nextBatMs = now + 400;
             return s;
         }
     }
+    s.batHigh = false;
     switch (spot.kind) {
         case SpotKind::Box:
         case SpotKind::Bed:
@@ -5904,6 +5905,21 @@ inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t n
 inline CatState GoToSpot(CatState s, const World& w, uint64_t now, const Spot& spot) {
     s.spotId = spot.id;
     s.spotPending = false;
+    bool planned = s.batHigh;  // already on its way to the ball
+    s.batHigh = false;
+    if (spot.kind == SpotKind::Tree && w.treeBall && !IsHurt(s, now)) {
+        s.rng = NextRandom(s.rng);
+        double by = spot.x + SpotPx(spot, w, kTreeBallStandPx);
+        if ((planned || s.rng % 100 < 40) && by <= MaxX(w) && by >= w.minX) {
+            s.batHigh = true;  // off to the ball, not up the tree
+            if (fabs(by - s.x) <= 2.0) {
+                return UseSpot(s, spot, w, now);
+            }
+            s = StartWalkTo(s, w, now, by, false);
+            s.spotArrive = true;
+            return s;
+        }
+    }
     int facing = s.dir;
     double stand = SpotStand(s, spot, w, &facing);
     if (fabs(stand - s.x) < 1.0 || (SitsIn(spot.kind) && fabs(stand - s.x) < CatWidth(w) * 1.2)) {
@@ -6170,10 +6186,11 @@ inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotI
         return StartWakeUp(s, now);
     }
     if (high) {
-        s.spotPending = true;  // down from the window first
+        s.spotPending = true;  // down from the window first, in a moment
+        s.getDownTries = 0;
         return IsPastime(s.activity) || s.activity == Activity::Purr ||
                        s.activity == Activity::Meow || s.activity == Activity::Sniff
-                   ? StartGetDown(s, w, now)
+                   ? StartSit(s, now)
                    : s;
     }
     if (!IsPastime(s.activity) && s.activity != Activity::Purr && s.activity != Activity::Meow &&
@@ -6227,13 +6244,16 @@ inline CatState StartCatnipSniff(CatState s, const World& w, uint64_t now) {
     return s;
 }
 
+// A pet that couldn't find a way down gives up after a few tries.
+constexpr int kGetDownTries = 3;
+
 // Off to the pouch. Pets up on a window come down for it first, unless
 // they were told to stay; then they just smell it from where they are.
 inline CatState GoToCatnip(CatState s, const World& w, uint64_t now) {
     s.catnipPending = false;
     double width = CatWidth(w);
     if (s.catnipX >= 0 && s.floor > 0 && s.catnipFloor < 2.0 && !w.stayStill &&
-        FindLedge(w, s.perchId)) {
+        FindLedge(w, s.perchId) && s.getDownTries++ < kGetDownTries) {
         s.catnipPending = true;  // goes on once it's down
         return StartGetDown(s, w, now);
     }
@@ -6303,9 +6323,12 @@ inline CatState CatnipTurn(CatState s, const World& w, uint64_t now) {
 // Pets on another level (a window, or the taskbar below) can't get to it.
 inline CatState OnCatnipNearby(CatState s, double pouchX, double pouchFloor, uint64_t now) {
     // Up on a window with the pouch down on the taskbar: it comes down for it.
-    bool reach = fabs(pouchFloor - s.floor) < 2.0 || (pouchFloor < 2.0 && s.floor > 0);
+    // Dogs and bunnies don't care enough to climb down for it.
+    bool picky = s.species == 1 || s.species == 3;
+    bool reach = fabs(pouchFloor - s.floor) < 2.0 || (pouchFloor < 2.0 && s.floor > 0 && !picky);
     s.catnipX = reach ? pouchX : -1.0;
     s.catnipFloor = pouchFloor;
+    s.getDownTries = 0;
     s.rng = NextRandom(s.rng);
     s.pendingEvent = kEventCatnip;
     s.pendingAtMs = now + s.me.reflexMs + 300 + s.rng % 1500;
@@ -6316,6 +6339,8 @@ inline CatState OnCatnipNearby(CatState s, double pouchX, double pouchFloor, uin
 // the others are told about it by the caller (OnCatnipNearby).
 inline CatState OnGiveCatnip(CatState s, const World& w, uint64_t now) {
     double width = CatWidth(w);
+    s.catnipFloor = s.floor;
+    s.getDownTries = 0;
     if (s.toy.kind != ToyKind::Gift) {
         s.toy = Toy{};
         s.toy.kind = ToyKind::Catnip;
@@ -6324,7 +6349,6 @@ inline CatState OnGiveCatnip(CatState s, const World& w, uint64_t now) {
         s.toy.untilMs = now + kCatnipPouchMs;
         s.toy.lift = s.toy.baseLift = s.floor;  // up on the window with it
         s.catnipX = s.toy.x + width / 2;
-        s.catnipFloor = s.floor;
     } else {
         s.catnipX = s.x + width / 2 + s.dir * width;
     }
@@ -6404,7 +6428,8 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     }
     if (s.spotPending) {
         const Spot* spot = FindSpot(w, s.spotId);
-        if (spot && s.floor > 0 && !w.stayStill && FindLedge(w, s.perchId)) {
+        if (spot && s.floor > 0 && !w.stayStill && FindLedge(w, s.perchId) &&
+            s.getDownTries++ < kGetDownTries) {
             return StartGetDown(s, w, now);  // still up there: down first
         }
         return spot && s.floor <= 0 ? GoToSpot(s, w, now, *spot) : StartSit(ForgetSpot(s), now);
@@ -10982,6 +11007,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     engine::World w = {};
     w.minX = range.minX;
     w.maxX = range.maxX;
+    w.groundMinX = w.minX;  // Step keeps these up to date, this is for the menus
+    w.groundMaxX = w.maxX;
     w.walkSpeed = cat::kWalkSpeedPerScale * c.scale * set.walkSpeedPercent / 100.0;
     w.scale = c.scale;
     w.localHour = LocalHour();
