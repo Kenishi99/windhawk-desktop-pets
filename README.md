@@ -120,21 +120,24 @@ sniff. Click the pouch to put it away.
 ![Water fountain, box, bed and cat tree](art/readme/furniture.gif)
 
 Put a cardboard box, a cosy bed, a soft cushion, a scratching post, a cat
-tree, cat grass, a fish tank, a water fountain, a little heater or a disco
-ball on the taskbar (settings, page "Furniture") and drag them wherever
-you like. The pets use them on their own: they hop into the box (and
-sometimes play hide and seek in it, peeking over the edge), knead the bed
-and curl up in it, loaf on the cushion, jump up the cat tree or swipe at
-the ball dangling off it, stretch up the post, nibble the grass, watch the
-fish and have a drink at the fountain. In the evening (and in winter) the
-heater is the favourite spot for a long, toasty loaf. They watch the
+tree, cat grass, a fish tank, a water fountain, a little heater, a disco
+ball or a rug on the taskbar (settings, page "Furniture") and drag them
+wherever you like. The pets use them on their own: they hop into the box
+(and sometimes play hide and seek in it, peeking over the edge), knead the
+bed and curl up in it, loaf on the cushion, jump up the cat tree or swipe
+at the ball dangling off it, stretch up the post, nibble the grass, watch
+the fish and have a drink at the fountain. In the evening (and in winter)
+the heater is the favourite spot for a long, toasty loaf. They watch the
 sparkles of the disco ball and swipe at them, and when music plays they
-come over to dance next to it. To send one, right-click the furniture, or
-right-click the pet and pick "Play with...", or just drop the pet onto it.
+come over to dance next to it. On the rug they lounge, nap or roll about
+on their backs. To send one, right-click the furniture, or right-click the
+pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](art/readme/heater.gif)
 
 ![Dancing by the disco ball](art/readme/disco.gif)
+
+![Rolling about on the rug](art/readme/rug.gif)
 
 ---
 

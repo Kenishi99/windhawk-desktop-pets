@@ -877,7 +877,7 @@ static void TestAnchorsAreOnTheHead() {
             InAnim(i, sprites::kGrass) || InAnim(i, sprites::kTank) ||
             InAnim(i, sprites::kTree) || InAnim(i, sprites::kLaser) ||
             InAnim(i, sprites::kFountain) || InAnim(i, sprites::kHeater) ||
-            InAnim(i, sprites::kDisco)) {
+            InAnim(i, sprites::kDisco) || InAnim(i, sprites::kRug)) {
             continue;  // toys have no head
         }
         bool bellyUp = InAnim(i, sprites::kBelly) || (InAnim(i, sprites::kRoll) &&
@@ -2593,6 +2593,34 @@ static void TestFurnitureGetsUsed() {
     }, &dt);
     CHECK(wentOver && dancer.activity == Activity::Dance);
     CHECK(fabs(dancer.x - 700) < engine::CatWidth(party) * 1.5);
+    // The rug: steps onto it and lounges, rolls about or naps, staying on it.
+    engine::World rw = MakeWorld();
+    rw.spots[0] = {1, engine::SpotKind::Rug, 600, -1, 32};
+    rw.spotCount = 1;
+    bool rolled = false, lounged = false;
+    for (uint32_t seed = 1; seed <= 12; seed++) {
+        CatState u = engine::OnSendToSpot(CatWith({80, 40, 50}, seed, 300), rw, 0, 1);
+        u = Run(u, rw, 0, 40000, [](const CatState& c) {
+            return c.inSpot && c.activity != Activity::Hop;
+        });
+        CHECK(u.inSpot && u.seatLift > 0 && fabs(u.x - 600) < 1);
+        rolled |= u.activity == Activity::RollOver;
+        lounged |= u.activity == Activity::Loaf;
+        if (u.activity == Activity::RollOver) {
+            CatState next = engine::Step(u, 40000, 0.033, rw);
+            CHECK(next.inSpot && next.seatLift > 0);
+            // All the way round and back up: still on the rug.
+            next = Run(next, rw, 40000, 20000, [](const CatState& c) {
+                return c.activity != Activity::RollOver && c.activity != Activity::BellyUp &&
+                       c.activity != Activity::RollBack;
+            });
+            CHECK(next.inSpot && next.seatLift > 0);
+        }
+    }
+    CHECK(rolled && lounged);
+    CatState tired = engine::OnSendToSpot(CatWith({20, 40, 50}, 3, 300), rw, 0, 1);
+    tired = Run(tired, rw, 0, 40000, [](const CatState& c) { return c.inSpot && c.activity != Activity::Hop; });
+    CHECK(tired.inSpot && (tired.activity == Activity::LieDown || tired.activity == Activity::Sleep));
     // In winter it goes to the heater in the daytime too, in summer hardly.
     int warmTicks[2] = {0, 0};
     for (int winter = 0; winter < 2; winter++) {

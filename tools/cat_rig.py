@@ -1287,6 +1287,23 @@ def disco_frame(phase):
     return layer
 
 
+def rug_frame():
+    """A soft round-cornered rug, pink with a cream band and little tassels
+    at both ends. Flat on the taskbar, the pets lie right on it."""
+    layer = blank()
+    for y in range(28, 31):
+        for x in range(3, 29):
+            if y in (28, 30) and x in (3, 28):
+                continue
+            layer[y][x] = "p"
+    layer = put(layer, [(x, 29) for x in range(5, 27)], "c")
+    layer = put(layer, [(x, 29) for x in range(7, 25, 4)], "r")
+    layer = outlined(layer)
+    for x in (1, 30):
+        layer = put(layer, [(x, 28), (x, 30)], "c")
+    return layer
+
+
 def tank_frame(fish_at):
     layer = blank()
     for y in range(11, 28):
@@ -1507,6 +1524,7 @@ def animation_specs():
         ("fountain", 260, True, [F(fountain_frame, 0), F(fountain_frame, 1), F(fountain_frame, 2)]),
         ("heater", 340, True, [F(heater_frame, 0), F(heater_frame, 1), F(heater_frame, 2)]),
         ("disco", 200, True, [F(disco_frame, k) for k in range(4)]),
+        ("rug", 1000, True, [F(rug_frame)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),
