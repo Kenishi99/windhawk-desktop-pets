@@ -142,7 +142,8 @@ to each other and play tag.
 
 Cats and foxes like to lie in wait for a friend walking by and pounce at
 them (landing just short, it's only a game). The bunny bolts, the dog is
-thrilled. Dogs ask for a game with a play bow.
+thrilled. Dogs ask for a game with a play bow. And yawns are catching:
+when one yawns, the one sitting next to it often has to yawn too.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when it's
 happy and stays down on the taskbar. The fox yips and climbs like a cat.

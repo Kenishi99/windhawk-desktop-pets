@@ -3012,6 +3012,57 @@ static void TestPlayBow() {
     CHECK(off.activity == Activity::Sit);
 }
 
+// A yawn is catching: a pet sitting near a yawning friend yawns too, but
+// not again right away, and not with the setting off or the friend far off.
+static void TestCatchingYawns() {
+    engine::World w = MakeWorld();
+    w.meetFriends = true;
+    double width = engine::CatWidth(w);
+    w.friendCount = 1;
+    w.friends[0] = {};
+    w.friends[0].x = 400 + width * 2;
+    w.friends[0].yawning = true;
+    w.friends[0].id = 1;
+    auto sitThere = [&](uint64_t until) {
+        CatState c = engine::StartSit(CatWith({90, 50, 50}, 7, 400), 0);
+        c.untilMs = until;
+        uint64_t now = 0;
+        for (int i = 0; i < 5000 / 33 && c.activity != Activity::Yawn; i++) {
+            now += 33;
+            c = engine::Step(c, now, 0.033, w);
+            if (c.activity != Activity::Yawn && c.activity != Activity::Sit) {
+                c = engine::StartSit(c, now);
+                c.untilMs = until;
+            }
+        }
+        return c;
+    };
+    CatState c = sitThere(60000);
+    CHECK(c.activity == Activity::Yawn && c.yawnedAtMs > 0);
+    uint64_t at = c.yawnedAtMs;
+    c = Run(c, w, at, at + 6000, [](const CatState& x) { return x.activity != Activity::Yawn; });
+    CHECK(c.activity != Activity::Yawn);
+    // Right after, the friend still yawning doesn't set it off again.
+    c = engine::StartSit(c, at + 6000);
+    c.untilMs = at + 60000;
+    bool again = false;
+    for (uint64_t now = at + 6000; now < at + 20000; now += 33) {
+        c = engine::Step(c, now, 0.033, w);
+        again |= c.activity == Activity::Yawn;
+        if (c.activity != Activity::Sit) {
+            c = engine::StartSit(c, now);
+            c.untilMs = at + 60000;
+        }
+    }
+    CHECK(!again);
+
+    w.catchYawns = false;
+    CHECK(sitThere(60000).activity != Activity::Yawn);
+    w.catchYawns = true;
+    w.friends[0].x = 400 + width * 6;
+    CHECK(sitThere(60000).activity != Activity::Yawn);
+}
+
 // The laser dot darts about, cats and dogs chase it and pounce, it's never
 // caught, a bunny only watches, and a click switches it off.
 static void TestLaserPointer() {
@@ -3175,6 +3226,7 @@ int main() {
     TestSneakAttacks();
     TestPlayBow();
     TestLaserPointer();
+    TestCatchingYawns();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

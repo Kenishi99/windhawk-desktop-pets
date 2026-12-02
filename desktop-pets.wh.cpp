@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.14.1
+// @version         0.15.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -158,7 +158,8 @@ to each other and play tag.
 
 Cats and foxes like to lie in wait for a friend walking by and pounce at
 them (landing just short, it's only a game). The bunny bolts, the dog is
-thrilled. Dogs ask for a game with a play bow.
+thrilled. Dogs ask for a game with a play bow. And yawns are catching:
+when one yawns, the one sitting next to it often has to yawn too.
 
 Each animal has its own ways. The dog barks, wags its tail, pants when it's
 happy and stays down on the taskbar. The fox yips and climbs like a cat.
@@ -505,6 +506,9 @@ taskbar is hidden". Empty taskbar space stays click-through.
 - pounceFriends: true
   $name: Sneak attacks
   $description: Cats and foxes lie in wait for a friend walking by and pounce at them
+- catchYawns: true
+  $name: Yawns are catching
+  $description: When one pet yawns, a friend sitting close by often has to yawn too
 - learnRoutine: true
   $name: Learn when I'm usually around
   $description: Pets come to say hi at the times you usually pet them
@@ -3512,6 +3516,7 @@ constexpr uint64_t kChaseTailMinMs = 1800;
 constexpr uint64_t kChaseTailMaxMs = 3200;
 constexpr uint64_t kChaseTailFlipMs = 220;
 constexpr uint32_t kYawnChancePercent = 50;
+constexpr uint64_t kYawnAgainMs = 90000;  // a caught yawn, at most this often
 constexpr uint32_t kKneadBeforeNapPercent = 40;
 constexpr uint32_t kKneadAfterPurrPercent = 30;
 // Toys.
@@ -3634,6 +3639,7 @@ struct FriendView {
     bool pouncing;  // in the air, leaping at another pet
     bool sitting;   // sitting, loafing or grooming, awake
     bool inviting;  // a dog's play bow
+    bool yawning;
 };
 
 // The top edge of a window a pet can jump onto. x0/x1 are where the edge
@@ -3735,6 +3741,7 @@ struct World {
     bool playTag = true;
     bool napTogether = true;
     bool pounceFriends = true;
+    bool catchYawns = true;
     bool sleepOnSide = true;
     bool dozing = true;
     bool gifts = true;
@@ -3904,6 +3911,7 @@ struct CatState {
     uint64_t pouncedAtMs;      // a friend last leapt at this pet
     bool bowing;               // a dog's play bow, front down, then off after preyId
     uint64_t invitedAtMs;      // a dog last asked this pet to play
+    uint64_t yawnedAtMs;       // last yawn, so two pets don't keep setting each other off
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -7326,9 +7334,11 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
                 return s;
             }
             s.rng = NextRandom(s.rng);
-            return s.rng % 100 < kYawnChancePercent
-                       ? Enter(s, Activity::Yawn, sprites::kYawn, false, now)
-                       : FinishWaking(s, now);
+            if (s.rng % 100 < kYawnChancePercent) {
+                s.yawnedAtMs = now;
+                return Enter(s, Activity::Yawn, sprites::kYawn, false, now);
+            }
+            return FinishWaking(s, now);
         case Activity::Yawn:
             return CurrentAnimDone(s, now) ? FinishWaking(s, now) : s;
         case Activity::Groom:
@@ -7930,6 +7940,31 @@ inline CatState InviteToPlay(CatState s, const World& w, uint64_t now, double dt
     return s;
 }
 
+// Yawns are catching: a pet sitting near a friend that yawns often yawns
+// too, a bit more likely when it's tired itself.
+inline CatState CatchYawn(CatState s, const World& w, uint64_t now, double dtSeconds) {
+    if (!w.meetFriends || !w.catchYawns || w.stayStill ||
+        (s.yawnedAtMs != 0 && now - s.yawnedAtMs < kYawnAgainMs) ||
+        (s.activity != Activity::Sit && s.activity != Activity::Loaf &&
+         s.activity != Activity::Groom)) {
+        return s;
+    }
+    double width = CatWidth(w);
+    for (int i = 0; i < w.friendCount; i++) {
+        const FriendView& f = w.friends[i];
+        if (!f.yawning || fabs(s.x - f.x) > width * 4 || fabs(s.floor - f.floor) > 1) {
+            continue;
+        }
+        s.rng = NextRandom(s.rng);
+        double tired = s.needs.energy < kTiredEnergy + 20 ? 1.6 : 1.0;
+        if (RandomUnit(s.rng) < 1.4 * tired * dtSeconds) {
+            s.yawnedAtMs = now;
+            return Enter(s, Activity::Yawn, sprites::kYawn, false, now);
+        }
+    }
+    return s;
+}
+
 // Tag: when a friend comes running at this pet, it runs off too (after its
 // own reflex, and only if it's in the mood).
 inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double dtSeconds) {
@@ -7944,6 +7979,10 @@ inline CatState ReactToFriends(CatState s, const World& w, uint64_t now, double 
     }
     s = InviteToPlay(s, w, now, dtSeconds);
     if (s.activity == Activity::Alert) {
+        return s;
+    }
+    s = CatchYawn(s, w, now, dtSeconds);
+    if (s.activity == Activity::Yawn) {
         return s;
     }
     for (int i = 0; w.meetFriends && canAnswer && i < w.friendCount; i++) {
@@ -8602,6 +8641,7 @@ struct Settings {
     bool playTag;
     bool napTogether;
     bool pounceFriends;
+    bool catchYawns;
     int butterfliesPerHour;
     bool gifts;
     bool catnip;
@@ -8688,6 +8728,7 @@ constexpr Settings kDefaultSettings = {
     .playTag = true,
     .napTogether = true,
     .pounceFriends = true,
+    .catchYawns = true,
     .butterfliesPerHour = (int)engine::kButterfliesPerHour,
     .gifts = true,
     .catnip = true,
@@ -9015,6 +9056,8 @@ constexpr Option kOptions[] = {
            L"Curling up next to a sleeping friend", L"meetFriends"),
     Toggle(kPageTogether, L"pounceFriends", &S::pounceFriends, L"Sneak attacks",
            L"Cats and foxes pounce at a friend walking by", L"meetFriends"),
+    Toggle(kPageTogether, L"catchYawns", &S::catchYawns, L"Yawns are catching",
+           L"One yawns, a friend close by yawns too", L"meetFriends"),
 
     Heading(kPageToys, L"Toys"),
     Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
@@ -11507,6 +11550,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         f.sitting = o.activity == engine::Activity::Sit || o.activity == engine::Activity::Loaf ||
                     o.activity == engine::Activity::Groom;
         f.inviting = o.activity == engine::Activity::Alert && o.bowing;
+        f.yawning = o.activity == engine::Activity::Yawn;
         f.species = o.species;
         f.dir = o.dir;
         f.id = other->index;
@@ -11532,6 +11576,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.playTag = set.playTag;
     w.napTogether = set.napTogether;
     w.pounceFriends = set.pounceFriends;
+    w.catchYawns = set.catchYawns;
     w.sleepOnSide = set.sleepOnSide;
     w.dozing = set.dozing;
     w.gifts = set.gifts;
