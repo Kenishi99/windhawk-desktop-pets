@@ -3186,6 +3186,80 @@
     ]
   },
   {
+    "name": "bat_high",
+    "frames": 3,
+    "ms": 120,
+    "loop": false,
+    "anchors": [
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        6,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ]
+    ],
+    "anchors_dog": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ],
+    "anchors_fox": [
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        6,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ]
+    ],
+    "anchors_bunny": [
+      [
+        22,
+        8,
+        true
+      ],
+      [
+        22,
+        7,
+        true
+      ],
+      [
+        22,
+        8,
+        true
+      ]
+    ]
+  },
+  {
     "name": "boop",
     "frames": 2,
     "ms": 220,

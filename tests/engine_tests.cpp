@@ -2704,6 +2704,63 @@ static void TestAnimalsHaveTheirOwnWays() {
     CHECK(fromDog > fromCat * 3 / 2);
 }
 
+// In the box it sometimes plays hide and seek: down out of sight, peeking
+// over the edge, then up again, always back on its seat at the end. At the
+// cat tree it sometimes sits by the ball and swipes at it.
+static void TestBoxGameAndTreeBall() {
+    engine::World w = FurnishedWorld();
+    int games = 0, peeks = 0, swipes = 0;
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        CatState s = engine::OnSendToSpot(CatWith({60, 70, 50}, seed, 40), w, 0, 1);
+        bool hidden = false, peeked = false;
+        uint64_t now = 0;
+        for (int i = 0; i < 90000 / 33; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+            if (s.boxGame) {
+                hidden |= s.seatLift <= -9.5;
+                peeked |= hidden && s.seatLift > -2.0 && s.seatLift < 0;
+            }
+            if (!s.boxGame && s.inSpot && s.activity != Activity::Hop) {
+                CHECK(s.seatLift == 2);  // never left sunk in
+            }
+            if (!s.inSpot && s.activity != Activity::Hop) {
+                CHECK(s.seatLift == 0);
+            }
+        }
+        games += hidden;
+        peeks += peeked;
+
+        CatState t = engine::OnSendToSpot(CatWith({60, 70, 50}, seed, 700), w, 0, 7);
+        now = 0;
+        for (int i = 0; i < 30000 / 33; i++) {
+            now += 33;
+            t = engine::Step(t, now, 0.033, w);
+            if (t.anim == sprites::kBatHigh) {
+                swipes++;
+                CHECK(fabs(t.x - (w.spots[6].x + 22)) < 1.0 && t.dir < 0 && t.floor == 0);
+                break;
+            }
+        }
+    }
+    CHECK(games >= 5);
+    CHECK(peeks >= 3);
+    CHECK(swipes >= 5);
+    engine::World off = w;
+    off.boxGame = off.treeBall = false;
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        CatState s = engine::OnSendToSpot(CatWith({60, 70, 50}, seed, 40), off, 0, 1);
+        CatState t = engine::OnSendToSpot(CatWith({60, 70, 50}, seed, 700), off, 0, 7);
+        uint64_t now = 0;
+        for (int i = 0; i < 60000 / 33; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, off);
+            t = engine::Step(t, now, 0.033, off);
+            CHECK(!s.boxGame && t.anim != sprites::kBatHigh);
+        }
+    }
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2810,6 +2867,7 @@ int main() {
     TestFurnitureOnTheirOwn();
     TestComesDownForCatnipAndFurniture();
     TestAnimalsHaveTheirOwnWays();
+    TestBoxGameAndTreeBall();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

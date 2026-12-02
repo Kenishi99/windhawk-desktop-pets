@@ -893,6 +893,15 @@ def bat_frame(stage):
     return stack(tail_layer, haunch, far_front, torso, face, near_front)
 
 
+def bat_high_frame(stage):
+    """Sitting up and swiping at something dangling in front of the face."""
+    tail_layer, haunch, torso, far_front = sit_parts()
+    paw = [(24.5, 17.0), (28.0, 14.0), (26.5, 16.5)][stage]
+    face = head(21.5 + 0.4 * (stage == 1), 11.5 - 0.6 * (stage == 1))
+    near_front = leg((20.5, 21.0), paw, "o")
+    return stack(tail_layer, haunch, far_front, torso, face, near_front)
+
+
 BUTTERFLY_OPEN = ["pp...pp", "ppp.ppp", ".ppbpp.", "..pbp..", ".pp.pp."]
 BUTTERFLY_SHUT = ["...b...", "..pbp..", "..pbp..", "..pbp..", "...b..."]
 
@@ -1240,6 +1249,7 @@ def animation_specs():
         ("sprawl", 260, False, [F(side_sleep_frame, 0, head_up=True)]),
         ("doze", 1300, True, [F(doze_frame, 0.0), F(doze_frame, 0.8), F(doze_frame, 2.0)]),
         ("run", 70, True, [F(run_frame, i) for i in range(6)]),
+        ("bat_high", 120, False, [F(bat_high_frame, 0), F(bat_high_frame, 1), F(bat_high_frame, 2)]),
         ("boop", 220, False, [F(sit_frame, head_dx=1.8, head_dy=0.8),
                               F(sit_frame, (1.8, 22.8), eyes="closed", head_dx=3.4, head_dy=1.3,
                                 chest=0.5)]),
