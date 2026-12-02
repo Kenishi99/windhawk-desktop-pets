@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.10.2
+// @version         0.10.3
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -3711,6 +3711,7 @@ struct CatState {
     uint64_t turnWantSinceMs;  // cursor on the other side since (for looking)
     // Catnip: where the pouch is, and how long the silliness lasts.
     double catnipX;  // centre of the pouch
+    double catnipFloor;  // which level it's on (0 = the taskbar)
     bool catnipPending;    // smelled it, goes over as soon as it can
     bool catnipOnArrival;  // walking to the pouch
     bool nipPending;       // sniffing the pouch, then it kicks in
@@ -5820,7 +5821,11 @@ inline CatState StepWatch(CatState s, uint64_t now) {
 // popup, or by dropping it right onto the thing.
 inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotId) {
     const Spot* spot = FindSpot(w, spotId);
-    if (!spot || s.floor > 0 || !SpotReachable(*spot, w)) {
+    if (!spot || !SpotReachable(*spot, w)) {
+        return s;
+    }
+    bool high = s.floor > 0;
+    if (high && (w.stayStill || !FindLedge(w, s.perchId))) {
         return s;
     }
     bool shy = (w.loveEnabled && s.love < 20) || now < s.waryUntilMs;
@@ -5851,6 +5856,13 @@ inline CatState OnSendToSpot(CatState s, const World& w, uint64_t now, int spotI
     if (s.activity == Activity::Sleep || s.activity == Activity::LieDown) {
         s.spotPending = true;
         return StartWakeUp(s, now);
+    }
+    if (high) {
+        s.spotPending = true;  // down from the window first
+        return IsPastime(s.activity) || s.activity == Activity::Purr ||
+                       s.activity == Activity::Meow || s.activity == Activity::Sniff
+                   ? StartGetDown(s, w, now)
+                   : s;
     }
     if (!IsPastime(s.activity) && s.activity != Activity::Purr && s.activity != Activity::Meow &&
         s.activity != Activity::Sniff) {
@@ -5903,12 +5915,17 @@ inline CatState StartCatnipSniff(CatState s, const World& w, uint64_t now) {
     return s;
 }
 
-// Off to the pouch. Pets up on a window (or told to stay) just smell it
-// from where they are.
+// Off to the pouch. Pets up on a window come down for it first, unless
+// they were told to stay; then they just smell it from where they are.
 inline CatState GoToCatnip(CatState s, const World& w, uint64_t now) {
     s.catnipPending = false;
     double width = CatWidth(w);
-    if (s.catnipX < 0) {  // up on a window, or down below: a sniff of the air
+    if (s.catnipX >= 0 && s.floor > 0 && s.catnipFloor < 2.0 && !w.stayStill &&
+        FindLedge(w, s.perchId)) {
+        s.catnipPending = true;  // goes on once it's down
+        return StartGetDown(s, w, now);
+    }
+    if (s.catnipX < 0) {  // the pouch is up on a window: a sniff of the air
         s.catnipX = s.x + width / 2 + s.dir * width * 0.6;
         return StartCatnipSniff(s, w, now);
     }
@@ -5973,7 +5990,10 @@ inline CatState CatnipTurn(CatState s, const World& w, uint64_t now) {
 // Somebody opened a pouch nearby. Every pet smells it after its own delay.
 // Pets on another level (a window, or the taskbar below) can't get to it.
 inline CatState OnCatnipNearby(CatState s, double pouchX, double pouchFloor, uint64_t now) {
-    s.catnipX = fabs(pouchFloor - s.floor) < 2.0 ? pouchX : -1.0;
+    // Up on a window with the pouch down on the taskbar: it comes down for it.
+    bool reach = fabs(pouchFloor - s.floor) < 2.0 || (pouchFloor < 2.0 && s.floor > 0);
+    s.catnipX = reach ? pouchX : -1.0;
+    s.catnipFloor = pouchFloor;
     s.rng = NextRandom(s.rng);
     s.pendingEvent = kEventCatnip;
     s.pendingAtMs = now + s.me.reflexMs + 300 + s.rng % 1500;
@@ -5992,6 +6012,7 @@ inline CatState OnGiveCatnip(CatState s, const World& w, uint64_t now) {
         s.toy.untilMs = now + kCatnipPouchMs;
         s.toy.lift = s.toy.baseLift = s.floor;  // up on the window with it
         s.catnipX = s.toy.x + width / 2;
+        s.catnipFloor = s.floor;
     } else {
         s.catnipX = s.x + width / 2 + s.dir * width;
     }
@@ -6059,6 +6080,9 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
     }
     if (s.spotPending) {
         const Spot* spot = FindSpot(w, s.spotId);
+        if (spot && s.floor > 0 && !w.stayStill && FindLedge(w, s.perchId)) {
+            return StartGetDown(s, w, now);  // still up there: down first
+        }
         return spot && s.floor <= 0 ? GoToSpot(s, w, now, *spot) : StartSit(ForgetSpot(s), now);
     }
     if (s.spotWaitUntilMs) {
@@ -12740,7 +12764,8 @@ void ShowFurnitureMenu(int i, HWND hwnd) {
         }
         wchar_t text[96];
         swprintf(text, std::size(text), L"Send %ls", c->settings.catName);
-        AppendMenu(menu, MF_STRING | (c->state.floor > 0 ? MF_GRAYED : 0), 100 + j, text);
+        AppendMenu(menu, MF_STRING | (c->state.floor > 0 && c->world.stayStill ? MF_GRAYED : 0),
+                   100 + j, text);
     }
     AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenu(menu, MF_STRING, 1, L"Put away");
@@ -12904,7 +12929,7 @@ void ShowMenu(CatWindow& c) {
                 : PopupButton{kMenuYarn, L"Play with yarn", !asleep, false, 0xFFE0607E, {}},
         {kMenuButterfly, L"Let a butterfly in", !butterflyOut, false, 0xFF8FD3E8, {}},
         {kMenuCatnip, L"Give catnip", !nipOut, false, 0xFF6BBF59, {}},
-        {kMenuPlayWith, L"Play with...", c.state.floor <= 0, false, 0xFFD6AA70, {}},
+        {kMenuPlayWith, L"Play with...", c.state.floor <= 0 || !c.world.stayStill, false, 0xFFD6AA70, {}},
         {kMenuMoveOver, L"Move over", !asleep && !staying, false, 0xFFB5D99C, {}},
         {kMenuStayHere, L"Stay here", !c.settings.stayStill, c.stayHere, 0xFF7CC4A0, {}},
         {kMenuHide, L"Hide for 1 hour", true, false, 0xFFC0B4BA, {}},

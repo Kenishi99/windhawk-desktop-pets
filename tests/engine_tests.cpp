@@ -2393,12 +2393,14 @@ static void TestCatnipWakesSleepersAndCanBePutAway() {
     s = Run(s, w, 0, 20000, [](const CatState& c) { return engine::OnCatnip(c, 0) || c.nipUntilMs; });
     CHECK(s.nipUntilMs != 0);
 
-    // A pet up on a window can't get to a pouch on the taskbar: it sniffs
-    // the air where it is.
+    // Down on the taskbar it can't get to a pouch up on a window: it sniffs
+    // the air where it is. The other way round it comes down for it.
+    CatState down = engine::OnCatnipNearby(CatWith({80, 40, 50}, 6, 200), 800, 120, 0);
+    CHECK(down.catnipX < 0);
     CatState up = CatWith({80, 40, 50}, 6, 200);
     up.floor = 120;
     up = engine::OnCatnipNearby(up, 800, 0, 0);
-    CHECK(up.catnipX < 0);
+    CHECK(up.catnipX == 800);
 
     CatState giver = engine::OnGiveCatnip(CatWith({80, 40, 50}, 2, 300), w, 0);
     giver = engine::OnToyClicked(giver, w, 10);
@@ -2590,6 +2592,61 @@ static void TestTellsMusicFromTalking() {
     CHECK(!g.talking);
 }
 
+// Up on a window: comes down for the pouch, or for the thing you sent it to.
+// Told to stay, it stays.
+static void TestComesDownForCatnipAndFurniture() {
+    engine::World w = FurnishedWorld();
+    w.climbEnabled = true;
+    w.rideWindows = true;
+    w.climbReach = 3 * cat::kSpriteSize;
+    w.ledgeCount = 1;
+    w.ledges[0] = {300, 600, 64, 7};
+    int boxed = 0, nipped = 0;
+    for (uint32_t seed = 1; seed <= 12; seed++) {
+        CatState s = PerchedCat(w);
+        s.rng = seed * 7919;
+        s.x = 420;
+        s = engine::OnSendToSpot(s, w, 0, 1);
+        bool inBox = false;
+        uint64_t now = 0;
+        for (int i = 0; i < 40000 / 33 && !inBox; i++) {
+            now += 33;
+            s = engine::Step(s, now, 0.033, w);
+            CHECK(s.hurtUntilMs == 0);
+            inBox = s.inSpot && s.spotId == 1 && s.floor <= 0;
+        }
+        boxed += inBox;
+
+        CatState c = PerchedCat(w);
+        c.rng = seed * 104729;
+        c.x = 420;
+        c = engine::OnCatnipNearby(c, 150, 0, 0);
+        bool sniffedDown = false;
+        now = 0;
+        for (int i = 0; i < 40000 / 33 && !sniffedDown; i++) {
+            now += 33;
+            c = engine::Step(c, now, 0.033, w);
+            sniffedDown = c.floor <= 0 && (c.activity == Activity::Sniff || engine::OnCatnip(c, now)) &&
+                          fabs(c.x + cat::kSpriteSize / 2.0 - 150) < 1.5 * cat::kSpriteSize;
+        }
+        nipped += sniffedDown;
+    }
+    CHECK(boxed >= 11);
+    CHECK(nipped >= 11);
+
+    engine::World stay = w;
+    stay.stayStill = true;
+    CatState s = engine::OnSendToSpot(PerchedCat(stay), stay, 0, 1);
+    CatState c = engine::OnCatnipNearby(PerchedCat(stay), 150, 0, 0);
+    uint64_t now = 0;
+    for (int i = 0; i < 20000 / 33; i++) {
+        now += 33;
+        s = engine::Step(s, now, 0.033, stay);
+        c = engine::Step(c, now, 0.033, stay);
+        CHECK(s.floor == 64 && c.floor == 64);
+    }
+}
+
 int main() {
     TestGetsUpAndLiesDownSmoothly();
     TestLongestUncovered();
@@ -2694,6 +2751,7 @@ int main() {
     TestFurnitureSentOnFromInside();
     TestFurnitureBusyAndShy();
     TestFurnitureOnTheirOwn();
+    TestComesDownForCatnipAndFurniture();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
