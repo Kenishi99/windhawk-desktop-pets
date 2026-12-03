@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.26.2
+// @version         0.26.3
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -408,6 +408,9 @@ taskbar is hidden". Empty taskbar space stays click-through.
   - nameCard: true
     $name: Name card when you hover over a pet
     $description: Its name, what it's up to, its age and how much it likes you, just above its head
+  - shadow: true
+    $name: Soft shadow under their paws
+    $description: So they stand on the taskbar instead of floating over it
   $name: Look
 - moving:
   - activity: normal
@@ -917,6 +920,48 @@ constexpr int kHatPivotY = 11;
 // an optional hat placed in sprite coordinates at (hatX, hatY) that turns
 // with the cat, and an optional effect sprite drawn over everything at
 // canvas coordinates (effectX, effectY). Everything is clipped.
+// A soft contact shadow under a pet standing on something: one row of
+// see-through dark under the paws, a bit wider than the body, fading out at
+// the ends. Only where nothing else is drawn, and only when the pet's lowest
+// pixels are on the bottom rows (so not while it's curled up in the air).
+inline void DrawGroundShadow(uint32_t* canvas) {
+    int lowest = -1;
+    for (int y = kCanvasHeight - 1; y >= kEffectHeadroom && lowest < 0; y--) {
+        for (int x = 0; x < kCanvasWidth; x++) {
+            if ((canvas[y * kCanvasWidth + x] >> 24) > 128) {
+                lowest = y;
+                break;
+            }
+        }
+    }
+    if (lowest < kCanvasHeight - 2) {
+        return;
+    }
+    int left = kCanvasWidth, right = -1;
+    for (int y = lowest - 4; y <= lowest; y++) {
+        for (int x = 0; x < kCanvasWidth; x++) {
+            if ((canvas[y * kCanvasWidth + x] >> 24) > 128) {
+                left = std::min(left, x);
+                right = std::max(right, x);
+            }
+        }
+    }
+    if (right < left) {
+        return;
+    }
+    left = std::max(0, left - 2);
+    right = std::min(kCanvasWidth - 1, right + 2);
+    for (int x = left; x <= right; x++) {
+        uint32_t& px = canvas[lowest * kCanvasWidth + x];
+        if (px >> 24) {
+            continue;
+        }
+        int edge = std::min(x - left, right - x);
+        uint32_t alpha = edge == 0 ? 0x18 : (edge == 1 ? 0x30 : 0x48);
+        px = alpha << 24;  // black, premultiplied
+    }
+}
+
 inline void ComposeCanvas(const uint32_t* catFrame, bool mirror,
                           const uint32_t* hatFrame, int hatX, int hatY,
                           const uint32_t* effectFrame, int effectX,
@@ -11037,6 +11082,7 @@ struct Settings {
     int careMinutes;
     int awayCare;      // AwayCare bits
     bool showTooltip;
+    bool shadow;  // soft shadow under the paws
     bool showHearts;
     bool showZzz;
     bool showNotes;
@@ -11137,6 +11183,7 @@ constexpr Settings kDefaultSettings = {
     .careMinutes = 5,
     .awayCare = 1,
     .showTooltip = true,
+    .shadow = true,
     .showHearts = true,
     .showZzz = true,
     .showNotes = true,
@@ -11444,6 +11491,8 @@ constexpr Option kOptions[] = {
     Toggle(kPageLook, L"look.nameCard", L"showTooltip", &S::showTooltip,
            L"Name card when you hover",
            L"Name, what it's up to, age and love, just above its head"),
+    Toggle(kPageLook, L"look.shadow", nullptr, &S::shadow, L"Soft shadow under their paws",
+           L"So they stand on the taskbar instead of floating over it"),
 
     Heading(kPageMoves, L"Getting around"),
     Pick(kPageMoves, L"moving.activity", L"activityLevel", &S::activityLevel,
@@ -13888,7 +13937,7 @@ void PaintFront(const CatWindow& c, const FrontLayer& front) {
 
 // Composes the 1x canvas and upscales it nearest-neighbour into the bitmap.
 // What gets drawn over the pet right now, packed into one number so a
-// change can be spotted: bit 0 plaster, bits 1-4 star phase, bits 8+ love bar.
+// change can be spotted: bit 0 plaster, bits 1-4 star phase, bit 5 shadow, bits 8+ love bar.
 int OverlayKey(const CatWindow& c, ULONGLONG now) {
     int key = 0;
     if (c.settings.bumps && engine::IsHurt(c.state, now)) {
@@ -13896,6 +13945,13 @@ int OverlayKey(const CatWindow& c, ULONGLONG now) {
     }
     if (engine::IsDizzy(c.state, now)) {
         key |= (int)(1 + (now / 80) % 15) << 1;
+    }
+    using engine::Activity;
+    Activity a = c.state.activity;
+    bool airborne = a == Activity::Held || a == Activity::Fall || a == Activity::Pounce ||
+                    a == Activity::Leap || a == Activity::Hop || c.state.lift > 0.5;
+    if (c.settings.shadow && !airborne && !c.state.inSpot) {
+        key |= 0x20;  // standing on something: a shadow under the paws
     }
 
     return key;
@@ -13917,6 +13973,9 @@ void PaintCanvas(CatWindow& c, int frame, int dir,
     }
     cat::ComposeCanvas(c.atlas[frame], dir < 0, hatPixels, hatX, hatY, effectPixels,
                        effect.x, effect.y, c.canvas);
+    if (overlay & 0x20) {
+        cat::DrawGroundShadow(c.canvas);
+    }
     int hx = dir < 0 ? cat::kSpriteSize - 1 - head.x : head.x;
     int hy = head.y + cat::kEffectHeadroom;
     if ((overlay & 1) && head.upright) {

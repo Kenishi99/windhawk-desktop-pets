@@ -1687,6 +1687,39 @@ static void TestLoudnessBalance() {
     CHECK(ActiveRms(sound::Munch(1)) < 0.6 * sound::CallLoudness(0, sound::Mood::Chat));
 }
 
+static void TestGroundShadow() {
+    // Standing, sitting and walking, every animal gets a shadow under its paws.
+    static uint32_t frame[cat::kSpriteSize * cat::kSpriteSize];
+    static uint32_t canvas[cat::kCanvasWidth * cat::kCanvasHeight];
+    const int anims[] = {sprites::kSit, sprites::kWalk, sprites::kLoaf};
+    for (int species = 0; species < sprites::kSpeciesCount; species++) {
+        for (int anim : anims) {
+            size_t size = 0;
+            const uint8_t* data = sprites::Frame(species, sprites::kAnims[anim].firstFrame, &size);
+            CHECK(cat::DecodeRleFrame(data, size, sprites::kPalette, std::size(sprites::kPalette),
+                                      frame, cat::kSpriteSize * cat::kSpriteSize));
+            cat::ComposeCanvas(frame, false, nullptr, 0, 0, nullptr, 0, 0, canvas);
+            uint32_t before[cat::kCanvasWidth * cat::kCanvasHeight];
+            memcpy(before, canvas, sizeof(before));
+            cat::DrawGroundShadow(canvas);
+            int shaded = 0, changedOpaque = 0;
+            for (int i = 0; i < cat::kCanvasWidth * cat::kCanvasHeight; i++) {
+                if (canvas[i] != before[i]) {
+                    shaded++;
+                    changedOpaque += (before[i] >> 24) != 0;
+                    CHECK((canvas[i] & 0xFFFFFF) == 0 && (canvas[i] >> 24) <= 0x50);
+                }
+            }
+            CHECK(shaded >= 4);
+            CHECK(changedOpaque == 0);  // never over the pet itself
+        }
+    }
+    // Nothing drawn: nothing to put a shadow under.
+    std::fill(canvas, canvas + cat::kCanvasWidth * cat::kCanvasHeight, 0u);
+    cat::DrawGroundShadow(canvas);
+    CHECK(canvas[(cat::kCanvasHeight - 1) * cat::kCanvasWidth + 16] == 0);
+}
+
 static void TestVoicesDiffer() {
     sound::VoiceTraits a = sound::TraitsFor(L"Mango", 0), b = sound::TraitsFor(L"Pixel", 0);
     CHECK(a.pitch == sound::TraitsFor(L"Mango", 0).pitch);  // always the same voice
@@ -3802,6 +3835,7 @@ int main() {
     TestWavHeader();
     TestAnimalCalls();
     TestVoicesDiffer();
+    TestGroundShadow();
     TestLoudnessBalance();
     TestLoops();
     TestTickRate();
