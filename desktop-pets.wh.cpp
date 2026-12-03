@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets on your Windows 11 taskbar: cats, dogs, foxes, bunnies and more. They wander, nap, purr when you hover, play together and with their furniture, and react to you.
-// @version         0.26.5
+// @version         0.26.6
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -613,7 +613,7 @@ taskbar is hidden". Empty taskbar space stays click-through.
     $description: Like games, or a video in fullscreen
   $name: Music
 - sounds:
-  - on: false
+  - enabled: false
     $name: Sounds
     $description: Quiet during Do Not Disturb, fullscreen apps and while your mic is on
   - volume: 50
@@ -11656,18 +11656,18 @@ constexpr Option kOptions[] = {
            L"Like games, or a video in fullscreen", L"music.dance"),
 
     Heading(kPageSounds, L"Their voices"),
-    Toggle(kPageSounds, L"sounds.on", L"sounds", &S::sounds, L"Sounds",
+    Toggle(kPageSounds, L"sounds.enabled", L"sounds", &S::sounds, L"Sounds",
            L"Quiet during Do Not Disturb, fullscreen apps and while your mic is on"),
     Number(kPageSounds, L"sounds.volume", L"soundVolume", &S::soundVolume, L"Volume", L"", 0,
-           100, 5, L"%", L"sounds.on"),
+           100, 5, L"%", L"sounds.enabled"),
     Toggle(kPageSounds, L"sounds.voices", L"meowSound", &S::meowSound,
-           L"Meows, barks, chirps and yips", L"Every pet has its own voice", L"sounds.on"),
+           L"Meows, barks, chirps and yips", L"Every pet has its own voice", L"sounds.enabled"),
     Toggle(kPageSounds, L"sounds.purring", L"purrSound", &S::purrSound, L"Purring",
-           L"A happy dog pants instead", L"sounds.on"),
+           L"A happy dog pants instead", L"sounds.enabled"),
     Toggle(kPageSounds, L"sounds.noises", nullptr, &S::noises, L"Little noises",
-           L"Munching, lapping water, scratching, soft landings", L"sounds.on"),
+           L"Munching, lapping water, scratching, soft landings", L"sounds.enabled"),
     Toggle(kPageSounds, L"sounds.quietAtNight", nullptr, &S::quietAtNight, L"Quiet at night",
-           L"During the night hours from \"Naps & meals\"", L"sounds.on"),
+           L"During the night hours from \"Naps & meals\"", L"sounds.enabled"),
 
     Heading(kPageWindows, L"Up on windows"),
     Toggle(kPageWindows, L"windows.climb", L"climbWindows", &S::climbWindows,
