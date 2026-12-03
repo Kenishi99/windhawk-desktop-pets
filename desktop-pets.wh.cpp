@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              desktop-pets
 // @name            Desktop Pets
-// @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.26.4
+// @description     Little pixel-art pets on your Windows 11 taskbar: cats, dogs, foxes, bunnies and more. They wander, nap, purr when you hover, play together and with their furniture, and react to you.
+// @version         0.26.5
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -12267,10 +12267,13 @@ void MixLocked(int16_t* out) {
                                         [](const Voice& v) { return v.stopping && v.level <= 0; }),
                          g_mixer.voices.end());
     for (int i = 0; i < kFrames; i++) {
-        // A gentle limiter, so a few pets at once never crackle.
-        float l = left[i], r = right[i];
-        l = l / (1 + fabsf(l) * 0.3f);
-        r = r / (1 + fabsf(r) * 0.3f);
+        // A gentle limiter, so a few pets at once never crackle: untouched
+        // up to 60 %, rounded off above.
+        auto soft = [](float x) {
+            float a = fabsf(x);
+            return a < 0.6f ? x : copysignf(0.6f + 0.4f * tanhf((a - 0.6f) / 0.4f), x);
+        };
+        float l = soft(left[i]), r = soft(right[i]);
         out[2 * i] = (int16_t)lroundf(std::clamp(l, -1.0f, 1.0f) * 32767);
         out[2 * i + 1] = (int16_t)lroundf(std::clamp(r, -1.0f, 1.0f) * 32767);
     }
@@ -12281,6 +12284,7 @@ DWORD WINAPI MixerThread(LPVOID) {
     WAVEHDR headers[kBuffers] = {};
     static int16_t data[kBuffers][kFrames * 2];
     ULONGLONG quietSince = 0;
+    ULONGLONG progressAt = 0;  // the last time a buffer came back played
     auto close = [&]() {
         if (!device) {
             return;
@@ -12325,6 +12329,7 @@ DWORD WINAPI MixerThread(LPVOID) {
                 continue;
             }
             quietSince = 0;
+            progressAt = now;
         }
         if (busy) {
             quietSince = 0;
@@ -12334,6 +12339,7 @@ DWORD WINAPI MixerThread(LPVOID) {
             close();
             continue;
         }
+        bool lost = false;
         for (int b = 0; b < kBuffers; b++) {
             WAVEHDR& h = headers[b];
             if ((h.dwFlags & WHDR_PREPARED) && !(h.dwFlags & WHDR_DONE)) {
@@ -12342,15 +12348,35 @@ DWORD WINAPI MixerThread(LPVOID) {
             if (h.dwFlags & WHDR_PREPARED) {
                 waveOutUnprepareHeader(device, &h, sizeof(h));
             }
+            progressAt = now;
             EnterCriticalSection(&g_mixer.lock);
             MixLocked(data[b]);
             LeaveCriticalSection(&g_mixer.lock);
             h = WAVEHDR{};
             h.lpData = (LPSTR)data[b];
             h.dwBufferLength = sizeof(data[b]);
-            if (waveOutPrepareHeader(device, &h, sizeof(h)) == MMSYSERR_NOERROR) {
-                waveOutWrite(device, &h, sizeof(h));
+            if (waveOutPrepareHeader(device, &h, sizeof(h)) != MMSYSERR_NOERROR) {
+                h = WAVEHDR{};
+                lost = true;
+            } else if (waveOutWrite(device, &h, sizeof(h)) != MMSYSERR_NOERROR) {
+                waveOutUnprepareHeader(device, &h, sizeof(h));
+                h = WAVEHDR{};
+                lost = true;
             }
+            if (lost) {
+                break;
+            }
+        }
+        if (now - progressAt > 2000) {
+            lost = true;  // nothing played for two seconds: the device is stuck
+        }
+        if (lost) {
+            // The device went away (unplugged, or the PC slept): let go of
+            // it and what was playing, and open whatever's there next time.
+            close();
+            EnterCriticalSection(&g_mixer.lock);
+            g_mixer.voices.clear();
+            LeaveCriticalSection(&g_mixer.lock);
         }
     }
     close();
