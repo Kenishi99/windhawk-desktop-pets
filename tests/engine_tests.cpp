@@ -2630,6 +2630,93 @@ static engine::World FurnishedWorld() {
     return w;
 }
 
+// Screen care: a cat swipes a piece over, jumps at the crash, and nobody
+// uses it until someone sets it up again; the dog turns it into a nudge.
+static void TestFurnitureMischief() {
+    engine::World w = FurnishedWorld();
+    w.knockOver = true;
+    CatState c = engine::StartSit(CatWith({80, 90, 50}, 3, 300), 0);
+    c = engine::StartFiddle(c, w, 0, w.spots[0], engine::kFiddleKnock);
+    CHECK(c.activity == Activity::Walk && c.fiddleKind == engine::kFiddleKnock);
+    c = Run(c, w, 0, 20000, [](const CatState& s) { return s.activity == Activity::Fiddle; });
+    CHECK(c.activity == Activity::Fiddle && c.anim == sprites::kBat);
+    CHECK(wcscmp(engine::MoodName(c), L"up to no good") == 0);
+    int facing = 0;
+    CHECK(fabs(engine::FiddleStand(c, w.spots[0], w, engine::kFiddleKnock, &facing) - c.x) < 0.01 && c.dir == facing);
+    uint64_t from = c.startMs;
+    c = Run(c, w, from, from + 3000, [](const CatState& s) { return s.activity != Activity::Fiddle; });
+    CHECK(c.activity == Activity::Startle && c.movedKind == engine::kFiddleKnock &&
+          c.movedSpot == 1 && c.movedAtMs != 0 && c.knockCooldownUntilMs > c.movedAtMs);
+    // Over: nobody picks it, sending a pet there means setting it up.
+    w.spots[0].fallen = true;
+    CHECK(!engine::SpotFree(w.spots[0], w));
+    CHECK(engine::SpotToUse(CatWith({60, 40, 50}, 5, 60), w, 1 << (int)engine::SpotKind::Box, 0) ==
+          nullptr);
+    CatState sent = engine::OnSendToSpot(CatWith({60, 40, 50}, 5, 400), w, 0, 1);
+    CHECK(sent.fiddleKind == engine::kFiddleTidy && sent.spotId == 0);
+    sent = Run(sent, w, 0, 20000, [](const CatState& s) { return s.activity == Activity::Fiddle; });
+    CHECK(sent.activity == Activity::Fiddle && wcscmp(engine::MoodName(sent), L"tidying up") == 0);
+    sent = Run(sent, w, sent.startMs, sent.startMs + 3000,
+               [](const CatState& s) { return s.activity != Activity::Fiddle; });
+    CHECK(sent.movedKind == engine::kFiddleTidy && sent.activity == Activity::Sit &&
+          sent.effect == engine::Effect::Hearts);
+    // Left lying there, the others soon go and set it up on their own.
+    int tidiers = 0;
+    for (uint32_t seed = 1; seed < 200; seed++) {
+        CatState p = CatWith({80, 40, 50}, seed, 500);
+        p = engine::ChooseNext(p, w, 10);
+        tidiers += p.fiddleKind == engine::kFiddleTidy;
+    }
+    CHECK(tidiers > 20);
+    // Never knocks anything over when that's switched off, or what can't tip.
+    w.spots[0].fallen = false;
+    w.knockOver = false;
+    for (uint32_t seed = 1; seed < 400; seed++) {
+        CatState p = CatWith({80, 95, 50}, seed, 500);
+        p = engine::ChooseNext(p, w, 10);
+        CHECK(p.fiddleKind == engine::kFiddleNone);
+    }
+    CHECK(!engine::CanTipOver(engine::SpotKind::Tree) && !engine::CanTipOver(engine::SpotKind::Bed));
+    // The "pets push things" care mode: little nudges with the nose.
+    w.careMode = 3;
+    int nudges = 0;
+    for (uint32_t seed = 1; seed < 400; seed++) {
+        CatState p = CatWith({80, 60, 50}, seed, 100);
+        p.species = 3;
+        p = engine::ChooseNext(p, w, 10);
+        if (p.fiddleKind == engine::kFiddleNudge) {
+            nudges++;
+            CHECK(p.fiddleSpot >= 1);
+        }
+    }
+    CHECK(nudges > 0);
+}
+
+// Screen care: a long sleeper shifts a pixel or two now and then, never far.
+static void TestSleepShuffle() {
+    for (int mode : {0, 1}) {
+        engine::World w = MakeWorld();
+        w.careMode = mode;
+        w.idleNapSeconds = 60;
+        w.userIdleSeconds = 600;
+        CatState s = engine::StartSleep(CatWith({10, 40, 50}, 7, 300), 0, false);
+        s.napForIdle = true;
+        double minX = s.x, maxX = s.x;
+        int moves = 0;
+        double last = s.x;
+        for (uint64_t t = 0; t < 40 * 60000; t += 250) {
+            s = engine::Step(s, t, 0.25, w);
+            minX = std::min(minX, s.x);
+            maxX = std::max(maxX, s.x);
+            moves += s.x != last;
+            last = s.x;
+        }
+        CHECK(s.activity == Activity::Sleep);
+        CHECK(mode == 0 ? moves == 0 : moves >= 5);
+        CHECK(maxX - minX <= 20 * w.scale);
+    }
+}
+
 // Sent to each piece: it walks over and uses it the way it's meant.
 static void TestFurnitureGetsUsed() {
     engine::World w = FurnishedWorld();
@@ -3647,6 +3734,8 @@ int main() {
     TestComesDownForCatnipAndFurniture();
     TestAnimalsHaveTheirOwnWays();
     TestBoxGameAndTreeBall();
+    TestFurnitureMischief();
+    TestSleepShuffle();
     TestDogFetches();
     TestGivesUpGettingDown();
     TestBunnyBinkies();

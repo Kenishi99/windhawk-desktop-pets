@@ -145,6 +145,27 @@ drop the pet onto it.
 
 ---
 
+## 🖤 Kind to OLED screens
+
+![Knocked over, and set up again](art/readme/knock.gif)
+
+Furniture and toys stand still, and on an OLED screen something that sits
+on the same pixels for hours can leave a ghost. So they don't sit still
+for long (settings, page "Look"). Pick little shifts of a few pixels now
+and then, a slow drift, or let the pets push things about with their
+noses. You choose how far things may wander from where you put them and
+how often they shift. A long sleeper also shifts a pixel or two in its
+sleep. When you're away from the PC for two minutes, the furniture and
+toys can fade or hide, and the pets too if you like.
+
+And now and then a cat swipes something right over (a fox, raccoon or
+ferret might too, a dog only by accident), and jumps at the crash it made
+itself. Somebody sets it up again a bit later, with a nudge of the nose.
+Click it to set it up yourself, or switch it off under "Knocking things
+over".
+
+---
+
 ## 🐶 Friends
 
 ![Nose boop](art/readme/friends.gif)
@@ -244,16 +265,16 @@ always go back to it.
 
 ## ⚙️ Settings
 
-Right-click a pet and pick "Settings..." for the pets' own settings window.
-Pets get their names, animals, coats and birthdays there, friends move in
-and out with a click, and every behaviour has its own switch: zoomies,
-grooming, kneading, tail chasing, nose boops, tag, sneak attacks, grooming
-each other, napping together, sleep poses, gifts, how many butterflies
-come by, night and meal times, opacity, sounds and lots more. Changes take
-effect right away. It's the same settings as in Windhawk, so you can use
-either. If you change something in Windhawk later, Windhawk wins for that
-setting, and a little round arrow in the window shows it, to go back with
-one click.
+Right-click a pet and pick "Settings..." for the pets' own settings
+window. Pets get their names, animals, coats and birthdays there, friends
+move in and out with a click, and every behaviour has its own switch:
+zoomies, grooming, kneading, tail chasing, nose boops, tag, sneak attacks,
+grooming each other, napping together, sleep poses, gifts, how many
+butterflies come by, night and meal times, opacity, screen care, sounds
+and lots more. Changes take effect right away. It's the same settings as
+in Windhawk, so you can use either. If you change something in Windhawk
+later, Windhawk wins for that setting, and a little round arrow in the
+window shows it, to go back with one click.
 
 A new friend starts at day 1, or switch on "Same age as the first cat".
 Leaving a name empty keeps that pet hidden without deleting it. Friends

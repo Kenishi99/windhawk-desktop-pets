@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.24.1
+// @version         0.25.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -161,6 +161,27 @@ drop the pet onto it.
 
 ---
 
+## 🖤 Kind to OLED screens
+
+![Knocked over, and set up again](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/knock.gif)
+
+Furniture and toys stand still, and on an OLED screen something that sits
+on the same pixels for hours can leave a ghost. So they don't sit still
+for long (settings, page "Look"). Pick little shifts of a few pixels now
+and then, a slow drift, or let the pets push things about with their
+noses. You choose how far things may wander from where you put them and
+how often they shift. A long sleeper also shifts a pixel or two in its
+sleep. When you're away from the PC for two minutes, the furniture and
+toys can fade or hide, and the pets too if you like.
+
+And now and then a cat swipes something right over (a fox, raccoon or
+ferret might too, a dog only by accident), and jumps at the crash it made
+itself. Somebody sets it up again a bit later, with a nudge of the nose.
+Click it to set it up yourself, or switch it off under "Knocking things
+over".
+
+---
+
 ## 🐶 Friends
 
 ![Nose boop](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/friends.gif)
@@ -260,16 +281,16 @@ always go back to it.
 
 ## ⚙️ Settings
 
-Right-click a pet and pick "Settings..." for the pets' own settings window.
-Pets get their names, animals, coats and birthdays there, friends move in
-and out with a click, and every behaviour has its own switch: zoomies,
-grooming, kneading, tail chasing, nose boops, tag, sneak attacks, grooming
-each other, napping together, sleep poses, gifts, how many butterflies
-come by, night and meal times, opacity, sounds and lots more. Changes take
-effect right away. It's the same settings as in Windhawk, so you can use
-either. If you change something in Windhawk later, Windhawk wins for that
-setting, and a little round arrow in the window shows it, to go back with
-one click.
+Right-click a pet and pick "Settings..." for the pets' own settings
+window. Pets get their names, animals, coats and birthdays there, friends
+move in and out with a click, and every behaviour has its own switch:
+zoomies, grooming, kneading, tail chasing, nose boops, tag, sneak attacks,
+grooming each other, napping together, sleep poses, gifts, how many
+butterflies come by, night and meal times, opacity, screen care, sounds
+and lots more. Changes take effect right away. It's the same settings as
+in Windhawk, so you can use either. If you change something in Windhawk
+later, Windhawk wins for that setting, and a little round arrow in the
+window shows it, to go back with one click.
 
 A new friend starts at day 1, or switch on "Same age as the first cat".
 Leaving a name empty keeps that pet hidden without deleting it. Friends
@@ -358,6 +379,32 @@ taskbar is hidden". Empty taskbar space stays click-through.
 - opacity: 100
   $name: Opacity (%)
   $description: 20 to 100. Lower it to see the taskbar through the pets
+- careMode: shift
+  $name: Screen care (OLED)
+  $description: Keeps the furniture and toys from standing on the same pixels for hours
+  $options:
+  - "off": "Off"
+  - shift: Little shifts now and then
+  - drift: A slow, steady drift
+  - pets: The pets push things about
+- careDistance: 4
+  $name: "Screen care: how far (px)"
+  $description: 1 to 12, how far things may wander from where you put them
+- careMinutes: 5
+  $name: "Screen care: how often (minutes)"
+  $description: 1 to 30, for the little shifts
+- awayCare: fadeThings
+  $name: When you're away
+  $description: After two minutes without mouse or keyboard
+  $options:
+  - stay: Leave everything as it is
+  - fadeThings: Fade the furniture and toys
+  - fadeAll: Fade everything, pets too
+  - hideThings: Hide the furniture and toys
+  - hideAll: Hide everything, pets too
+- knockOver: true
+  $name: Knocking things over
+  $description: Now and then a pet swipes something over. They set it up again themselves
 - activityLevel: normal
   $name: Activity level
   $options:
@@ -4490,6 +4537,7 @@ enum class Activity {
     Hop,                  // into the box or bed, onto the cushion, and out
     Nibble,               // at the cat grass
     Watch,                // the fish in the tank
+    Fiddle,               // nudging a piece of furniture, knocking it over or setting it up again
 };
 
 enum class ToyKind { None, Butterfly, Yarn, Gift, Bowl, Catnip, Laser };
@@ -4598,6 +4646,7 @@ struct Spot {
     double x;
     int userId;    // the pet that's using it or on its way, -1 = free
     double width;  // of its cell, px (0 = as wide as this pet's)
+    bool fallen;   // knocked over: nobody uses it until it's set up again
 };
 
 constexpr int kMaxSpots = (int)SpotKind::Count;
@@ -4681,6 +4730,8 @@ struct World {
     bool useFurniture = true;  // on their own, not just when you send them
     bool boxGame = true;       // hide and seek in the box
     bool treeBall = true;      // swiping at the ball on the cat tree
+    int careMode = 0;          // screen care: 0 off, 1 shifts, 2 drift, 3 the pets push things
+    bool knockOver = false;    // now and then one knocks a piece over (and sets it up again)
     bool fetch = true;         // dogs bring the yarn back
     int myId = 0;              // this pet's id, as friends see it
 };
@@ -4848,6 +4899,17 @@ struct CatState {
     uint64_t answeredAtMs;     // last time it meowed back at a friend
     uint64_t taggedAlongAtMs;  // last time it followed a friend
     uint64_t thumpAtMs;        // a bunny thumped and bolted (a sound, no more)
+    // Moving the furniture about: where it's going and what it's up to there.
+    int fiddleSpot;            // spot id, 0 = nothing planned
+    int fiddleKind;            // FiddleKind
+    uint64_t fiddleCooldownUntilMs;
+    uint64_t knockCooldownUntilMs;
+    // What it did, for the furniture windows: when, to which, what, which way.
+    uint64_t movedAtMs;
+    int movedSpot;
+    int movedKind;
+    int movedDir;
+    uint64_t shuffleAtMs;      // last little shuffle in its sleep (screen care)
     // Hide and seek in the box: ducks down, peeks over the edge, pops up.
     bool boxGame;
     int boxPeeks;              // how many more times it pops back up
@@ -4899,6 +4961,7 @@ inline const wchar_t* ActivityName(Activity a) {
         case Activity::Hop: return L"hop";
         case Activity::Nibble: return L"nibble";
         case Activity::Watch: return L"watch";
+        case Activity::Fiddle: return L"fiddle";
     }
     return L"?";
 }
@@ -6903,7 +6966,7 @@ inline const Spot* FindSpot(const World& w, int id) {
 }
 
 inline bool SpotFree(const Spot& spot, const World& w) {
-    return spot.userId < 0 || spot.userId == w.myId;
+    return !spot.fallen && (spot.userId < 0 || spot.userId == w.myId);
 }
 
 inline double SpotWidth(const Spot& spot, const World& w) {
@@ -7127,7 +7190,18 @@ inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t n
 }
 
 // Off to it. When you sent it, it might say no (shy, or still cross).
+enum FiddleKind { kFiddleNone, kFiddleNudge, kFiddleKnock, kFiddleTidy };
+
+inline CatState StartFiddle(CatState s, const World& w, uint64_t now, const Spot& spot,
+                            int kind);
+
 inline CatState GoToSpot(CatState s, const World& w, uint64_t now, const Spot& spot) {
+    if (spot.fallen) {
+        // Sent to something lying on its side: sets it up again instead.
+        s.spotPending = false;
+        s.spotId = 0;
+        return StartFiddle(s, w, now, spot, kFiddleTidy);
+    }
     s.spotId = spot.id;
     s.spotPending = false;
     bool planned = s.batHigh;  // already on its way to the ball
@@ -7164,6 +7238,168 @@ inline CatState GoToSpot(CatState s, const World& w, uint64_t now, const Spot& s
     s = StartWalkTo(s, w, now, stand, false);
     s.spotArrive = true;
     return s;
+}
+
+// --- moving the furniture about ------------------------------------------------
+//
+// Now and then a pet gives a piece a nudge with its nose, or (a cat being a
+// cat) swipes it right over. Somebody sets it up again later. The engine
+// only says what happened (movedAtMs and friends); the furniture windows
+// move or tip the piece.
+
+constexpr uint64_t kNudgeMs = 700;
+constexpr uint64_t kSleepShuffleMs = 4 * 60000;
+constexpr uint64_t kKnockMs = 520;
+constexpr uint64_t kTidyMs = 1500;
+constexpr uint64_t kFiddleCooldownMs = 60000;
+constexpr uint64_t kKnockCooldownMinMs = 8 * 60000;
+constexpr uint64_t kKnockCooldownMaxMs = 20 * 60000;
+
+// What stands up and can go over: the box, the post, the cat grass, the
+// lamp and the disco ball. Not the flat or heavy things.
+inline bool CanTipOver(SpotKind kind) {
+    return kind == SpotKind::Box || kind == SpotKind::Post || kind == SpotKind::Grass ||
+           kind == SpotKind::Lamp || kind == SpotKind::Disco;
+}
+
+// The ones that knock things over: cats above all, foxes, raccoons and
+// ferrets too, and a dog by accident.
+inline bool KnocksThingsOver(int species) {
+    return species == 0 || species == 1 || species == 2 || species == 4 || species == 6;
+}
+
+// Beside the piece, facing it, close enough for a nose (or a paw, from a
+// little further back). Lying on its side, the piece is as long as its cell.
+inline double FiddleStand(const CatState& s, const Spot& spot, const World& w, int kind,
+                          int* facing) {
+    double width = CatWidth(w);
+    double paw = kind == kFiddleKnock ? 0.15 : 0.0;
+    double inner = spot.fallen ? 0.05 : 0.25;
+    double left = spot.x + SpotWidth(spot, w) * inner - width * (0.8 + paw);
+    double right = spot.x + SpotWidth(spot, w) * (1.0 - inner) - width * (0.2 - paw);
+    bool leftOk = left >= w.minX, rightOk = right <= MaxX(w);
+    bool useLeft = leftOk && (!rightOk || fabs(left - s.x) <= fabs(right - s.x));
+    *facing = useLeft ? 1 : -1;
+    return useLeft ? left : right;
+}
+
+inline CatState DoFiddle(CatState s, const World& w, const Spot& spot, uint64_t now) {
+    int facing = 1;
+    s.x = FiddleStand(s, spot, w, s.fiddleKind, &facing);
+    s.dir = facing;
+    s.fiddleSpot = spot.id;
+    if (s.fiddleKind == kFiddleKnock) {
+        s = Enter(s, Activity::Fiddle, sprites::kBat, false, now);
+        s.untilMs = s.startMs + kKnockMs;
+    } else {
+        s = Enter(s, Activity::Fiddle, sprites::kBoop, false, now);
+        s.untilMs = s.startMs + (s.fiddleKind == kFiddleTidy ? kTidyMs : kNudgeMs);
+    }
+    return s;
+}
+
+inline CatState StartFiddle(CatState s, const World& w, uint64_t now, const Spot& spot,
+                            int kind) {
+    s.fiddleKind = kind;
+    s.fiddleSpot = spot.id;
+    s.fiddleCooldownUntilMs = now + kFiddleCooldownMs;
+    int facing = 1;
+    double stand = FiddleStand(s, spot, w, kind, &facing);
+    if (fabs(stand - s.x) < 1.0) {
+        return DoFiddle(s, w, spot, now);
+    }
+    return StartWalkTo(s, w, now, stand, false);
+}
+
+// Got there: is it still how it was?
+inline CatState ArriveToFiddle(CatState s, const World& w, uint64_t now, bool* done) {
+    *done = false;
+    const Spot* spot = FindSpot(w, s.fiddleSpot);
+    int kind = s.fiddleKind;
+    s.fiddleKind = kFiddleNone;
+    if (!spot || s.floor > 0) {
+        return s;
+    }
+    int facing = 1;
+    if (fabs(FiddleStand(s, *spot, w, kind, &facing) - s.x) > CatWidth(w) * 0.3) {
+        return s;  // got sidetracked on the way
+    }
+    bool ok = kind == kFiddleTidy ? spot->fallen
+                                  : !spot->fallen && (spot->userId < 0 || spot->userId == w.myId);
+    if (!ok) {
+        return s;
+    }
+    s.fiddleKind = kind;
+    *done = true;
+    return DoFiddle(s, w, *spot, now);
+}
+
+inline CatState StepFiddle(CatState s, const World& w, uint64_t now) {
+    if (now < s.untilMs) {
+        return s;
+    }
+    int kind = s.fiddleKind;
+    const Spot* spot = FindSpot(w, s.fiddleSpot);
+    if (!spot || spot->fallen != (kind == kFiddleTidy)) {
+        // Somebody else got there first (or it was put away): never mind.
+        s.fiddleKind = kFiddleNone;
+        s.fiddleSpot = 0;
+        return StartSit(s, now);
+    }
+    s.movedAtMs = now;
+    s.movedSpot = s.fiddleSpot;
+    s.movedKind = kind;
+    s.movedDir = s.dir;
+    s.fiddleKind = kFiddleNone;
+    s.fiddleSpot = 0;
+    if (kind == kFiddleKnock) {
+        // Crash! Jumps at the noise it made itself.
+        s.rng = NextRandom(s.rng);
+        s.knockCooldownUntilMs = now + RandomBetween(s.rng, kKnockCooldownMinMs, kKnockCooldownMaxMs);
+        return WithAlertEffect(StartStartle(s, now), now);
+    }
+    s = StartSit(s, now);
+    if (kind == kFiddleTidy) {
+        s = AddLove(s, w, 0.3, now);
+        s.effect = Effect::Hearts;  // there, all tidy
+        s.effectStartMs = now;
+    }
+    return s;
+}
+
+// Something to set up again, or something to push about or knock over.
+inline const Spot* FiddleTarget(const CatState& s, const World& w, int kind) {
+    const Spot* best = nullptr;
+    double bestDistance = 1e18;
+    for (int i = 0; i < w.spotCount; i++) {
+        const Spot& spot = w.spots[i];
+        if (!SpotReachable(spot, w)) {
+            continue;
+        }
+        if (kind == kFiddleTidy ? !spot.fallen
+                                : spot.fallen || spot.userId >= 0 ||
+                                      (kind == kFiddleKnock && !CanTipOver(spot.kind))) {
+            continue;
+        }
+        double d = fabs(SpotCentre(spot, w) - (s.x + CatWidth(w) / 2));
+        if (kind != kFiddleTidy && d > CatWidth(w) * 8) {
+            continue;  // only what's close by
+        }
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = &spot;
+        }
+    }
+    return best;
+}
+
+inline bool AnyFallen(const World& w) {
+    for (int i = 0; i < w.spotCount; i++) {
+        if (w.spots[i].fallen) {
+            return true;
+        }
+    }
+    return false;
 }
 
 inline CatState ArriveAtSpot(CatState s, const World& w, uint64_t now) {
@@ -7624,6 +7860,14 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         s.napOnArrival = false;
         return StartNap(s, now);
     }
+    // Walked over to a piece of furniture to push it, tip it or set it up.
+    if (s.fiddleKind != kFiddleNone) {
+        bool fiddling = false;
+        s = ArriveToFiddle(s, w, now, &fiddling);
+        if (fiddling) {
+            return s;
+        }
+    }
     if (s.inSpot && (s.catnipPending || OnCatnip(s, now))) {
         return LeaveSpot(s, w, now);  // catnip beats any box
     }
@@ -7838,6 +8082,36 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         }
     }
 
+    // Furniture to set up again, push about or knock over.
+    double fiddle = 0;
+    int fiddleKind = kFiddleNone;
+    const Spot* fiddleAt = nullptr;
+    if (canMove > 0 && !hurt && s.floor == 0 && now >= s.fiddleCooldownUntilMs) {
+        if ((fiddleAt = FiddleTarget(s, w, kFiddleTidy)) != nullptr) {
+            fiddle = 25.0;  // it can't stay like that
+            fiddleKind = kFiddleTidy;
+        } else {
+            const Spot* knock = w.knockOver && KnocksThingsOver(s.species) &&
+                                        now >= s.knockCooldownUntilMs
+                                    ? FiddleTarget(s, w, kFiddleKnock)
+                                    : nullptr;
+            const Spot* nudge = w.careMode == 3 ? FiddleTarget(s, w, kFiddleNudge) : nullptr;
+            if (knock && nudge) {
+                s.rng = NextRandom(s.rng);
+                nudge = s.rng % 100 < 25 ? nullptr : nudge;
+            }
+            if (knock && !nudge) {
+                fiddle = (s.species == 1 ? 0.3 : 0.8) * me.playfulness * (0.5 + n.boredom / 100.0);
+                fiddleKind = kFiddleKnock;
+                fiddleAt = knock;
+            } else if (nudge) {
+                fiddle = 3.0;
+                fiddleKind = kFiddleNudge;
+                fiddleAt = nudge;
+            }
+        }
+    }
+
     // Pick() reports seeking you out as Purr; it never starts a purr itself.
     // Visiting is reported as Bat, napping together as Knead and tag as
     // Stretch, climbing as LookUp and getting down as Leap: they're only
@@ -7863,6 +8137,7 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
         {Activity::Leap, getDown},
         {Activity::ScratchUp, scratchEdge},
         {Activity::Watch, visitSpot},
+        {Activity::Fiddle, fiddle},
     };
     s.rng = NextRandom(s.rng);
     switch (Pick(options, s.rng)) {
@@ -7905,6 +8180,7 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
             return post ? GoToSpot(s, w, now, *post) : StartScratch(s, now);
         }
         case Activity::Watch: return GoToSpot(s, w, now, *fancy);
+        case Activity::Fiddle: return StartFiddle(s, w, now, *fiddleAt, fiddleKind);
         case Activity::ChaseTail: return StartChaseTail(s, now);
         case Activity::Purr:
             return StartWalkTo(s, w, now, w.cursorX - CatWidth(w) / 2, false);
@@ -8480,6 +8756,18 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
         case Activity::LieDown:
             return CurrentAnimDone(s, now) ? StartSleep(s, now, night) : s;
         case Activity::Sleep:
+            if (w.careMode != 0 && !s.inSpot && s.floor == 0 && now >= s.startMs) {
+                // A long sleeper shifts a little now and then, so it never
+                // sits on the same few pixels of the screen for hours.
+                if (s.shuffleAtMs == 0 || s.shuffleAtMs < s.startMs) {
+                    s.shuffleAtMs = now;
+                } else if (now - s.shuffleAtMs >= kSleepShuffleMs) {
+                    s.shuffleAtMs = now;
+                    s.rng = NextRandom(s.rng);
+                    double by = (1.0 + s.rng % 2) * w.scale * ((s.rng >> 4) % 2 ? 1 : -1);
+                    s.x = Clamp(s.x + by, w.minX, MaxX(w));
+                }
+            }
             return StepSleep(s, now, userAway);
         case Activity::WakeUp:
             return CurrentAnimDone(s, now) ? StartStretch(s, now) : s;
@@ -8549,6 +8837,8 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
             return StartSit(s, now);
         case Activity::Startle:
             return StepStartle(s, now, w);
+        case Activity::Fiddle:
+            return StepFiddle(s, w, now);
         case Activity::Crouch:
             return now < s.untilMs ? s : StartPounce(s, w, now);
         case Activity::Pounce: {
@@ -8768,6 +9058,10 @@ inline const wchar_t* MoodName(const CatState& s) {
                                     : L"being silly";
         case Activity::Bat: return L"playing";
         case Activity::Dance: return L"vibing";
+        case Activity::Fiddle:
+            return s.fiddleKind == kFiddleTidy    ? L"tidying up"
+                   : s.fiddleKind == kFiddleKnock ? L"up to no good"
+                                                  : L"rearranging";
         case Activity::LookUp:
         case Activity::Ready: return L"planning a jump";
         case Activity::Leap: return L"jumping";
@@ -9955,6 +10249,11 @@ struct Settings {
     bool scratchEdges;
     // Added with the settings window.
     int opacity;  // percent
+    int careMode;      // engine World::careMode
+    int careDistance;  // logical px
+    int careMinutes;
+    int awayCare;      // AwayCare
+    bool knockOver;
     bool showTooltip;
     bool showHearts;
     bool showZzz;
@@ -10049,6 +10348,11 @@ constexpr Settings kDefaultSettings = {
     .rideWindows = true,
     .scratchEdges = true,
     .opacity = 100,
+    .careMode = 1,
+    .careDistance = 4,
+    .careMinutes = 5,
+    .awayCare = 1,
+    .knockOver = true,
     .showTooltip = true,
     .showHearts = true,
     .showZzz = true,
@@ -10194,7 +10498,7 @@ struct PageInfo {
 constexpr PageInfo kPages[kPageCount] = {
     {L"Pets", L"Your pets",
      L"Names, animals, coats and birthdays. Up to 8 pets can live on the taskbar.", 0xFFF28C28},
-    {L"Look", L"How they look", L"Size, see-through and the little things floating around them.",
+    {L"Look", L"How they look", L"Size, see-through, screen care and the little extras.",
      0xFFFF8FB8},
     {L"Moving", L"Moving around", L"How busy they are, how fast and where they may go.",
      0xFFB5D99C},
@@ -10301,6 +10605,15 @@ constexpr Choice kHiddenTaskbarChoices[] = {
     {L"hide", L"Hide everyone"}, {L"windows", L"Only pets on windows"},
     {L"bottom", L"Everyone, at the bottom"},
 };
+constexpr Choice kCareChoices[] = {
+    {L"off", L"Off"}, {L"shift", L"Little shifts"}, {L"drift", L"Slow drift"},
+    {L"pets", L"The pets push things"},
+};
+constexpr Choice kAwayChoices[] = {
+    {L"stay", L"Leave it all"}, {L"fadeThings", L"Fade furniture & toys"},
+    {L"fadeAll", L"Fade everything"}, {L"hideThings", L"Hide furniture & toys"},
+    {L"hideAll", L"Hide everything"},
+};
 constexpr Choice kZoneChoices[] = {
     {L"avoidTray", L"Not over the tray"}, {L"whole", L"Whole taskbar"},
     {L"custom", L"Between margins"},
@@ -10318,6 +10631,15 @@ constexpr Option kOptions[] = {
            L"Witch hat in October, Santa hat in December, party hat on birthdays"),
     Toggle(kPageLook, L"ghost", &S::ghost, L"Ghost mode",
            L"Clicks go straight through them to the taskbar"),
+    Heading(kPageLook, L"Screen care (OLED)"),
+    Pick(kPageLook, L"careMode", &S::careMode, L"Keep things moving",
+         L"So nothing sits on the same pixels for hours", kCareChoices),
+    Number(kPageLook, L"careDistance", &S::careDistance, L"How far",
+           L"From where you put them", 1, 12, 1, L"px"),
+    Number(kPageLook, L"careMinutes", &S::careMinutes, L"How often", L"For the little shifts",
+           1, 30, 1, L"min", L"careMode", 1),
+    Pick(kPageLook, L"awayCare", &S::awayCare, L"When you're away",
+         L"After two minutes without mouse or keyboard", kAwayChoices),
     Heading(kPageLook, L"Little extras"),
     Toggle(kPageLook, L"showEffects", &S::showEffects, L"Hearts, Zzz and friends",
            L"The little things floating above their heads"),
@@ -10471,6 +10793,8 @@ constexpr Option kOptions[] = {
            L"Ducks down, peeks over the edge, pops up", L"furnBox"),
     Toggle(kPageFurniture, L"treeBall", &S::treeBall, L"Swiping at the ball",
            L"The one dangling off the cat tree", L"furnTree"),
+    Toggle(kPageFurniture, L"knockOver", &S::knockOver, L"Knocking things over",
+           L"Now and then one goes over. They set it up again"),
     Heading(kPageToys, L"Sounds"),
     Toggle(kPageToys, L"sounds", &S::sounds, L"Sounds",
            L"Quiet during Do Not Disturb and fullscreen apps"),
@@ -11011,6 +11335,7 @@ struct ToyWindow {
     int scale = 0;
     int renderedFrame = -1;
     bool renderedMirror = false;
+    BYTE renderedAlpha = 0;
     POINT pos = {};
     bool visible = false;
 };
@@ -11077,6 +11402,8 @@ struct CatWindow {
     MouseState mouse;
     ULONGLONG lastTick = 0;
     ULONGLONG hiddenUntilMs = 0;
+    uint64_t seenMovedAtMs = 0;  // the last furniture move of this pet's already applied
+    BYTE renderedAlpha = 0;
     bool visible = false;
     UINT timerInterval = 0;
 };
@@ -11977,6 +12304,18 @@ struct FurnitureWindow {
     bool dragging = false;
     POINT downCursor = {};
     double downX = 0;
+    // Screen care: how far it has wandered from where you put it and where
+    // it's heading, in sprite px.
+    double careDx = 0;
+    double careTo = 0;
+    double driftMs = 0;
+    ULONGLONG careNextMs = 0;
+    // Knocked over by a pet, and which way it went.
+    bool fallen = false;
+    int fallDir = 1;
+    ULONGLONG fallenAtMs = 0;
+    bool renderedFallen = false;
+    BYTE renderedAlpha = 0;
 };
 
 FurnitureWindow g_furniture[engine::kMaxSpots];
@@ -12014,7 +12353,10 @@ double FurnitureX(const FurnitureWindow& f, const RECT& taskbar) {
         return f.x;
     }
     double room = (double)(taskbar.right - taskbar.left) - cat::kSpriteSize * FurnitureScale();
-    return room > 0 ? room * f.at / 1000.0 : 0.0;
+    double at = room > 0 ? room * f.at / 1000.0 : 0.0;
+    // Whole device pixels, so a slow drift never blurs or jitters.
+    double care = (double)(long long)llround(f.careDx * FurnitureScale());
+    return room > 0 ? std::clamp(at + care, 0.0, room) : 0.0;
 }
 
 // What the pets know about the furniture: where it is and who's using it.
@@ -12032,6 +12374,7 @@ void FillSpots(engine::World& w, const CatWindow& c) {
         spot.x = FurnitureX(f, c.taskbarRect);
         spot.width = cat::kSpriteSize * FurnitureScale();
         spot.userId = -1;
+        spot.fallen = f.fallen;
         for (int j = 0; j < g_petCount; j++) {
             const CatWindow* other = g_pets[j];
             if (!other || other == &c || other->state.spotId != spot.id) {
@@ -12053,12 +12396,156 @@ void HideFurniture() {
 
 int LocalHour();
 
+// --- screen care (OLED) ------------------------------------------------------
+//
+// Furniture and toys stand still, so on an OLED screen they could leave a
+// ghost behind after many hours. Depending on the setting they shift a few
+// pixels now and then, drift slowly, or the pets push them about. When
+// nobody's at the PC they can fade or hide too.
+
+enum AwayCare { kAwayStay, kAwayFadeThings, kAwayFadeAll, kAwayHideThings, kAwayHideAll };
+
+uint32_t UserIdleSeconds();
+
+constexpr uint32_t kAwayCareSeconds = 120;
+constexpr int kAwayFadePercent = 35;
+constexpr double kCareSlidePerSecond = 3.0;  // sprite px, for the little shifts
+constexpr ULONGLONG kFallenMaxMs = 30 * 60000;  // nobody set it up: it rights itself
+
+ULONGLONG g_careLastMs = 0;
+
+bool UserAwayForCare() {
+    return UserIdleSeconds() >= kAwayCareSeconds;
+}
+
+// How the away setting applies right now: things and pets, faded or gone.
+bool AwayHides(const Settings& set, bool pets) {
+    return UserAwayForCare() &&
+           (set.awayCare == kAwayHideAll || (!pets && set.awayCare == kAwayHideThings));
+}
+
+BYTE AwayAlpha(const Settings& set, bool pets, BYTE alpha) {
+    bool fade = set.awayCare == kAwayFadeAll || (!pets && set.awayCare == kAwayFadeThings);
+    return fade && UserAwayForCare() ? (BYTE)(alpha * kAwayFadePercent / 100) : alpha;
+}
+
+bool FurnitureInUse(int i) {
+    for (int j = 0; j < g_petCount; j++) {
+        const CatWindow* p = g_pets[j];
+        if (p && (p->state.spotId == i + 1 || p->state.fiddleSpot == i + 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void UpdateCare(FurnitureWindow& f, int i, const Settings& set, ULONGLONG now, double dt) {
+    double range = ClampInt(set.careDistance, 1, 12);
+    bool busy = FurnitureInUse(i) || f.dragging;
+    switch (set.careMode) {
+        case 1:  // little shifts now and then
+            if (!busy && now >= f.careNextMs) {
+                ULONGLONG every = (ULONGLONG)ClampInt(set.careMinutes, 1, 30) * 60000;
+                uint32_t dice = (uint32_t)(now / 997 + i * 7919) * 2654435761u;
+                if (f.careNextMs != 0) {
+                    int to = (int)(dice % (uint32_t)(2 * range + 1)) - (int)range;
+                    f.careTo = to == (int)f.careTo ? -to : to;
+                }
+                f.careNextMs = now + every * (80 + dice % 41) / 100;
+            }
+            break;
+        case 2:  // a slow drift, each piece on its own beat
+            if (!busy) {
+                f.driftMs += dt * 1000.0;
+                double period = 18.0 * 60000 + i * 97000.0;
+                f.careTo = range * sin(6.283185307179586 * f.driftMs / period + i * 1.7);
+            }
+            break;
+        case 3:  // the pets push things: careTo moves when one gives it a nudge
+            f.careTo = std::clamp(f.careTo, -range, range);
+            break;
+        default:
+            f.careTo = 0;
+            break;
+    }
+    if (busy && set.careMode != 3) {
+        return;  // never slides out from under a pet
+    }
+    double step = kCareSlidePerSecond * dt;
+    double gap = f.careTo - f.careDx;
+    f.careDx = fabs(gap) <= step ? f.careTo : f.careDx + (gap > 0 ? step : -step);
+    if (f.fallen && (!set.knockOver || now - f.fallenAtMs > kFallenMaxMs)) {
+        f.fallen = false;
+    }
+}
+
+// A pet did something to a piece of furniture.
+void ApplyFurnitureMove(const CatWindow& c, ULONGLONG now) {
+    const engine::CatState& s = c.state;
+    int i = s.movedSpot - 1;
+    if (i < 0 || i >= engine::kMaxSpots || !g_furniture[i].placed) {
+        return;
+    }
+    FurnitureWindow& f = g_furniture[i];
+    double range = ClampInt(c.settings.careDistance, 1, 12);
+    switch (s.movedKind) {
+        case engine::kFiddleNudge:
+            f.careTo = std::clamp(f.careTo + s.movedDir * (1.5 + (now % 3) * 0.5), -range, range);
+            Wh_Log(L"Nudged %ls", kFurnitureInfo[i].key);
+            break;
+        case engine::kFiddleKnock:
+            if (c.settings.knockOver && engine::CanTipOver((engine::SpotKind)i)) {
+                f.fallen = true;
+                f.fallDir = s.movedDir;
+                f.fallenAtMs = now;
+                Wh_Log(L"Knocked over %ls", kFurnitureInfo[i].key);
+            }
+            break;
+        case engine::kFiddleTidy:
+            f.fallen = false;
+            Wh_Log(L"Set up %ls again", kFurnitureInfo[i].key);
+            break;
+    }
+}
+
+// The sprite lying on its side, base towards where it fell from.
+void PaintFallen(uint32_t* dst, const uint32_t* src, int scale, int fallDir) {
+    constexpr int n = cat::kSpriteSize;
+    uint32_t turned[n * n];
+    int lowest = 0;
+    for (int y = 0; y < n; y++) {
+        for (int x = 0; x < n; x++) {
+            uint32_t p = fallDir > 0 ? src[(n - 1 - x) * n + y] : src[x * n + (n - 1 - y)];
+            turned[y * n + x] = p;
+            if (p >> 24) {
+                lowest = y;
+            }
+        }
+    }
+    int drop = n - 1 - lowest;  // back down onto the floor
+    int side = n * scale;
+    for (int y = 0; y < side; y++) {
+        int sy = y / scale - drop;
+        for (int x = 0; x < side; x++) {
+            dst[y * side + x] = sy >= 0 ? turned[sy * n + x / scale] : 0;
+        }
+    }
+}
+
 // Draws every placed piece, from the first pet's tick.
 void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
     int scale = c.scale;
     if (scale < 1) {
         return;
     }
+    double dt = g_careLastMs && now > g_careLastMs ? (now - g_careLastMs) / 1000.0 : 0.0;
+    dt = dt > 1.0 ? 1.0 : dt;
+    g_careLastMs = now;
+    if (AwayHides(c.settings, false)) {
+        HideFurniture();
+        return;
+    }
+    BYTE alpha = AwayAlpha(c.settings, false, 255);
     int side = cat::kSpriteSize * scale;
     for (int i = 0; i < engine::kMaxSpots; i++) {
         FurnitureWindow& f = g_furniture[i];
@@ -12070,6 +12557,7 @@ void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
                 ShowWindow(f.hwnd, SW_HIDE);
                 f.visible = false;
             }
+            f.fallen = false;  // put away: it comes back standing
             continue;
         }
         if (f.scale != scale) {
@@ -12080,6 +12568,7 @@ void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
             f.scale = scale;
             f.renderedFrame = -1;
         }
+        UpdateCare(f, i, c.settings, now, dt);
         f.x = FurnitureX(f, taskbar);
         engine::SpotShape shape = engine::ShapeOf((engine::SpotKind)i);
         const cat::AnimInfo& anim = sprites::kAnims[shape.anim];
@@ -12089,21 +12578,27 @@ void PresentFurniture(const CatWindow& c, const RECT& taskbar, ULONGLONG now) {
             frame = anim.firstFrame + (hour >= 18 || hour < 7 ? 1 : 0);  // on in the evening
         }
         POINT dst = cat::ComputeWindowOrigin(taskbar, f.x, side);
-        bool repaint = frame != f.renderedFrame;
+        bool repaint = frame != f.renderedFrame || f.fallen != f.renderedFallen;
         if (repaint) {
             const uint32_t* src = BaseFrame(c, frame);
-            for (int y = 0; y < side; y++) {
-                const uint32_t* srcRow = src + (y / scale) * cat::kSpriteSize;
-                uint32_t* dstRow = f.surface.bits + y * side;
-                for (int x = 0; x < side; x++) {
-                    dstRow[x] = srcRow[x / scale];
+            if (f.fallen) {
+                PaintFallen(f.surface.bits, src, scale, f.fallDir);
+            } else {
+                for (int y = 0; y < side; y++) {
+                    const uint32_t* srcRow = src + (y / scale) * cat::kSpriteSize;
+                    uint32_t* dstRow = f.surface.bits + y * side;
+                    for (int x = 0; x < side; x++) {
+                        dstRow[x] = srcRow[x / scale];
+                    }
                 }
             }
             GdiFlush();
             f.renderedFrame = frame;
+            f.renderedFallen = f.fallen;
         }
-        if (repaint || !f.visible) {
-            Push(f.hwnd, f.surface, dst, {side, side});
+        if (repaint || !f.visible || alpha != f.renderedAlpha) {
+            Push(f.hwnd, f.surface, dst, {side, side}, alpha);
+            f.renderedAlpha = alpha;
         } else if (dst.x != f.pos.x || dst.y != f.pos.y) {
             SetWindowPos(f.hwnd, nullptr, dst.x, dst.y, 0, 0,
                          SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -12916,6 +13411,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.useFurniture = set.useFurniture;
     w.boxGame = set.boxGame;
     w.treeBall = set.treeBall;
+    w.careMode = ClampInt(set.careMode, 0, 3);
+    w.knockOver = set.knockOver;
     w.fetch = set.fetch;
     FillSpots(w, c);
     w.friendCount = 0;
@@ -13179,9 +13676,11 @@ void Present(CatWindow& c, ULONGLONG now) {
         PaintFront(c, front);
         c.renderedFront = front;
     }
-    if (repaint || !c.visible) {
+    BYTE alpha = AwayAlpha(c.settings, true, PetAlpha(c));
+    if (repaint || !c.visible || alpha != c.renderedAlpha) {
         Push(c.hwnd, c.surface, dst, {cat::kCanvasWidth * c.scale, cat::kCanvasHeight * c.scale},
-             PetAlpha(c));
+             alpha);
+        c.renderedAlpha = alpha;
     } else if (dst.x != c.windowPos.x || dst.y != c.windowPos.y) {
         // Same pixels, new place: a plain move is enough.
         SetWindowPos(c.hwnd, nullptr, dst.x, dst.y, 0, 0,
@@ -13194,6 +13693,25 @@ void Present(CatWindow& c, ULONGLONG now) {
     SetWindowPos(c.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 #endif
+}
+
+// Where the present has wandered to (device px): the same few steps as the
+// furniture, on its own beat.
+LONG GiftCareOffset(const CatWindow& c, ULONGLONG now) {
+    const Settings& set = c.settings;
+    if (set.careMode == 0) {
+        return 0;
+    }
+    int range = ClampInt(set.careDistance, 1, 12);
+    double dx;
+    if (set.careMode == 2) {
+        dx = range * sin(6.283185307179586 * (double)now / (17.0 * 60000) + c.index);
+    } else {
+        ULONGLONG every = (ULONGLONG)ClampInt(set.careMinutes, 1, 30) * 60000;
+        uint32_t dice = (uint32_t)(now / every + c.index * 31) * 2654435761u;
+        dx = (int)((dice >> 8) % (uint32_t)(2 * range + 1)) - range;
+    }
+    return (LONG)llround(dx) * c.scale;
 }
 
 // Draws the toy (if any) into its own window, a 32x32 cell like the cat's.
@@ -13215,9 +13733,21 @@ void PresentToy(CatWindow& c, ULONGLONG now) {
         t.scale = c.scale;
         t.renderedFrame = -1;
     }
+    if (AwayHides(c.settings, false)) {
+        if (t.visible) {
+            ShowWindow(t.hwnd, SW_HIDE);
+            t.visible = false;
+        }
+        return;
+    }
     POINT dst = cat::ComputeWindowOrigin(c.taskbarRect, c.state.toy.x, side);
     dst.y -= (LONG)c.state.toy.lift;
-    bool repaint = draw.frame != t.renderedFrame || draw.mirror != t.renderedMirror;
+    if (c.state.toy.kind == engine::ToyKind::Gift) {
+        dst.x += GiftCareOffset(c, now);  // a present can lie there for hours
+    }
+    BYTE alpha = AwayAlpha(c.settings, false, PetAlpha(c));
+    bool repaint = draw.frame != t.renderedFrame || draw.mirror != t.renderedMirror ||
+                   alpha != t.renderedAlpha;
     if (repaint) {
         const uint32_t* src = BaseFrame(c, draw.frame);
         for (int y = 0; y < side; y++) {
@@ -13233,7 +13763,8 @@ void PresentToy(CatWindow& c, ULONGLONG now) {
         t.renderedMirror = draw.mirror;
     }
     if (repaint || !t.visible) {
-        Push(t.hwnd, t.surface, dst, {side, side}, PetAlpha(c));
+        Push(t.hwnd, t.surface, dst, {side, side}, alpha);
+        t.renderedAlpha = alpha;
     } else if (dst.x != t.pos.x || dst.y != t.pos.y) {
         SetWindowPos(t.hwnd, nullptr, dst.x, dst.y, 0, 0,
                      SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -13296,6 +13827,17 @@ void Tick(CatWindow& c) {
     }
     c.world = BuildWorld(c, dt);
     SetState(c, engine::Step(c.state, now, dt, c.world));
+    if (c.state.movedAtMs != c.seenMovedAtMs) {
+        c.seenMovedAtMs = c.state.movedAtMs;
+        ApplyFurnitureMove(c, now);
+    }
+    if (AwayHides(c.settings, true)) {
+        // Away, and set to hide everything: they carry on unseen.
+        SetCatVisible(c, false);
+        SetTimerInterval(c, engine::TickIntervalMs(c.state));
+        HideToy(c);
+        return;
+    }
     Present(c, now);
     SetCatVisible(c, true);
     PresentToy(c, now);
@@ -15429,6 +15971,7 @@ LRESULT CALLBACK FurnitureWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             LONG dx = cursor.x - f.downCursor.x;
             if (!f.dragging && (dx > 3 || dx < -3)) {
                 f.dragging = true;
+                f.careDx = f.careTo = 0;  // where you put it is the new home
             }
             if (f.dragging) {
                 const RECT& tb = g_pets[0]->taskbarRect;
@@ -15448,6 +15991,9 @@ LRESULT CALLBACK FurnitureWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             }
             return 0;
         case WM_CAPTURECHANGED:
+            if (f.down && !f.dragging && f.fallen) {
+                f.fallen = false;  // you set it up again yourself
+            }
             if (f.dragging) {
                 wchar_t key[48];
                 StorageKey(key, std::size(key), i);
