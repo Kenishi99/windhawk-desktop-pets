@@ -1648,6 +1648,45 @@ static void TestAnimalCalls() {
     }
 }
 
+static double ActiveRms(const sound::Buffer& b) {
+    const int frame = sound::kRate / 100;
+    std::vector<double> e;
+    double most = 0;
+    for (size_t i = 0; i + frame <= b.size(); i += frame) {
+        double sum = 0;
+        for (int j = 0; j < frame; j++) sum += (double)b[i + j] * b[i + j];
+        e.push_back(sum / frame);
+        most = std::max(most, sum / frame);
+    }
+    double sum = 0;
+    int n = 0;
+    for (double x : e) {
+        if (x >= most * 0.01) {
+            sum += x;
+            n++;
+        }
+    }
+    return n ? sqrt(sum / n) : 0;
+}
+
+static void TestLoudnessBalance() {
+    // Every animal at about its own level, whatever the synth made of it.
+    for (int species = 0; species < 8; species++) {
+        sound::VoiceTraits tr = sound::TraitsFor(L"Pixel", species);
+        for (uint32_t seed = 1; seed < 6; seed++) {
+            sound::Buffer b = sound::AnimalCall(species, sound::Mood::Chat, tr, seed);
+            double want = sound::CallLoudness(species, sound::Mood::Chat);
+            CHECK(fabs(ActiveRms(b) - want) < want * 0.25);
+            CHECK(Peak(b) < 0.96f);
+        }
+    }
+    sound::VoiceTraits dog = sound::TraitsFor(L"Rex", 1), bunny = sound::TraitsFor(L"Rex", 3);
+    CHECK(ActiveRms(sound::AnimalCall(1, sound::Mood::Chat, dog, 1)) >
+          2 * ActiveRms(sound::AnimalCall(3, sound::Mood::Chat, bunny, 1)));
+    // The little noises sit well below a voice.
+    CHECK(ActiveRms(sound::Munch(1)) < 0.6 * sound::CallLoudness(0, sound::Mood::Chat));
+}
+
 static void TestVoicesDiffer() {
     sound::VoiceTraits a = sound::TraitsFor(L"Mango", 0), b = sound::TraitsFor(L"Pixel", 0);
     CHECK(a.pitch == sound::TraitsFor(L"Mango", 0).pitch);  // always the same voice
@@ -3763,6 +3802,7 @@ int main() {
     TestWavHeader();
     TestAnimalCalls();
     TestVoicesDiffer();
+    TestLoudnessBalance();
     TestLoops();
     TestTickRate();
     TestHuntChanceIndependentOfTickRate();

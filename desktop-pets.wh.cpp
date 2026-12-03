@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.26.0
+// @version         0.26.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -9942,6 +9942,40 @@ struct Curve {
     }
 };
 
+// Sets how loud a sound is as the ear hears it (the average over its loud
+// parts), not by its highest peak: a click-y munch and a smooth meow at the
+// same peak sound worlds apart. Peaks that would end up too high are
+// rounded off softly instead of clipping.
+inline void Level(Buffer& b, double rms) {
+    constexpr int kFrame = kRate / 100;
+    std::vector<double> frames;
+    double loudest = 0;
+    for (size_t i = 0; i + kFrame <= b.size(); i += kFrame) {
+        double sum = 0;
+        for (int j = 0; j < kFrame; j++) {
+            sum += (double)b[i + j] * b[i + j];
+        }
+        frames.push_back(sum / kFrame);
+        loudest = std::max(loudest, sum / kFrame);
+    }
+    double sum = 0;
+    int count = 0;
+    for (double e : frames) {
+        if (e >= loudest * 0.01) {  // within 20 dB of the loudest bit
+            sum += e;
+            count++;
+        }
+    }
+    if (count == 0 || sum <= 1e-12) {
+        return;
+    }
+    double g = rms / sqrt(sum / count);
+    for (float& s : b) {
+        double x = s * g;
+        s = (float)(fabs(x) < 0.6 ? x : (x > 0 ? 1 : -1) * (0.6 + 0.35 * tanh((fabs(x) - 0.6) / 0.35)));
+    }
+}
+
 inline void Normalize(Buffer& b, double peak) {
     float most = 0;
     for (float s : b) {
@@ -10441,7 +10475,7 @@ inline Buffer Thud(double weight, double loudness, uint32_t seed) {
         double pad = body.Step(rng.Noise()) * exp(-t / 0.015) * 2.2;
         out[i] = (float)(boom + pad);
     }
-    Normalize(out, 0.5 * loudness);
+    Level(out, 0.13 * loudness);
     FadeEnds(out, 0.5, 30);
     return out;
 }
@@ -10468,7 +10502,7 @@ inline Buffer Munch(uint32_t seed) {
         }
         t += rng.Range(0.24, 0.34) + (rng.Uniform() < 0.15 ? 0.25 : 0);
     }
-    Normalize(out, 0.35);
+    Level(out, 0.08);
     FadeEnds(out, 5, 5);
     return out;
 }
@@ -10493,7 +10527,7 @@ inline Buffer Lap(uint32_t seed) {
         }
         t += rng.Range(0.21, 0.27);
     }
-    Normalize(out, 0.3);
+    Level(out, 0.07);
     FadeEnds(out, 5, 5);
     return out;
 }
@@ -10524,7 +10558,7 @@ inline Buffer Scratch(uint32_t seed) {
         double x = s;
         s = (float)(wood.Step(x) + fibre.Step(x) * 0.6);
     }
-    Normalize(out, 0.3);
+    Level(out, 0.08);
     FadeEnds(out, 5, 5);
     return out;
 }
@@ -10551,7 +10585,7 @@ inline Buffer Clatter(uint32_t seed) {
         t += 0.09 * (1 - 0.25 * b);
         loud *= 0.5;
     }
-    Normalize(out, 0.5);
+    Level(out, 0.12);
     FadeEnds(out, 0.5, 60);
     return out;
 }
@@ -10569,7 +10603,7 @@ inline Buffer Rustle(uint32_t seed) {
         double crinkle = rng.Uniform() < 0.08 ? rng.Noise() * 3 : rng.Noise() * 0.2;
         out[i] = (float)card.Step(crinkle * env);
     }
-    Normalize(out, 0.3);
+    Level(out, 0.08);
     FadeEnds(out, 5, 40);
     return out;
 }
@@ -10614,7 +10648,7 @@ inline double SpeciesSize(int species) {
 
 // A sound for a pet of this species (prefs::Species) in this mood. Empty
 // when the animal keeps quiet.
-inline Buffer AnimalCall(int species, Mood mood, const VoiceTraits& tr, uint32_t seed) {
+inline Buffer AnimalCallRaw(int species, Mood mood, const VoiceTraits& tr, uint32_t seed) {
     Rng pick(seed * 2654435761u + 7);
     bool coin = pick.Uniform() < 0.5;
     switch (species) {
@@ -10722,7 +10756,7 @@ inline Buffer AnimalCall(int species, Mood mood, const VoiceTraits& tr, uint32_t
 
 // What a content pet sounds like, as a loop: a purr, a dog's panting, a
 // bunny's tooth purr. Empty for the ones that don't.
-inline Buffer AnimalPurr(int species, const VoiceTraits& tr, uint32_t seed) {
+inline Buffer AnimalPurrRaw(int species, const VoiceTraits& tr, uint32_t seed) {
     switch (species) {
         case 1:
             return Pant(tr.pitch, seed);
@@ -10741,6 +10775,33 @@ inline Buffer AnimalPurr(int species, const VoiceTraits& tr, uint32_t seed) {
         default:
             return Purr(25 * tr.pitch, 1.0 / tr.size, seed);
     }
+}
+
+// How loud each animal is: a dog's bark carries, a bunny's snuffle doesn't.
+inline double CallLoudness(int species, Mood mood) {
+    constexpr double kLoud[] = {0.17, 0.18, 0.15, 0.07, 0.12, 0.11, 0.13, 0.08};
+    double v = species >= 0 && species < 8 ? kLoud[species] : 0.15;
+    if (mood == Mood::Hello || mood == Mood::Answer || mood == Mood::Yawn) {
+        v *= 0.85;  // friendly ones are softer
+    }
+    return v;
+}
+
+inline Buffer AnimalCall(int species, Mood mood, const VoiceTraits& tr, uint32_t seed) {
+    Buffer b = AnimalCallRaw(species, mood, tr, seed);
+    if (!b.empty()) {
+        Level(b, CallLoudness(species, mood));
+        FadeEnds(b, 2, 8);
+    }
+    return b;
+}
+
+inline Buffer AnimalPurr(int species, const VoiceTraits& tr, uint32_t seed) {
+    Buffer b = AnimalPurrRaw(species, tr, seed);
+    if (!b.empty()) {
+        Level(b, 0.15);
+    }
+    return b;
 }
 
 // How loud each animal's purr is next to its voice.
@@ -12451,6 +12512,11 @@ struct CatWindow {
     ULONGLONG soundEndsAt = 0;  // a one-shot sound of ours may still be playing
     ULONGLONG lastCallAt = 0;
     ULONGLONG soundCheckAt = 0;
+    // A call waiting for the pet to get into position (sit up first, say).
+    int pendingMood = -1;
+    float pendingLevel = 1;
+    ULONGLONG pendingAt = 0;
+    engine::Activity pendingFor = engine::Activity::Sit;
     uint32_t soundSeed = 0;
     Settings settings = {};
     uint32_t atlas[sprites::kFrameCount][cat::kSpriteSize * cat::kSpriteSize] =
@@ -14928,6 +14994,20 @@ void SoundFor(CatWindow& c, engine::Activity before, const engine::CatState& nex
     }
     uint32_t roll = NextSoundSeed(c) % 100;
     int species = c.settings.species;
+    c.pendingMood = -1;
+    // The voice comes with the open mouth: after any getting up or sitting
+    // down that comes first.
+    auto call = [&](Mood mood, float level) {
+        ULONGLONG now = GetTickCount64();
+        if (next.startMs > now + 30) {
+            c.pendingMood = (int)mood;
+            c.pendingLevel = level;
+            c.pendingAt = next.startMs;
+            c.pendingFor = after;
+        } else {
+            PlayCall(c, mood, level);
+        }
+    };
     switch (after) {
         case Activity::Meow: {
             ULONGLONG now = GetTickCount64();
@@ -14940,27 +15020,27 @@ void SoundFor(CatWindow& c, engine::Activity before, const engine::CatState& nex
             } else if (next.hungry) {
                 mood = Mood::Hungry;
             }
-            PlayCall(c, mood);
+            call(mood, 1.0f);
             break;
         }
         case Activity::Alert:
             if (next.bowing) {
-                PlayCall(c, Mood::Play);  // woof, let's play
+                call(Mood::Play, 1.0f);  // woof, let's play
             }
             break;
         case Activity::Yawn:
             if (roll < 40) {
-                PlayCall(c, Mood::Yawn, 0.7f);
+                call(Mood::Yawn, 0.7f);
             }
             break;
         case Activity::Held:
             if (roll < 35) {
-                PlayCall(c, Mood::Annoyed, 0.8f);
+                call(Mood::Annoyed, 0.8f);
             }
             break;
         case Activity::Greet:
             if (roll < 30) {
-                PlayCall(c, Mood::Hello, 0.6f);
+                call(Mood::Hello, 0.6f);
             }
             break;
         case Activity::Startle:
@@ -15224,6 +15304,12 @@ void TickPet(CatWindow& c) {
 void Tick(CatWindow& c) {
     TickPet(c);
     ULONGLONG now = GetTickCount64();
+    if (c.pendingMood >= 0 && now >= c.pendingAt) {
+        if (c.state.activity == c.pendingFor && MayMakeNoise(c)) {
+            PlayCall(c, (sound::Mood)c.pendingMood, c.pendingLevel);
+        }
+        c.pendingMood = -1;
+    }
     if (c.loopKind != kLoopNone || now < c.soundEndsAt) {
         audio::Pan(SoundOwner(c), SoundPan(c));  // the sound walks along
         if (c.loopKind != kLoopNone && now - c.soundCheckAt > 1000) {
