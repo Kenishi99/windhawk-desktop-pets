@@ -247,11 +247,21 @@ footer { position: relative; }
 .stage.toy-cursor, .stage.toy-cursor * { cursor: none !important; }
 .cheat-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .cheat-num { width: 90px; font: 600 14px var(--font-body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+/* the name card above a pet you hover, same as in the mod */
 .tip {
-  position: absolute; z-index: 7; pointer-events: none; background: var(--card); color: var(--ink);
-  font: 600 12px/1.3 var(--font-body); padding: 5px 9px; border-radius: 6px; white-space: nowrap;
-  box-shadow: 0 4px 14px var(--shadow), 0 0 0 1px var(--line);
+  position: absolute; z-index: 7; pointer-events: none; background: var(--card); color: var(--ink-soft);
+  font: 600 12px/1.35 var(--font-body); padding: 6px 12px 7px; border-radius: 12px; white-space: nowrap; text-align: center;
+  box-shadow: 0 6px 16px var(--shadow), 0 0 0 2px var(--ink); animation: tip-in .13s ease-out;
 }
+.tip b { display: block; color: var(--ink); font: 700 14px/1.2 var(--font-display); }
+.tip .mood { display: block; color: var(--ink); }
+.tip::after {
+  content: ""; position: absolute; bottom: -6px; left: var(--tail, 50%); width: 10px; height: 10px; background: var(--card);
+  transform: translateX(-50%) rotate(45deg); box-shadow: 2px 2px 0 0 var(--ink); border-radius: 0 0 2px 0;
+}
+.tip.below::after { bottom: auto; top: -6px; box-shadow: -2px -2px 0 0 var(--ink); border-radius: 2px 0 0 0; }
+@keyframes tip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
 .ctx {
   position: absolute; z-index: 8; background: var(--card); border-radius: 10px; padding: 5px; min-width: 180px;
   box-shadow: 0 10px 30px var(--shadow), 0 0 0 1px var(--line); display: grid;
@@ -1651,7 +1661,7 @@ let musicSince = 0;
 
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (ready) { update(now, dt); draw(now); drawFoot(now); }
+  if (ready) { update(now, dt); draw(now); drawFoot(now); updateTip(now); }
   requestAnimationFrame(tick);
 }
 
@@ -2374,6 +2384,32 @@ function currentHat() {
 
 /* ---------------- pointer ---------------- */
 const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; stage.append(tip);
+let tipPet = null, tipSince = 0, tipText = "";
+// The name card: after a short moment, above the pet's head so the hearts
+// and whatever it's doing stay in view, and it follows the pet along.
+function updateTip(now) {
+  const p = tipPet;
+  if (!p || !pop.hidden || !pets.includes(p) || now - tipSince < 400) { if (!p || !pop.hidden) tip.hidden = true; return; }
+  let day = "Day " + dayCount(p.born);
+  if (settings.loveMeter) day += " · " + loveLevel(p.love);
+  const mood = moodOf(p, true);
+  const text = p.name + "|" + mood + "|" + day;
+  if (text !== tipText || tip.hidden) {
+    tipText = text; tip.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = p.name;
+    const m = document.createElement("span"); m.className = "mood"; m.textContent = mood.charAt(0).toUpperCase() + mood.slice(1);
+    const d = document.createElement("span"); d.textContent = day;
+    tip.append(b, m, d);
+    tip.hidden = false;
+  }
+  const w = tip.offsetWidth, h = tip.offsetHeight, headY = p.y - CELL * S * 1.15;
+  const left = clamp(p.x - w / 2, 4, W - w - 4);
+  let top = headY - h - 10, below = false;
+  if (top < 4) { top = Math.min(p.y + 10, H - h - 4); below = true; }
+  tip.classList.toggle("below", below);
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+  tip.style.setProperty("--tail", clamp(p.x - left, 14, w - 14) + "px");
+}
 const ctx = document.createElement("div"); ctx.className = "ctx"; ctx.hidden = true; ctx.setAttribute("role", "menu"); stage.append(ctx);
 
 function local(e) { const r = stageRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -2481,7 +2517,7 @@ stage.addEventListener("pointermove", e => {
     if (!down.moved && Math.hypot(pt.x - down.x, pt.y - down.y) > 6) {
       down.moved = true; const q = down.p;
       q.drag = true; q.after = null; q.surface = null; q.air = false; q.effect = null; q.bubble = null; q.heldFor = 0; q.complained = false;
-      q.hover = false; purr(false); tip.hidden = true; unlock("scruff");
+      q.hover = false; purr(false); tipPet = null; tip.hidden = true; unlock("scruff");
     }
     return;
   }
@@ -2495,13 +2531,11 @@ stage.addEventListener("pointermove", e => {
   }
   if (p) {
     stage.style.cursor = "pointer";
-    tip.hidden = !pop.hidden;
-    tip.textContent = p.name + " · " + moodOf(p, true);
-    tip.style.left = clamp(pt.x + 14, 0, W - 220) + "px"; tip.style.top = (pt.y - 34) + "px";
+    if (tipPet !== p) { tipPet = p; tipSince = now; tip.hidden = true; }
     purr(p.hover);
   } else {
     stage.style.cursor = itemAt(pt.x, pt.y) ? "pointer" : "";
-    tip.hidden = true; purr(false);
+    tipPet = null; tip.hidden = true; purr(false);
   }
 });
 
@@ -2550,7 +2584,7 @@ function release() {
 }
 stage.addEventListener("pointerup", release);
 stage.addEventListener("pointercancel", release);
-stage.addEventListener("pointerleave", () => { mouse.inside = false; for (const q of pets) q.hover = false; tip.hidden = true; purr(false); });
+stage.addEventListener("pointerleave", () => { mouse.inside = false; for (const q of pets) q.hover = false; tipPet = null; tip.hidden = true; purr(false); });
 
 // clicks do different things depending on where they land.
 // Quick clicks build a combo; it resets after about 1.5 seconds without a click.
