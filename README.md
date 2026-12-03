@@ -47,7 +47,8 @@ thank you for that lovely little cat.
 
 There's a love meter too: petting, treats and playing make your pet like
 you more, from Shy over Curious and Friends to Close and Best friends.
-Hover a pet and the tooltip tells you where you two are at. The more it
+Hover a pet and a little name card pops up above it, out of the way of
+the hearts, with its mood and where you two are at. The more it
 likes you, the more often it comes to say hi, and it learns the times
 you're usually around.
 
@@ -131,9 +132,10 @@ the grass, watch the fish and have a drink at the fountain. In the evening
 They watch the sparkles of the disco ball and swipe at them, and when
 music plays they come over to dance next to it. On the rug they lounge,
 nap or roll about on their backs, and the floor lamp (it lights up in the
-evening) has a pull cord nobody can leave alone. To send one, right-click
-the furniture, or right-click the pet and pick "Play with...", or just
-drop the pet onto it.
+evening) has a pull cord nobody can leave alone. Right-click a piece of
+furniture for its own little bubble: who's using it, and buttons to send a
+pet over, set it up again after a knock, or put it away. Or right-click
+the pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](art/readme/heater.gif)
 
@@ -232,8 +234,13 @@ has a sniff, eats, licks its lips and has a wash.
 
 They wear a witch hat in late October, a Santa hat in December, and a party
 hat on New Year's and on their own birthday. With "Sounds" switched on they
-meow, bark, trill and purr out loud. The sounds are made by the mod itself,
-and it stays quiet during Do Not Disturb and fullscreen apps.
+meow, bark, yip, chirp, dook and purr out loud, each one in its own voice
+(a pet's name picks how high or low it sounds), and you hear the little
+things too: crunching kibble, lapping at the fountain, claws on the
+scratching post, a soft thump when someone lands. No two meows are quite
+the same, and the sound comes from where the pet is, left or right. The
+sounds are made by the mod itself, and it stays quiet during Do Not
+Disturb, fullscreen apps, while your mic is on, and at night if you like.
 
 ---
 
@@ -266,7 +273,9 @@ always go back to it.
 ## ⚙️ Settings
 
 Right-click a pet and pick "Settings..." for the pets' own settings
-window. Pets get their names, animals, coats and birthdays there, friends
+window. It's sorted into pages (Pets, Look, Moving, Naps & meals, You &
+them, Together, Toys, Furniture, Music, Sounds, Windows, Screen care), and
+Windhawk's settings are grouped the same way. Pets get their names, animals, coats and birthdays there, friends
 move in and out with a click, and every behaviour has its own switch:
 zoomies, grooming, kneading, tail chasing, nose boops, tag, sneak attacks,
 grooming each other, napping together, sleep poses, gifts, how many

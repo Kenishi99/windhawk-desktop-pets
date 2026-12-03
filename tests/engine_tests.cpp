@@ -1561,77 +1561,122 @@ static void TestHatTurnsWithTheCat() {
     CHECK(canvas[(cat::kEffectHeadroom - 8) * cat::kCanvasWidth + 13] == 0xFF00FF00);
 }
 
-static int Peak(const std::vector<int16_t>& v) {
-    int peak = 0;
-    for (int16_t x : v) {
-        peak = abs(x) > peak ? abs(x) : peak;
+static float Peak(const sound::Buffer& v) {
+    float peak = 0;
+    for (float x : v) {
+        peak = fabsf(x) > peak ? fabsf(x) : peak;
     }
     return peak;
 }
 
 // Sign changes per second over a slice: a rough pitch measure.
-static double CrossingsPerSecond(const std::vector<int16_t>& v, double from, double to) {
+static double CrossingsPerSecond(const sound::Buffer& v, double from, double to) {
     size_t a = (size_t)(v.size() * from), b = (size_t)(v.size() * to);
     int crossings = 0;
     for (size_t i = a + 1; i < b; i++) {
         crossings += (v[i - 1] < 0) != (v[i] < 0);
     }
-    return crossings / ((double)(b - a) / sound::kSampleRate);
+    return crossings / ((double)(b - a) / sound::kRate);
 }
 
-static void SaveForListening(const char* name, const std::vector<uint8_t>& wav) {
+static void SaveForListening(const char* name, const sound::Buffer& b) {
     char path[260];
     snprintf(path, sizeof(path), "build/%s.wav", name);
     FILE* f = fopen(path, "wb");
     if (f) {
+        std::vector<uint8_t> wav = sound::MakeWav(b);
         fwrite(wav.data(), 1, wav.size(), f);
         fclose(f);
     }
 }
 
+static bool Clean(const sound::Buffer& b) {
+    return !b.empty() && fabsf(b.front()) < 0.01f && fabsf(b.back()) < 0.01f;
+}
+
 static void TestWavHeader() {
-    std::vector<int16_t> samples = {0, 1000, -1000};
+    sound::Buffer samples = {0, 0.5f, -0.5f};
     std::vector<uint8_t> wav = sound::MakeWav(samples);
     CHECK(wav.size() == 44 + 6);
     CHECK(memcmp(wav.data(), "RIFF", 4) == 0 && memcmp(wav.data() + 8, "WAVEfmt ", 8) == 0);
     CHECK(memcmp(wav.data() + 36, "data", 4) == 0);
-    CHECK(wav[24] == (sound::kSampleRate & 0xFF) && wav[34] == 16);
-    CHECK(wav[40] == 6 && wav[44 + 2] == (uint8_t)(1000 & 0xFF));
+    CHECK(wav[24] == (sound::kRate & 0xFF) && wav[25] == ((sound::kRate >> 8) & 0xFF));
+    CHECK(wav[34] == 16 && wav[40] == 6);
+
+    sound::Clip clip = sound::ToClip({0.5f, 2.0f, -2.0f});
+    CHECK(clip[0] > 16000 && clip[0] < 16500);
+    CHECK(clip[1] == 32767 && clip[2] == -32767);  // too loud is clamped, not wrapped
 }
 
-static void TestMeowSound() {
-    std::vector<int16_t> meow = sound::SynthMeow(1.0, 1.0, 0.5);
-    CHECK(meow.size() == (size_t)(sound::kSampleRate * 0.55));
-    CHECK(Peak(meow) > 3000 && Peak(meow) <= 32767);
-    CHECK(abs(meow.front()) < 200 && abs(meow.back()) < 200);  // no clicks
-    // "Mi-aow": higher in the middle than at the end.
-    CHECK(CrossingsPerSecond(meow, 0.3, 0.45) > CrossingsPerSecond(meow, 0.8, 0.95));
+static void TestAnimalCalls() {
+    using sound::Mood;
+    const Mood moods[] = {Mood::Chat, Mood::Hello, Mood::Hungry, Mood::Annoyed,
+                          Mood::Yawn, Mood::Answer, Mood::Play};
+    for (int species = 0; species < 8; species++) {
+        sound::VoiceTraits tr = sound::TraitsFor(L"Mango", species);
+        for (Mood mood : moods) {
+            sound::Buffer b = sound::AnimalCall(species, mood, tr, 42);
+            bool quiet = mood == Mood::Yawn && (species == 3 || species == 6 || species == 7);
+            CHECK(b.empty() == quiet);
+            if (b.empty()) {
+                continue;
+            }
+            CHECK(Peak(b) > 0.1f && Peak(b) <= 1.0f);
+            CHECK(Clean(b));  // starts and ends softly: no clicks
+            CHECK(b.size() < (size_t)sound::kRate * 3);
+        }
+        // Same seed, same sound; a new seed, a slightly different one.
+        CHECK(sound::AnimalCall(species, Mood::Chat, tr, 7) ==
+              sound::AnimalCall(species, Mood::Chat, tr, 7));
+        CHECK(sound::AnimalCall(species, Mood::Chat, tr, 7) !=
+              sound::AnimalCall(species, Mood::Chat, tr, 8));
+    }
+    // A cat's meow is a voice, well above a purr's rumble.
+    sound::VoiceTraits cat = sound::TraitsFor(L"Mango", 0);
+    sound::Buffer meow = sound::CatCall(sound::Call::Meow, cat, 1);
+    sound::Buffer purr = sound::AnimalPurr(0, cat, 0x5EED);
+    CHECK(CrossingsPerSecond(purr, 0.1, 0.9) < CrossingsPerSecond(meow, 0.2, 0.7));
 
-    std::vector<int16_t> quiet = sound::SynthMeow(1.0, 1.0, 0.1);
-    CHECK(Peak(quiet) < Peak(meow));
-    CHECK(sound::SynthMeow(1.0, 1.0, 0.0).size() == meow.size() && Peak(sound::SynthMeow(1.0, 1.0, 0.0)) == 0);
-    CHECK(sound::SynthMeow(1.1, 0.8, 0.5).size() < meow.size());
-
-    SaveForListening("meow", sound::MakeWav(meow));
-    SaveForListening("meow_short", sound::MakeWav(sound::SynthMeow(1.12, 0.8, 0.5)));
-    SaveForListening("meow_long", sound::MakeWav(sound::SynthMeow(0.92, 1.25, 0.5)));
+    const char* names[] = {"cat", "dog", "fox", "bunny", "raccoon", "redpanda", "ferret", "hedgehog"};
+    for (int species = 0; species < 8; species++) {
+        char name[64];
+        sound::VoiceTraits tr = sound::TraitsFor(L"Mango", species);
+        snprintf(name, sizeof(name), "%s_chat", names[species]);
+        SaveForListening(name, sound::AnimalCall(species, Mood::Chat, tr, 3));
+        snprintf(name, sizeof(name), "%s_hello", names[species]);
+        SaveForListening(name, sound::AnimalCall(species, Mood::Hello, tr, 4));
+    }
 }
 
-static void TestTrillAndPurr() {
-    std::vector<int16_t> trill = sound::SynthTrill(0.5);
-    CHECK(Peak(trill) > 2000);
-    CHECK(trill.size() < sound::SynthMeow(1.0, 1.0, 0.5).size());
+static void TestVoicesDiffer() {
+    sound::VoiceTraits a = sound::TraitsFor(L"Mango", 0), b = sound::TraitsFor(L"Pixel", 0);
+    CHECK(a.pitch == sound::TraitsFor(L"Mango", 0).pitch);  // always the same voice
+    CHECK(a.pitch != b.pitch);
+    CHECK(a.pitch >= 0.85 && a.pitch <= 1.2 && b.pitch >= 0.85 && b.pitch <= 1.2);
+    CHECK(sound::TraitsFor(L"Mango", 1).size > a.size);  // a dog sounds bigger
+}
 
-    std::vector<int16_t> purr = sound::SynthPurr(0.5, 0x5EED);
-    CHECK(Peak(purr) > 1000);
-    CHECK(abs(purr.front()) < 200 && abs(purr.back()) < 200);  // loops cleanly
-    // A purr is a rumble: far fewer sign changes than a meow.
-    CHECK(CrossingsPerSecond(purr, 0.1, 0.9) <
-          CrossingsPerSecond(sound::SynthMeow(1.0, 1.0, 0.5), 0.1, 0.9));
-    CHECK(sound::SynthPurr(0.5, 0x5EED) == purr);  // same seed, same purr
-
-    SaveForListening("trill", sound::MakeWav(trill));
-    SaveForListening("purr", sound::MakeWav(purr));
+static void TestLoops() {
+    for (int species = 0; species < 8; species++) {
+        sound::Buffer purr = sound::AnimalPurr(species, sound::TraitsFor(L"Mango", species), 1);
+        CHECK(purr.empty() == (species == 6));  // ferrets don't purr
+        if (!purr.empty()) {
+            CHECK(Clean(purr));  // loops without a click
+            CHECK(Peak(purr) > 0.05f);
+            CHECK(purr.size() > (size_t)sound::kRate / 2);
+        }
+    }
+    sound::Buffer loops[] = {sound::Munch(1), sound::Lap(1), sound::Scratch(1)};
+    for (const sound::Buffer& b : loops) {
+        CHECK(Clean(b) && Peak(b) > 0.05f);
+    }
+    CHECK(sound::Munch(1) == sound::Munch(1));
+    CHECK(Clean(sound::Thud(1.0, 1.0, 1)) && Clean(sound::Clatter(1)) && Clean(sound::Rustle(1)));
+    SaveForListening("purr", sound::AnimalPurr(0, sound::TraitsFor(L"Mango", 0), 1));
+    SaveForListening("munch", loops[0]);
+    SaveForListening("lap", loops[1]);
+    SaveForListening("scratch", loops[2]);
+    SaveForListening("clatter", sound::Clatter(1));
 }
 
 static void TestTickRate() {
@@ -2375,19 +2420,19 @@ static void TestSettingsTable() {
         CHECK((count > 0) == (p != kPagePets && p != kPageAbout));
     }
     Settings s = kDefaultSettings;
-    CHECK(IsActive(kOptions[FindOption(L"leftMargin")], s) == false);
+    CHECK(IsActive(kOptions[FindOption(L"moving.leftMargin")], s) == false);
     s.roamZone = 2;
-    CHECK(IsActive(kOptions[FindOption(L"leftMargin")], s));
-    CHECK(IsActive(kOptions[FindOption(L"soundVolume")], s) == false);
+    CHECK(IsActive(kOptions[FindOption(L"moving.leftMargin")], s));
+    CHECK(IsActive(kOptions[FindOption(L"sounds.volume")], s) == false);
 
     wchar_t text[32];
-    FormatValue(kOptions[FindOption(L"nightStartHour")], 7, text, 32);
+    FormatValue(kOptions[FindOption(L"naps.nightStart")], 7, text, 32);
     CHECK(wcscmp(text, L"07:00") == 0);
-    FormatValue(kOptions[FindOption(L"idleNapMinutes")], 0, text, 32);
+    FormatValue(kOptions[FindOption(L"naps.whenAway")], 0, text, 32);
     CHECK(wcscmp(text, L"Never") == 0);
-    FormatValue(kOptions[FindOption(L"opacity")], 80, text, 32);
+    FormatValue(kOptions[FindOption(L"look.opacity")], 80, text, 32);
     CHECK(wcscmp(text, L"80%") == 0);
-    FormatValue(kOptions[FindOption(L"catSize")], 3, text, 32);
+    FormatValue(kOptions[FindOption(L"look.size")], 3, text, 32);
     CHECK(wcscmp(text, L"Large") == 0);
 }
 
@@ -2475,10 +2520,20 @@ static void TestSettingsLayout() {
                         int mid = SliderValue(o, r.track, (r.track.l + r.track.r) / 2);
                         CHECK(mid > o.min && mid < o.max);
                         CHECK((mid - o.min) % o.step == 0);
+                    } else if (o.kind == prefs::Kind::Text) {
+                        CHECK(Inside(r.field, r.box));
+                        CHECK(centre(r.field).hit == Hit::None);  // the edit box takes it
                     } else {
-                        CHECK(Inside(r.choice, r.box));
-                        CHECK(centre(r.choice).hit ==
-                              (o.kind == prefs::Kind::Text ? Hit::None : Hit::Choice));
+                        // Choices and flags: every chip on the row, none on top of another.
+                        CHECK(r.chipCount == o.choiceCount);
+                        for (int j = 0; j < r.chipCount; j++) {
+                            CHECK(Inside(r.chips[j], r.box));
+                            Target t = centre(r.chips[j]);
+                            CHECK(t.hit == Hit::Chip && t.index == r.option && t.sub == j);
+                            if (j > 0) {
+                                CHECK(!Overlap(r.chips[j - 1], r.chips[j]));
+                            }
+                        }
                     }
                 }
                 for (int i = 0; i < L.petCount; i++) {
@@ -2490,6 +2545,12 @@ static void TestSettingsLayout() {
                         Target t = HitTest(L, page, (c.coats[j].l + c.coats[j].r) / 2,
                                            (c.coats[j].t + c.coats[j].b) / 2);
                         CHECK(t.hit == Hit::PetCoat && t.index == i && t.sub == j);
+                    }
+                    for (int j = 0; j < prefs::kSpeciesCount; j++) {
+                        CHECK(Inside(c.animals[j], c.box));
+                        Target t = HitTest(L, page, (c.animals[j].l + c.animals[j].r) / 2,
+                                           (c.animals[j].t + c.animals[j].b) / 2);
+                        CHECK(t.hit == Hit::PetAnimal && t.index == i && t.sub == j);
                     }
                     CHECK(c.sameAge.Empty() == (i == 0));
                     if (i > 0) {
@@ -2527,7 +2588,7 @@ static void TestIgnoredApps() {
     CHECK(!IsIgnoredApp(L"vlc2.exe", 0, L"vlc"));
     CHECK(!IsIgnoredApp(L"chrome.exe", 0, L""));
     // The presets and the window's choices line up.
-    const prefs::Option& o = prefs::kOptions[prefs::FindOption(L"ignoreApps")];
+    const prefs::Option& o = prefs::kOptions[prefs::FindOption(L"music.ignoreApps")];
     CHECK(o.choiceCount == prefs::kAppPresetCount);
     for (int i = 0; i < o.choiceCount && i < prefs::kAppPresetCount; i++) {
         CHECK(wcscmp(o.choices[i].id, prefs::kAppPresets[i].id) == 0);
@@ -3700,8 +3761,9 @@ int main() {
     TestMealtime();
     TestHatTurnsWithTheCat();
     TestWavHeader();
-    TestMeowSound();
-    TestTrillAndPurr();
+    TestAnimalCalls();
+    TestVoicesDiffer();
+    TestLoops();
     TestTickRate();
     TestHuntChanceIndependentOfTickRate();
     TestPutYarnAway();

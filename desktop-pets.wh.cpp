@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.25.1
+// @version         0.26.0
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -63,7 +63,8 @@ thank you for that lovely little cat.
 
 There's a love meter too: petting, treats and playing make your pet like
 you more, from Shy over Curious and Friends to Close and Best friends.
-Hover a pet and the tooltip tells you where you two are at. The more it
+Hover a pet and a little name card pops up above it, out of the way of
+the hearts, with its mood and where you two are at. The more it
 likes you, the more often it comes to say hi, and it learns the times
 you're usually around.
 
@@ -147,9 +148,10 @@ the grass, watch the fish and have a drink at the fountain. In the evening
 They watch the sparkles of the disco ball and swipe at them, and when
 music plays they come over to dance next to it. On the rug they lounge,
 nap or roll about on their backs, and the floor lamp (it lights up in the
-evening) has a pull cord nobody can leave alone. To send one, right-click
-the furniture, or right-click the pet and pick "Play with...", or just
-drop the pet onto it.
+evening) has a pull cord nobody can leave alone. Right-click a piece of
+furniture for its own little bubble: who's using it, and buttons to send a
+pet over, set it up again after a knock, or put it away. Or right-click
+the pet and pick "Play with...", or just drop the pet onto it.
 
 ![Loafing by the heater](https://raw.githubusercontent.com/Kenishi99/windhawk-desktop-pets/dev/art/readme/heater.gif)
 
@@ -248,8 +250,13 @@ has a sniff, eats, licks its lips and has a wash.
 
 They wear a witch hat in late October, a Santa hat in December, and a party
 hat on New Year's and on their own birthday. With "Sounds" switched on they
-meow, bark, trill and purr out loud. The sounds are made by the mod itself,
-and it stays quiet during Do Not Disturb and fullscreen apps.
+meow, bark, yip, chirp, dook and purr out loud, each one in its own voice
+(a pet's name picks how high or low it sounds), and you hear the little
+things too: crunching kibble, lapping at the fountain, claws on the
+scratching post, a soft thump when someone lands. No two meows are quite
+the same, and the sound comes from where the pet is, left or right. The
+sounds are made by the mod itself, and it stays quiet during Do Not
+Disturb, fullscreen apps, while your mic is on, and at night if you like.
 
 ---
 
@@ -282,7 +289,9 @@ always go back to it.
 ## ⚙️ Settings
 
 Right-click a pet and pick "Settings..." for the pets' own settings
-window. Pets get their names, animals, coats and birthdays there, friends
+window. It's sorted into pages (Pets, Look, Moving, Naps & meals, You &
+them, Together, Toys, Furniture, Music, Sounds, Windows, Screen care), and
+Windhawk's settings are grouped the same way. Pets get their names, animals, coats and birthdays there, friends
 move in and out with a click, and every behaviour has its own switch:
 zoomies, grooming, kneading, tail chasing, nose boops, tag, sneak attacks,
 grooming each other, napping together, sleep poses, gifts, how many
@@ -309,38 +318,40 @@ taskbar is hidden". Empty taskbar space stays click-through.
 
 // ==WindhawkModSettings==
 /*
-- catName: Mango
-  $name: Cat's name
-  $description: Shown with its mood when you hover over the cat
-- birthday: ""
-  $name: Birthday (YYYY-MM-DD)
-  $description: Day 1 of the cat's life. Leave empty to use the day the mod first ran.
-- species: cat
-  $name: Animal
-  $description: What your first pet is. The cat is the one from Taskbar Cat.
-  $options:
-  - cat: Cat
-  - dog: Dog
-  - fox: Fox
-  - bunny: Bunny
-  - raccoon: Raccoon
-  - panda: Red panda
-  - ferret: Ferret
-  - hedgehog: Hedgehog
-- catCoat: orange
-  $name: Coat
-  $options:
-  - orange: Orange tabby
-  - black: Black
-  - grey: Grey tabby
-  - white: White
-  - brown: Brown
-  - cream: Cream
-- friends:
+- pet:
+  - name: Mango
+    $name: Name
+    $description: Shown on its name card and in its popup
+  - animal: cat
+    $name: Animal
+    $options:
+    - cat: Cat
+    - dog: Dog
+    - fox: Fox
+    - bunny: Bunny
+    - raccoon: Raccoon
+    - panda: Red panda
+    - ferret: Ferret
+    - hedgehog: Hedgehog
+  - coat: orange
+    $name: Coat
+    $options:
+    - orange: Orange tabby
+    - black: Black
+    - grey: Grey tabby
+    - white: White
+    - brown: Brown
+    - cream: Cream
+  - birthday: ""
+    $name: Birthday (YYYY-MM-DD)
+    $description: Day 1 of its life. Leave empty to count from the day the mod first ran
+  $name: Your first pet
+  $description: The cat is the one from Taskbar Cat
+- morePets:
   - - name: ""
       $name: Name
-      $description: A pet with no name stays hidden, so you can switch one off without deleting it
-    - species: cat
+      $description: A pet without a name stays hidden, so you can switch one off without deleting it
+    - animal: cat
       $name: Animal
       $options:
       - cat: Cat
@@ -362,294 +373,312 @@ taskbar is hidden". Empty taskbar space stays click-through.
       - cream: Cream
     - birthday: ""
       $name: Birthday (YYYY-MM-DD)
-      $description: Leave empty to start counting from the day it moved in
+      $description: Leave empty to count from the day it moved in
     - sameAge: false
-      $name: Same age as the first cat
-      $description: Shares the first cat's birthday instead of having its own
+      $name: Same age as the first pet
   $name: More pets
-  $description: Give one a name and it moves in. Up to 7 cats, dogs, foxes, bunnies, raccoons, red pandas, ferrets or hedgehogs, and they all follow the settings below.
-- catSize: auto
-  $name: Cat size
-  $options:
-  - auto: Automatic (follows display scaling)
-  - "1": Small
-  - "2": Medium
-  - "3": Large
-  - "4": Huge
-- opacity: 100
-  $name: Opacity (%)
-  $description: 20 to 100. Lower it to see the taskbar through the pets
-- careMoves:
-  - shift: true
-    $name: Little shifts now and then
-  - drift: false
-    $name: A slow, steady drift
-  - pets: true
-    $name: The pets push things about
-  - knock: true
-    $name: Now and then one knocks something over (and they set it up again)
-  $name: "Screen care (OLED): keep things moving"
-  $description: Pick any mix. Keeps the furniture and toys from sitting on the same pixels for hours
-- careDistance: 4
-  $name: "Screen care: how far (px)"
-  $description: 1 to 40, how far things may wander from where you put them (a little or a lot)
-- careMinutes: 5
-  $name: "Screen care: how often (minutes)"
-  $description: 1 to 30, for the little shifts
-- awayCare:
-  - fadeThings: true
-    $name: Fade the furniture and toys
-  - fadePets: false
-    $name: Fade the pets
-  - hideThings: false
-    $name: Hide the furniture and toys
-  - hidePets: false
-    $name: Hide the pets
-  $name: "Screen care (OLED): when you're away"
-  $description: After two minutes without mouse or keyboard. Hiding beats fading
-- activityLevel: normal
-  $name: Activity level
-  $options:
-  - lazy: Lazy (naps a lot)
-  - normal: Normal
-  - hyper: Hyper (zoomies)
-- zoomies: true
-  $name: Zoomies
-  $description: Sudden mad dashes from one end to the other
-- chaseTail: true
-  $name: Chase their own tail when bored
-- grooming: true
-  $name: Grooming
-- kneading: true
-  $name: Knead before a nap
-  $description: Making the bed first. Dogs turn round and round
-- walkSpeed: 100
-  $name: Walk speed (%)
-  $description: 25 to 400
-- roamZone: avoidTray
-  $name: Where the cat can go
-  $options:
-  - avoidTray: The taskbar, except the system tray
-  - whole: The whole taskbar
-  - custom: Between the margins below
-- leftMargin: 0
-  $name: Left margin (px)
-  $description: Only used with "Between the margins below"
-- rightMargin: 0
-  $name: Right margin (px)
-  $description: Only used with "Between the margins below"
-- idleNapMinutes: 5
-  $name: Nap when I'm away for (minutes)
-  $description: 0 = never
-- sleepierAtNight: true
-  $name: Sleepier at night
-- nightStartHour: 23
-  $name: Night starts at (hour, 0 to 23)
-- nightEndHour: 7
-  $name: Night ends at (hour, 0 to 23)
-- sleepOnSide: true
-  $name: Sleep stretched out on their side
-- dozing: true
-  $name: Quick dozes in the loaf
-- reactToWindows: true
-  $name: React to new windows and flashing taskbar buttons
-- chaseCursor: true
-  $name: Play with the cursor
-  $description: Wiggle it back and forth on the taskbar near a pet and it chases it and pounces
-- hoverPurr: true
-  $name: Purr when you hover over them
-- comeSayHi: true
-  $name: Come over to say hi when they miss you
-- meowOnOwn: true
-  $name: Meow at you now and then
-  $description: Hungry pets still ask for food
-- sniffCursor: true
-  $name: Come over to sniff a resting cursor
-  $description: Leave the cursor still on the taskbar near a pet and it comes to have a sniff
-- toys: true
-  $name: Butterfly visits and gifts
-  $description: The yarn ball from the right-click menu works either way
-- butterfliesPerHour: 12
-  $name: Butterflies per hour
-  $description: 1 to 30, while a pet is awake
-- gifts: true
-  $name: Leave gifts
-- furnBox: false
-  $name: "Furniture: cardboard box"
-  $description: Drag furniture along the taskbar to move it, right-click it to send a pet
-- furnBed: false
-  $name: "Furniture: cosy bed"
-- furnCushion: false
-  $name: "Furniture: soft cushion"
-- furnPost: false
-  $name: "Furniture: scratching post"
-- furnGrass: false
-  $name: "Furniture: cat grass"
-- furnTank: false
-  $name: "Furniture: fish tank"
-- furnFountain: false
-  $name: "Furniture: water fountain"
-- furnHeater: false
-  $name: "Furniture: little heater"
-- furnDisco: false
-  $name: "Furniture: disco ball"
-  $description: When music plays, the pets like to dance next to it
-- furnRug: false
-  $name: "Furniture: rug"
-- furnLamp: false
-  $name: "Furniture: floor lamp"
-  $description: Lights up in the evening. The pull cord is a great toy
-- furnTree: false
-  $name: "Furniture: cat tree"
-- useFurniture: true
-  $name: Pets use the furniture on their own
-  $description: Off means only when you send them
-- boxGame: true
-  $name: Hide and seek in the box
-  $description: Ducks down, peeks over the edge and pops up again
-- treeBall: true
-  $name: Swiping at the ball on the cat tree
-- fetch: true
-  $name: Dogs fetch the yarn
-  $description: A dog brings the yarn ball back to the mouse pointer and waits for you to click it again
-- catnip: true
-  $name: Catnip in the right-click menu
-  $description: >-
-    Every pet comes over for a sniff, then goes silly for about 20 seconds.
-    Works again after a 2 minute break
-- laser: true
-  $name: Laser pointer
-  $description: A red dot to chase, from "Play with..." in the right-click menu
-- danceToMusic: true
-  $name: Dance when music is playing
-  $description: Listens to every sound output, app by app
-- musicNotTalk: true
-  $name: Only music, not talking
-  $description: >-
-    A best guess from how the sound comes and goes, so podcasts and talking
-    videos don't count
-- ignoreApps:
-  - teams: true
-    $name: Microsoft Teams
-  - zoom: true
-    $name: Zoom
-  - webex: true
-    $name: Webex
-  - skype: true
-    $name: Skype
-  - slack: true
-    $name: Slack
-  - goto: true
-    $name: GoTo Meeting
-  - discord: false
-    $name: Discord
-  - whatsapp: false
-    $name: WhatsApp
-  $name: Sound from these apps doesn't count as music
-- ignoreExes: ""
-  $name: More apps whose sound doesn't count
-  $description: .exe names separated by commas, like vlc.exe, obs64.exe
-- ignoreFullscreenAudio: true
-  $name: Sound from fullscreen apps doesn't count
-  $description: Like games, or a video in fullscreen
-- mealtimes: true
-  $name: Mealtimes (asks for a treat)
-- breakfastHour: 8
-  $name: Breakfast at (hour, 0 to 23)
-- dinnerHour: 19
-  $name: Dinner at (hour, 0 to 23)
-- seasonalHats: true
-  $name: Seasonal hats
-- sounds: false
-  $name: Sounds (meows, purring, barks)
-  $description: Quiet during Do Not Disturb and fullscreen apps
-- soundVolume: 50
-  $name: Sound volume (%)
-- meowSound: true
-  $name: Meows, barks and yips
-- purrSound: true
-  $name: Purring (and a happy dog's panting)
-- showEffects: true
-  $name: Show hearts and other effects
-- showHearts: true
-  $name: Hearts
-- showZzz: true
-  $name: Zzz while sleeping
-- showNotes: true
-  $name: Music notes while dancing
-- showTooltip: true
-  $name: Tooltip when hovering
-- ghost: false
-  $name: Ghost cat
-  $description: Clicks pass straight through the cat to the taskbar
-- stayStill: false
-  $name: Stay still
-  $description: Keep the cat in one place
-- loveMeter: true
-  $name: Love meter
-  $description: >-
-    Pets get closer to you over time when you pet them, give treats and play.
-    Hover a pet to see how much it likes you
-- loveCanDrop: true
-  $name: Rough handling lowers love
-  $description: Throwing a pet around or dropping it from high up makes it trust you a bit less
-- bumps: true
-  $name: Bumps and bruises
-  $description: >-
-    A hard landing gives a plaster and a little limp for a few minutes.
-    Nothing worse ever happens, they always heal
-- meetFriends: true
-  $name: Pets play together
-  $description: Visiting, napping next to each other and playing tag
-- noseBoops: true
-  $name: Nose boops between pets
-- playTag: true
-  $name: Play tag
-  $description: Chasing each other around. Dogs ask with a play bow first
-- napTogether: true
-  $name: Nap together
-- pounceFriends: true
-  $name: Sneak attacks
-  $description: Cats, foxes and ferrets lie in wait for a friend walking by and pounce at them
-- catchYawns: true
-  $name: Yawns are catching
-  $description: When one pet yawns, a friend sitting close by often has to yawn too
-- groomFriends: true
-  $name: Grooming each other
-  $description: A pet sometimes licks a friend sitting right next to it, who purrs along
-- chatter: true
-  $name: Talking to each other
-  $description: When one meows or barks, a friend close by often answers
-- tagAlong: true
-  $name: Tagging along
-  $description: A pet sometimes gets up and follows a friend strolling past
-- learnRoutine: true
-  $name: Learn when I'm usually around
-  $description: Pets come to say hi at the times you usually pet them
-- climbWindows: true
-  $name: Jump onto windows
-  $description: >-
-    Pets jump up onto the top of windows near the taskbar, walk along them and
-    hop back down. Only windows on the taskbar's screen
-- climbHeight: 3
-  $name: How high they jump (pet heights)
-  $description: Windows higher up than this get climbed in steps, from one window to the next
-- rideWindows: true
-  $name: Ride along when I move a window
-  $description: When off, moving the window makes them hop off instead
-- peekOverEdges: true
-  $name: Peek over the edge of a window
-- hiddenTaskbar: windows
-  $name: While an auto-hiding taskbar is hidden
-  $options:
-  - hide: Hide all pets
-  - windows: Pets up on windows stay out
-  - bottom: All pets stay out, the ones on the ground at the bottom of the screen
-- scratchEdges: true
-  $name: Scratch window and screen edges
-  $description: >-
-    Cats stand up and scratch the side of a window they can reach, or the edge
-    of the screen (also where two screens meet, there's a frame there too)
+  $description: Give one a name and it moves in. Up to 7 friends, and they all follow the settings below
+- look:
+  - size: auto
+    $name: Size
+    $options:
+    - auto: Automatic (follows your display scaling)
+    - "1": Small
+    - "2": Medium
+    - "3": Large
+    - "4": Huge
+  - opacity: 100
+    $name: Opacity (%)
+    $description: 20 to 100. Turn it down to see the taskbar through them
+  - hats: true
+    $name: Seasonal hats
+    $description: Witch hat in late October, Santa hat in December, party hat on birthdays and New Year
+  - ghost: false
+    $name: Ghost mode
+    $description: Clicks go straight through them to the taskbar
+  - effects: true
+    $name: Hearts, Zzz and music notes
+    $description: The little things floating above their heads
+  - hearts: true
+    $name: Hearts
+  - zzz: true
+    $name: Zzz while sleeping
+  - notes: true
+    $name: Music notes while dancing
+  - nameCard: true
+    $name: Name card when you hover over a pet
+    $description: Its name, what it's up to, its age and how much it likes you, just above its head
+  $name: Look
+- moving:
+  - activity: normal
+    $name: How busy they are
+    $options:
+    - lazy: Lazy (naps a lot)
+    - normal: Normal
+    - hyper: Hyper (zoomies)
+  - speed: 100
+    $name: Walking speed (%)
+    $description: 25 to 400
+  - stayStill: false
+    $name: Stay in one place
+    $description: They still do everything else, they just don't wander off
+  - area: avoidTray
+    $name: Where they may go
+    $options:
+    - avoidTray: The taskbar, but not over the clock and tray
+    - whole: The whole taskbar
+    - custom: Between the margins below
+  - leftMargin: 0
+    $name: Left margin (px)
+    $description: Only with "Between the margins below"
+  - rightMargin: 0
+    $name: Right margin (px)
+    $description: Only with "Between the margins below"
+  - zoomies: true
+    $name: Zoomies
+    $description: Sudden mad dashes from one end to the other
+  - chaseTail: true
+    $name: Chase their own tail when bored
+  - grooming: true
+    $name: Grooming
+    $description: Paws, face, ears, chest and flank
+  - kneading: true
+    $name: Knead before a nap
+    $description: Making the bed first. Dogs turn round and round
+  $name: Moving around
+- naps:
+  - whenAway: 5
+    $name: Nap when you're away for (minutes)
+    $description: They sleep until you're back. 0 = never
+  - sleepierAtNight: true
+    $name: Sleepier at night
+  - nightStart: 23
+    $name: Night starts at (hour, 0 to 23)
+  - nightEnd: 7
+    $name: Night ends at (hour, 0 to 23)
+  - onTheirSide: true
+    $name: Stretch out on their side
+    $description: With a paw twitching in a dream
+  - dozing: true
+    $name: Quick dozes in the loaf
+  - mealtimes: true
+    $name: Mealtimes
+    $description: They get hungry and ask for a treat
+  - breakfast: 8
+    $name: Breakfast at (hour, 0 to 23)
+  - dinner: 19
+    $name: Dinner at (hour, 0 to 23)
+  $name: Naps and mealtimes
+- you:
+  - loveMeter: true
+    $name: Love meter
+    $description: Petting, treats and playing bring you closer, from Shy to Best friends
+  - roughHandling: true
+    $name: Rough handling lowers love
+    $description: Throwing them around or dropping them from high up isn't nice
+  - bumps: true
+    $name: Bumps and plasters
+    $description: A hard landing means a plaster and a little limp for a few minutes. They always heal
+  - hoverPurr: true
+    $name: Purr when you hover over them
+  - chaseCursor: true
+    $name: Play with the cursor
+    $description: Wiggle it back and forth on the taskbar near a pet and it chases it and pounces
+  - sniffCursor: true
+    $name: Sniff a resting cursor
+    $description: Leave it still near a pet for a moment
+  - sayHi: true
+    $name: Come over to say hi when they miss you
+  - learnRoutine: true
+    $name: Learn when you're usually around
+    $description: They come by at the times you usually cuddle
+  - meow: true
+    $name: Meow at you now and then
+    $description: Hungry pets still ask for food
+  - newWindows: true
+    $name: Notice new windows
+    $description: Look up when a window opens and visit taskbar buttons that flash
+  $name: You and your pets
+- together:
+  - play: true
+    $name: Play together
+    $description: Visiting each other and hanging out. Everything below needs this
+  - tag: true
+    $name: Play tag
+    $description: Chasing each other around. Dogs ask with a play bow first
+  - sneakAttacks: true
+    $name: Sneak attacks
+    $description: Cats, foxes and ferrets lie in wait for a friend walking by and pounce
+  - tagAlong: true
+    $name: Tagging along
+    $description: Following a friend that strolls past
+  - noseBoops: true
+    $name: Nose boops
+  - napTogether: true
+    $name: Nap together
+  - grooming: true
+    $name: Grooming each other
+  - yawns: true
+    $name: Yawns are catching
+  - chatter: true
+    $name: Talking to each other
+    $description: A friend close by answers a meow or a bark
+  $name: Pets together
+- toys:
+  - butterflies: true
+    $name: Butterflies come by
+  - perHour: 12
+    $name: Butterflies per hour
+    $description: 1 to 30, while a pet is awake
+  - gifts: true
+    $name: Leave you gifts
+    $description: A toy mouse to collect now and then
+  - catnip: true
+    $name: Catnip
+    $description: Everyone goes silly for about 20 seconds, then needs a 2 minute break
+  - laser: true
+    $name: Laser pointer
+    $description: A red dot to chase, from "Play with..." in a pet's popup
+  - fetch: true
+    $name: Dogs fetch the yarn
+    $description: The dog brings the yarn back to the mouse pointer and waits for you to click it
+  $name: Toys
+- furniture:
+  - box: false
+    $name: Cardboard box
+  - bed: false
+    $name: Cosy bed
+  - cushion: false
+    $name: Soft cushion
+  - post: false
+    $name: Scratching post
+  - tree: false
+    $name: Cat tree
+  - grass: false
+    $name: Cat grass
+  - tank: false
+    $name: Fish tank
+  - fountain: false
+    $name: Water fountain
+  - heater: false
+    $name: Little heater
+  - disco: false
+    $name: Disco ball
+  - rug: false
+    $name: Rug
+  - lamp: false
+    $name: Floor lamp
+  - onTheirOwn: true
+    $name: Pets use it on their own
+    $description: Off means only when you send them
+  - hideAndSeek: true
+    $name: Hide and seek in the box
+  - treeBall: true
+    $name: Swiping at the ball on the cat tree
+  $name: Furniture
+  $description: Drag a piece along the taskbar to move it, right-click it to send a pet
+- music:
+  - dance: true
+    $name: Dance when music is playing
+    $description: They listen to every sound output, app by app
+  - onlyMusic: true
+    $name: Only music, not talking
+    $description: A best guess from how the sound comes and goes, so podcasts and talking videos don't count
+  - ignoreApps:
+    - teams: true
+      $name: Microsoft Teams
+    - zoom: true
+      $name: Zoom
+    - webex: true
+      $name: Webex
+    - skype: true
+      $name: Skype
+    - slack: true
+      $name: Slack
+    - goto: true
+      $name: GoTo Meeting
+    - discord: false
+      $name: Discord
+    - whatsapp: false
+      $name: WhatsApp
+    $name: Sound from these apps doesn't count
+  - ignoreExes: ""
+    $name: More apps whose sound doesn't count
+    $description: .exe names with commas, like vlc.exe, obs64.exe
+  - ignoreFullscreen: true
+    $name: Sound from fullscreen apps doesn't count
+    $description: Like games, or a video in fullscreen
+  $name: Music
+- sounds:
+  - on: false
+    $name: Sounds
+    $description: Quiet during Do Not Disturb, fullscreen apps and while your mic is on
+  - volume: 50
+    $name: Volume (%)
+  - voices: true
+    $name: Meows, barks, chirps and yips
+  - purring: true
+    $name: Purring
+    $description: A happy dog pants instead
+  - noises: true
+    $name: Little noises
+    $description: Munching, lapping water, scratching, soft landings
+  - quietAtNight: true
+    $name: Quiet at night
+    $description: Between the night hours from "Naps and mealtimes"
+  $name: Sounds
+- windows:
+  - climb: true
+    $name: Jump onto windows
+    $description: Walk along the top, nap and enjoy the view. Only windows on the taskbar's screen
+  - height: 3
+    $name: Highest jump (pet heights)
+    $description: Higher windows get climbed in steps, from one window to the next
+  - ride: true
+    $name: Ride along when you move a window
+    $description: When off, moving the window makes them hop off
+  - peek: true
+    $name: Peek over the edge of a window
+  - scratch: true
+    $name: Scratch window and screen edges
+    $description: Cats stand up and scratch the side of a window or the edge of the screen
+  - hiddenTaskbar: windows
+    $name: While an auto-hiding taskbar is hidden
+    $options:
+    - hide: Hide all pets
+    - windows: Pets up on windows stay out
+    - bottom: All pets stay out, the ones on the ground at the bottom of the screen
+  $name: Windows
+- care:
+  - moves:
+    - shift: true
+      $name: Little shifts now and then
+    - drift: false
+      $name: A slow, steady drift
+    - pets: true
+      $name: The pets push things about
+    - knock: true
+      $name: Now and then one knocks something over (and they set it up again)
+    $name: Keep things moving
+    $description: Any mix. Keeps furniture and toys from sitting on the same pixels for hours
+  - distance: 4
+    $name: How far (px)
+    $description: 1 to 40, how far things may wander from where you put them
+  - minutes: 5
+    $name: How often (minutes)
+    $description: 1 to 30, for the little shifts
+  - away:
+    - fadeThings: true
+      $name: Fade the furniture and toys
+    - fadePets: false
+      $name: Fade the pets
+    - hideThings: false
+      $name: Hide the furniture and toys
+    - hidePets: false
+      $name: Hide the pets
+    $name: When you're away
+    $description: After two minutes without mouse or keyboard. Hiding beats fading
+  $name: Screen care (OLED)
 */
 // ==/WindhawkModSettings==
 
@@ -671,7 +700,9 @@ taskbar is hidden". Empty taskbar space stays click-through.
 #include <cstring>
 #include <cwchar>
 #include <cwctype>
+#include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <new>
 #include <string>
 #include <unordered_map>
@@ -4763,7 +4794,7 @@ struct CatState {
     bool proud;          // meow after landing (caught something)
     Toy toy;
     int gifts;  // gifts you have collected
-    bool hungry;  // copied from the world, for the tooltip
+    bool hungry;  // copied from the world, for the name card
     uint32_t rng;
 
     Personality me;
@@ -9015,7 +9046,7 @@ inline CatState Step(CatState s, uint64_t now, double dtSeconds, const World& wo
     return s;
 }
 
-// One word or two for the tooltip.
+// One word or two for the name card.
 inline const wchar_t* MoodName(const CatState& s) {
     if (s.nipUntilMs != 0) {
         return L"high on catnip";
@@ -9818,19 +9849,923 @@ inline CatState OnMenu(CatState s, MenuCommand command, const World& w,
 }  // namespace engine
 
 // ---------------------------------------------------------------------------
-// Sound. Cat noises are synthesised at startup into in-memory WAV files, so
-// the mod needs no audio assets. Pure; covered by tests.
+// Sound. Every noise is made by the mod itself when a pet needs it, so there
+// are no audio files. A voice is a little source and filter model: a
+// throat that buzzes (with the tiny irregularities real voices have) and a
+// mouth that shapes it, plus breath. Pure; covered by tests.
 // ---------------------------------------------------------------------------
 namespace sound {
 
-constexpr int kSampleRate = 22050;
+constexpr int kRate = 32000;
+constexpr double kPi = 3.141592653589793;
 constexpr double kTau = 6.283185307179586;
-constexpr int kWavHeaderBytes = 44;
 
-// A 16-bit mono PCM WAV file in memory, ready for PlaySound(SND_MEMORY).
-inline std::vector<uint8_t> MakeWav(const std::vector<int16_t>& samples) {
-    uint32_t dataBytes = (uint32_t)(samples.size() * sizeof(int16_t));
-    std::vector<uint8_t> wav(kWavHeaderBytes + dataBytes);
+using Buffer = std::vector<float>;  // mono, -1 to 1
+
+struct Rng {
+    uint32_t s;
+    explicit Rng(uint32_t seed) : s(seed ? seed : 0x9E3779B9u) {}
+    uint32_t Next() {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        return s;
+    }
+    double Uniform() { return (Next() >> 8) / 16777216.0; }  // 0 to 1
+    double Range(double a, double b) { return a + (b - a) * Uniform(); }
+    // Roughly bell-shaped, about -1 to 1.
+    double Noise() { return (Uniform() + Uniform() + Uniform() + Uniform() - 2.0) * 0.87; }
+};
+
+// A resonance (a formant of the mouth, or the body of a thing that's hit),
+// with a gain of 1 at low frequencies so several can be chained.
+struct Resonator {
+    double a = 1, b = 0, c = 0, y1 = 0, y2 = 0;
+    void Tune(double freq, double bandwidth) {
+        freq = freq < 20 ? 20 : (freq > kRate * 0.45 ? kRate * 0.45 : freq);
+        double r = exp(-kPi * bandwidth / kRate);
+        c = -r * r;
+        b = 2 * r * cos(kTau * freq / kRate);
+        a = 1 - b - c;
+    }
+    double Step(double x) {
+        double y = a * x + b * y1 + c * y2;
+        y2 = y1;
+        y1 = y;
+        return y;
+    }
+};
+
+struct OnePole {
+    double k = 1, y = 0;
+    void Cutoff(double freq) { k = 1 - exp(-kTau * freq / kRate); }
+    double Low(double x) { return y += k * (x - y); }
+    double High(double x) { return x - Low(x); }
+};
+
+// A value that moves smoothly through a few points over 0..1.
+struct Curve {
+    double t[8] = {}, v[8] = {};
+    int n = 0;
+    Curve() = default;
+    Curve(std::initializer_list<std::pair<double, double>> points) {
+        for (const auto& p : points) {
+            if (n < 8) {
+                t[n] = p.first;
+                v[n] = p.second;
+                n++;
+            }
+        }
+    }
+    double At(double x) const {
+        if (n == 0) {
+            return 0;
+        }
+        if (x <= t[0]) {
+            return v[0];
+        }
+        for (int i = 1; i < n; i++) {
+            if (x <= t[i]) {
+                double h = (x - t[i - 1]) / (t[i] - t[i - 1] > 1e-9 ? t[i] - t[i - 1] : 1e-9);
+                h = h * h * (3 - 2 * h);
+                return v[i - 1] + (v[i] - v[i - 1]) * h;
+            }
+        }
+        return v[n - 1];
+    }
+    Curve Scaled(double by) const {
+        Curve c = *this;
+        for (int i = 0; i < n; i++) {
+            c.v[i] *= by;
+        }
+        return c;
+    }
+};
+
+inline void Normalize(Buffer& b, double peak) {
+    float most = 0;
+    for (float s : b) {
+        most = std::max(most, std::fabs(s));
+    }
+    if (most > 1e-6f) {
+        float g = (float)(peak / most);
+        for (float& s : b) {
+            s *= g;
+        }
+    }
+}
+
+// Soft ends, so nothing clicks when it starts or stops.
+inline void FadeEnds(Buffer& b, double inMs, double outMs) {
+    int in = std::min((int)(inMs * kRate / 1000), (int)b.size());
+    int out = std::min((int)(outMs * kRate / 1000), (int)b.size());
+    for (int i = 0; i < in; i++) {
+        b[i] *= (float)(0.5 - 0.5 * cos(kPi * i / in));
+    }
+    for (int i = 0; i < out; i++) {
+        b[b.size() - 1 - i] *= (float)(0.5 - 0.5 * cos(kPi * i / out));
+    }
+}
+
+// Adds b into a at sample `at`, scaled.
+inline void MixInto(Buffer& a, const Buffer& b, int at, double gain) {
+    for (size_t i = 0; i < b.size(); i++) {
+        size_t j = (size_t)at + i;
+        if (j < a.size()) {
+            a[j] += (float)(b[i] * gain);
+        }
+    }
+}
+
+// --- voices ------------------------------------------------------------------
+
+struct Voice {
+    double seconds = 0.6;
+    Curve pitch;       // Hz, over the length of the sound
+    Curve f1, f2, f3;  // the mouth's resonances, Hz
+    Curve loud;        // 0 to 1
+    Curve nasal;       // 0 = open mouth, 1 = humming with it closed ("mm")
+    double bw1 = 160, bw2 = 220, bw3 = 320;
+    double breath = 0.12;    // air going through with the voice
+    double jitter = 0.008;   // the period-to-period wobble of a real voice
+    double shimmer = 0.05;   // and of its loudness
+    double vibrato = 0.01, vibratoHz = 5.5;
+    double open = 0.62;      // how long the throat is open each period
+    double rough = 0;        // every other period weaker: a growl
+    double roll = 0, rollHz = 26;  // the "rr" in a trill
+    double bright = 0;       // harshness: more of the raw buzz and hiss up high
+    double burst = 0;        // a puff of air right at the start, like a "p" or "w"
+    double f4 = 4200;        // the highest resonance, fixed
+};
+
+inline Buffer Render(const Voice& v, Rng& rng) {
+    int n = std::max(1, (int)(v.seconds * kRate));
+    Buffer out(n);
+    Resonator r1, r2, r3, r4, hum, edge;
+    hum.Tune(260, 110);
+    r4.Tune(v.f4, 600);
+    edge.Tune(v.f4 * 0.8, 2500);
+    OnePole air;
+    air.Cutoff(7000);
+    OnePole dc;
+    dc.Cutoff(120);
+    OnePole muffle;
+    muffle.Cutoff(1400);
+    OnePole harsh;
+    harsh.Cutoff(1500);
+    double phase = 0, prevFlow = 0, wobble = 0, amp = 1;
+    int period = 0;
+    double vibPhase = rng.Uniform() * kTau;
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / n;
+        if ((i & 31) == 0) {
+            r1.Tune(v.f1.At(t), v.bw1);
+            r2.Tune(v.f2.At(t), v.bw2);
+            r3.Tune(v.f3.At(t), v.bw3);
+        }
+        double f0 = v.pitch.At(t) * (1 + v.vibrato * sin(vibPhase + kTau * v.vibratoHz * i / kRate)) *
+                    (1 + wobble);
+        phase += f0 / kRate;
+        if (phase >= 1) {
+            phase -= 1;
+            period++;
+            wobble = rng.Noise() * v.jitter;
+            amp = 1 + rng.Noise() * v.shimmer;
+            if (v.rough > 0 && (period & 1)) {
+                amp *= 1 - v.rough;
+            }
+        }
+        // The flow through the throat in one period (Rosenberg's pulse).
+        double tp = v.open * 0.6, tn = v.open * 0.4, flow = 0;
+        if (phase < tp) {
+            flow = 0.5 * (1 - cos(kPi * phase / tp));
+        } else if (phase < tp + tn) {
+            flow = cos(kPi * 0.5 * (phase - tp) / tn);
+        }
+        double source = (flow - prevFlow) * kRate / (f0 * 3.0) * amp;
+        prevFlow = flow;
+        double breath = air.Low(rng.Noise()) * v.breath * (0.35 + 0.65 * flow) * 3.0;
+        double excite = source + breath;
+        double sec = (double)i / kRate;
+        if (v.burst > 0 && sec < 0.025) {
+            excite += rng.Noise() * v.burst * 4 * exp(-sec / 0.008);
+        }
+        if (v.roll > 0) {
+            excite *= 1 - v.roll * (0.5 + 0.5 * cos(kTau * v.rollHz * i / kRate));
+        }
+        double mouth = r4.Step(r3.Step(r2.Step(r1.Step(excite))));
+        if (v.bright > 0) {
+            mouth += edge.Step(harsh.High(excite)) * v.bright * 0.6;
+        }
+        double closed = muffle.Low(hum.Step(excite) * 1.6);
+        double m = v.nasal.n ? std::clamp(v.nasal.At(t), 0.0, 1.0) : 0.0;
+        double s = mouth * (1 - m) + closed * m * 1.8;
+        out[i] = (float)(dc.High(s) * v.loud.At(t));
+    }
+    return out;
+}
+
+// --- the animals ---------------------------------------------------------------
+
+// How a pet's voice differs from the next one's: a bit higher or lower.
+struct VoiceTraits {
+    double pitch = 1.0;  // 0.85 to 1.2
+    double size = 1.0;   // bigger animals have lower mouths
+};
+
+enum class Call {
+    Meow,     // the usual one
+    Mew,      // short and light
+    Demand,   // hungry, and it wants you to know
+    Trill,    // "mrrp", hello
+    Grumble,  // put me down
+    Yawn,
+    Whine,    // a hungry dog
+};
+
+inline Voice CatVoice(Call call, const VoiceTraits& tr, Rng& rng) {
+    Voice v;
+    double p = tr.pitch * rng.Range(0.93, 1.07);
+    double s = 1.0 / tr.size;
+    switch (call) {
+        case Call::Mew:
+            v.seconds = rng.Range(0.26, 0.36);
+            v.pitch = Curve{{0, 620 * p}, {0.35, 860 * p}, {1, 640 * p}};
+            v.f1 = Curve{{0, 600 * s}, {0.4, 1050 * s}, {1, 800 * s}};
+            v.f2 = Curve{{0, 2500 * s}, {0.4, 1900 * s}, {1, 1500 * s}};
+            v.f3 = Curve{{0, 3800 * s}, {1, 3300 * s}};
+            v.loud = Curve{{0, 0}, {0.12, 0.8}, {0.3, 1}, {0.7, 0.8}, {1, 0}};
+            v.nasal = Curve{{0, 0.9}, {0.12, 0.1}, {1, 0}};
+            v.breath = 0.1;
+            break;
+        case Call::Demand:
+            v.seconds = rng.Range(0.8, 1.05);
+            v.pitch = Curve{{0, 470 * p}, {0.3, 760 * p}, {0.55, 720 * p}, {1, 430 * p}};
+            v.f1 = Curve{{0, 550 * s}, {0.35, 1150 * s}, {0.7, 1000 * s}, {1, 650 * s}};
+            v.f2 = Curve{{0, 2300 * s}, {0.35, 1750 * s}, {0.75, 1350 * s}, {1, 950 * s}};
+            v.f3 = Curve{{0, 3500 * s}, {1, 3000 * s}};
+            v.loud = Curve{{0, 0}, {0.08, 0.6}, {0.25, 1}, {0.75, 0.9}, {1, 0}};
+            v.nasal = Curve{{0, 1}, {0.1, 0.1}, {0.9, 0}, {1, 0.3}};
+            v.breath = 0.18;
+            v.rough = 0.08;
+            break;
+        case Call::Trill:
+            v.seconds = rng.Range(0.24, 0.34);
+            v.pitch = Curve{{0, 390 * p}, {0.6, 560 * p}, {1, 680 * p}};
+            v.f1 = Curve{{0, 420 * s}, {0.7, 520 * s}, {1, 800 * s}};
+            v.f2 = Curve{{0, 1700 * s}, {1, 2000 * s}};
+            v.f3 = Curve{{0, 3200 * s}, {1, 3400 * s}};
+            v.loud = Curve{{0, 0}, {0.1, 0.9}, {0.8, 1}, {1, 0}};
+            v.nasal = Curve{{0, 1}, {0.7, 0.7}, {1, 0.2}};
+            v.roll = 0.75;
+            v.rollHz = rng.Range(24, 30);
+            v.breath = 0.08;
+            break;
+        case Call::Grumble:
+            v.seconds = rng.Range(0.6, 0.8);
+            v.pitch = Curve{{0, 260 * p}, {0.4, 330 * p}, {1, 210 * p}};
+            v.f1 = Curve{{0, 450 * s}, {0.5, 800 * s}, {1, 500 * s}};
+            v.f2 = Curve{{0, 1500 * s}, {0.5, 1300 * s}, {1, 900 * s}};
+            v.f3 = Curve{{0, 2900 * s}, {1, 2700 * s}};
+            v.loud = Curve{{0, 0}, {0.15, 0.9}, {0.7, 1}, {1, 0}};
+            v.nasal = Curve{{0, 1}, {0.25, 0.3}, {1, 0.5}};
+            v.rough = 0.45;
+            v.roll = 0.35;
+            v.rollHz = 22;
+            v.breath = 0.25;
+            break;
+        case Call::Yawn:
+            // Mostly breath, with a little squeak right at the start.
+            v.seconds = rng.Range(0.7, 0.9);
+            v.pitch = Curve{{0, 900 * p}, {0.12, 760 * p}, {1, 380 * p}};
+            v.f1 = Curve{{0, 700 * s}, {0.3, 1100 * s}, {1, 600 * s}};
+            v.f2 = Curve{{0, 2200 * s}, {0.4, 1700 * s}, {1, 1100 * s}};
+            v.f3 = Curve{{0, 3400 * s}, {1, 3000 * s}};
+            v.loud = Curve{{0, 0}, {0.06, 0.8}, {0.15, 0.45}, {0.6, 0.4}, {1, 0}};
+            v.breath = 0.55;
+            v.open = 0.75;
+            break;
+        default:  // Meow
+            v.seconds = rng.Range(0.5, 0.72);
+            v.pitch = Curve{{0, 500 * p}, {0.3, 740 * p}, {0.65, 640 * p}, {1, 450 * p}};
+            v.f1 = Curve{{0, 520 * s}, {0.38, 1100 * s}, {0.75, 900 * s}, {1, 620 * s}};
+            v.f2 = Curve{{0, 2400 * s}, {0.38, 1800 * s}, {0.8, 1300 * s}, {1, 1000 * s}};
+            v.f3 = Curve{{0, 3600 * s}, {1, 3100 * s}};
+            v.loud = Curve{{0, 0}, {0.1, 0.55}, {0.28, 1}, {0.72, 0.85}, {1, 0}};
+            v.nasal = Curve{{0, 1}, {0.12, 0.15}, {0.9, 0}, {1, 0.25}};
+            break;
+    }
+    return v;
+}
+
+inline Buffer CatCall(Call call, const VoiceTraits& tr, uint32_t seed) {
+    Rng rng(seed);
+    Buffer b = Render(CatVoice(call, tr, rng), rng);
+    Normalize(b, call == Call::Yawn ? 0.45 : call == Call::Trill ? 0.6 : 0.8);
+    FadeEnds(b, 3, 12);
+    return b;
+}
+
+// A dog's "wuff": a shove of breath with a rough voice in it, quick to
+// start, falling at the end. Bigger dogs sound lower.
+inline Buffer Bark(const VoiceTraits& tr, double softness, uint32_t seed) {
+    Rng rng(seed);
+    Voice v;
+    double p = tr.pitch * rng.Range(0.92, 1.08);
+    double s = 1.0 / tr.size;
+    v.seconds = rng.Range(0.16, 0.22) * (1 + softness * 0.3);
+    v.pitch = Curve{{0, 300 * p}, {0.15, 430 * p}, {0.5, 360 * p}, {1, 230 * p}};
+    v.f1 = Curve{{0, 650 * s}, {0.2, 800 * s}, {1, 550 * s}};
+    v.f2 = Curve{{0, 1600 * s}, {0.3, 1400 * s}, {1, 950 * s}};
+    v.f3 = Curve{{0, 2700 * s}, {1, 2400 * s}};
+    v.bw1 = 220;
+    v.bw2 = 300;
+    v.loud = Curve{{0, 0}, {0.04, 1}, {0.35, 0.8}, {1, 0}};
+    v.breath = 0.45 + softness * 0.35;
+    v.rough = 0.35;
+    v.jitter = 0.04;
+    v.shimmer = 0.15;
+    v.open = 0.42;
+    v.bright = 0.9 - softness * 0.6;
+    v.burst = 0.5 - softness * 0.3;
+    v.f4 = 3600 * s;
+    Buffer b = Render(v, rng);
+    Normalize(b, 0.85 - softness * 0.4);
+    FadeEnds(b, 1.5, 15);
+    return b;
+}
+
+// A hungry dog's whine: high, through the nose, wavering.
+inline Buffer Whine(const VoiceTraits& tr, uint32_t seed) {
+    Rng rng(seed);
+    Voice v;
+    double p = tr.pitch * rng.Range(0.95, 1.05);
+    v.seconds = rng.Range(0.55, 0.75);
+    v.pitch = Curve{{0, 820 * p}, {0.3, 1050 * p}, {0.7, 980 * p}, {1, 760 * p}};
+    v.f1 = Curve{{0, 500}, {1, 500}};
+    v.f2 = Curve{{0, 1800}, {1, 1600}};
+    v.f3 = Curve{{0, 3000}, {1, 3000}};
+    v.loud = Curve{{0, 0}, {0.15, 0.8}, {0.5, 1}, {1, 0}};
+    v.nasal = Curve{{0, 0.85}, {1, 0.7}};
+    v.vibrato = 0.035;
+    v.vibratoHz = 6.5;
+    v.breath = 0.15;
+    Buffer b = Render(v, rng);
+    Normalize(b, 0.5);
+    FadeEnds(b, 10, 30);
+    return b;
+}
+
+// A fox's yip: high, short and a bit hoarse.
+inline Buffer Yip(const VoiceTraits& tr, uint32_t seed) {
+    Rng rng(seed);
+    Voice v;
+    double p = tr.pitch * rng.Range(0.92, 1.08);
+    v.seconds = rng.Range(0.11, 0.15);
+    v.pitch = Curve{{0, 850 * p}, {0.3, 1300 * p}, {1, 760 * p}};
+    v.f1 = Curve{{0, 900}, {0.3, 1300}, {1, 900}};
+    v.f2 = Curve{{0, 2300}, {1, 1900}};
+    v.f3 = Curve{{0, 3600}, {1, 3300}};
+    v.loud = Curve{{0, 0}, {0.08, 1}, {0.5, 0.8}, {1, 0}};
+    v.breath = 0.4;
+    v.rough = 0.25;
+    v.jitter = 0.025;
+    v.bright = 0.7;
+    v.open = 0.45;
+    Buffer b = Render(v, rng);
+    Normalize(b, 0.7);
+    FadeEnds(b, 1.5, 10);
+    return b;
+}
+
+// A run of tiny chirps: a raccoon's chitter (lower, busier) or a red
+// panda's twitter (higher, fewer). Each chirp is its own little voice.
+inline Buffer Chirps(double pitch, int count, double gapMs, uint32_t seed) {
+    Rng rng(seed);
+    double chirpS = 0.05;
+    int step = (int)((chirpS + gapMs / 1000.0) * kRate);
+    Buffer out((size_t)(step * count + kRate * 0.05), 0.0f);
+    for (int c = 0; c < count; c++) {
+        Voice v;
+        double p = pitch * rng.Range(0.92, 1.1) * (1 - 0.03 * c);
+        v.seconds = chirpS * rng.Range(0.8, 1.2);
+        v.pitch = Curve{{0, 1500 * p}, {0.4, 1900 * p}, {1, 1400 * p}};
+        v.f1 = Curve{{0, 1500 * p}, {1, 1500 * p}};
+        v.f2 = Curve{{0, 3000 * p}, {1, 2800 * p}};
+        v.f3 = Curve{{0, 4500}, {1, 4500}};
+        v.bw1 = 400;
+        v.loud = Curve{{0, 0}, {0.2, 1}, {0.6, 0.7}, {1, 0}};
+        v.breath = 0.2;
+        v.jitter = 0.02;
+        Buffer chirp = Render(v, rng);
+        Normalize(chirp, 1.0 - 0.07 * c);
+        MixInto(out, chirp, c * step + (int)(rng.Range(-0.008, 0.008) * kRate), 1.0);
+    }
+    Normalize(out, 0.5);
+    FadeEnds(out, 2, 20);
+    return out;
+}
+
+// A ferret's "dook dook dook": quick low clucks.
+inline Buffer Dooks(double pitch, int count, uint32_t seed) {
+    Rng rng(seed);
+    int step = (int)(kRate * rng.Range(0.1, 0.12));
+    Buffer out((size_t)(step * count + kRate * 0.1), 0.0f);
+    for (int c = 0; c < count; c++) {
+        Voice v;
+        double p = pitch * rng.Range(0.95, 1.06);
+        v.seconds = rng.Range(0.045, 0.06);
+        v.pitch = Curve{{0, 420 * p}, {0.3, 480 * p}, {1, 340 * p}};
+        v.f1 = Curve{{0, 550}, {0.4, 700}, {1, 450}};
+        v.f2 = Curve{{0, 1300}, {1, 1000}};
+        v.f3 = Curve{{0, 2600}, {1, 2500}};
+        v.loud = Curve{{0, 0}, {0.15, 1}, {0.5, 0.8}, {1, 0}};
+        v.nasal = Curve{{0, 0.6}, {1, 0.3}};
+        v.breath = 0.25;
+        v.rough = 0.2;
+        Buffer dook = Render(v, rng);
+        Normalize(dook, 1.0);
+        MixInto(out, dook, c * step, 1.0);
+    }
+    Normalize(out, 0.55);
+    FadeEnds(out, 2, 20);
+    return out;
+}
+
+// --- breathing and purring -------------------------------------------------------
+
+// A purr: the voice box snapping shut 25 times a second, each snap ringing
+// in the chest and throat. Louder breathing out, softer breathing in, with
+// a little pause between. Loops seamlessly (it starts and ends in a pause).
+inline Buffer Purr(double rate, double depth, uint32_t seed) {
+    Rng rng(seed);
+    constexpr double kOut = 1.15, kIn = 0.95, kPause = 0.09;
+    double cycle = kOut + kPause + kIn + kPause;
+    int n = (int)(kRate * cycle * 2);
+    Buffer out(n, 0.0f);
+    Resonator chest, throat, mouth;
+    chest.Tune(110 * depth, 35);
+    throat.Tune(320 * depth, 110);
+    mouth.Tune(850 * depth, 350);
+    OnePole soft;
+    soft.Cutoff(1800);
+    OnePole dc;
+    dc.Cutoff(45);
+    double next = 0, last = 0, burst = 0;
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / kRate;
+        double c = fmod(t, cycle);
+        double env = 0, speed = rate;
+        if (c < kOut) {
+            env = sqrt(sin(kPi * c / kOut));
+        } else if (c >= kOut + kPause && c < kOut + kPause + kIn) {
+            double u = (c - kOut - kPause) / kIn;
+            env = 0.6 * sqrt(sin(kPi * u));
+            speed = rate * 1.08;  // a touch quicker breathing in
+        }
+        if (t >= next) {
+            last = t;
+            next = t + (1.0 / speed) * (1 + rng.Noise() * 0.05);
+            burst = env * (0.85 + rng.Noise() * 0.15);
+        }
+        // Each snap: a soft knock that rings on, rough with a bit of air.
+        double age = t - last;
+        double knock = age < 0.006 ? sin(kPi * age / 0.006) : 0;
+        double rattle = rng.Noise() * exp(-age / 0.012);
+        double x = burst * (knock * 0.8 + rattle * 0.5) + rng.Noise() * env * 0.03;
+        double s = chest.Step(x) * 1.0 + throat.Step(x) * 0.7 + mouth.Step(x) * 0.25;
+        out[i] = (float)dc.High(soft.Low(s));
+    }
+    Normalize(out, 0.55);
+    FadeEnds(out, 20, 20);
+    return out;
+}
+
+// A happy dog panting: quick huffs of breath in and out. Loops.
+inline Buffer Pant(double speed, uint32_t seed) {
+    Rng rng(seed);
+    double huff = 0.16 / speed;
+    int n = (int)(kRate * huff * 2 * 6);
+    Buffer out(n, 0.0f);
+    Resonator mouth, throat;
+    mouth.Tune(1400, 700);
+    throat.Tune(600, 400);
+    OnePole dc;
+    dc.Cutoff(200);
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / kRate;
+        double c = fmod(t, huff * 2);
+        bool breathingOut = c < huff;
+        double u = breathingOut ? c / huff : (c - huff) / huff;
+        double env = sin(kPi * u);
+        env *= env * (breathingOut ? 1.0 : 0.55);
+        double x = rng.Noise() * env;
+        double s = mouth.Step(x) + throat.Step(x) * 0.5;
+        out[i] = (float)dc.High(s);
+    }
+    Normalize(out, 0.35);
+    FadeEnds(out, 10, 10);
+    return out;
+}
+
+// Puffs through the nose: a bunny's snuffle or a hedgehog's huffing.
+inline Buffer Snuffle(int puffs, double pitch, double sharpness, uint32_t seed) {
+    Rng rng(seed);
+    double each = 0.11;
+    int n = (int)(kRate * (each * puffs + 0.08));
+    Buffer out(n, 0.0f);
+    Resonator nose;
+    nose.Tune(1800 * pitch, 1200);
+    OnePole dc;
+    dc.Cutoff(350);
+    OnePole soft;
+    soft.Cutoff(3200 * pitch);
+    for (int p = 0; p < puffs; p++) {
+        int start = (int)(kRate * (p * each + rng.Range(0, 0.02)));
+        int len = (int)(kRate * rng.Range(0.04, 0.07));
+        double loud = rng.Range(0.6, 1.0);
+        for (int i = 0; i < len && start + i < n; i++) {
+            double u = (double)i / len;
+            double env = pow(sin(kPi * u), sharpness) * loud;
+            out[start + i] += (float)(rng.Noise() * env);
+        }
+    }
+    for (float& s : out) {
+        s = (float)soft.Low(dc.High(nose.Step(s)));
+    }
+    Normalize(out, 0.4);
+    FadeEnds(out, 2, 10);
+    return out;
+}
+
+// A bunny's tooth purr: soft little grinding clicks.
+inline Buffer ToothPurr(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 2.0);
+    Buffer out(n, 0.0f);
+    Resonator tooth;
+    tooth.Tune(3200, 900);
+    double next = 0;
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / kRate;
+        if (t >= next) {
+            next = t + rng.Range(0.035, 0.08);
+            int len = (int)(kRate * 0.004);
+            double loud = rng.Range(0.3, 1.0);
+            for (int j = 0; j < len && i + j < n; j++) {
+                out[i + j] += (float)(rng.Noise() * loud * exp(-j / (kRate * 0.0012)));
+            }
+        }
+        out[i] = (float)tooth.Step(out[i]);
+    }
+    Normalize(out, 0.25);
+    FadeEnds(out, 10, 10);
+    return out;
+}
+
+// --- little noises ---------------------------------------------------------------
+
+// A soft thud: landing on the taskbar, or a back foot thumping.
+inline Buffer Thud(double weight, double loudness, uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 0.16);
+    Buffer out(n);
+    Resonator body;
+    body.Tune(380 / weight, 300);
+    double phase = 0;
+    for (int i = 0; i < n; i++) {
+        double t = (double)i / kRate;
+        double f = (110 - 50 * std::min(1.0, t / 0.06)) / weight;
+        phase += kTau * f / kRate;
+        double boom = sin(phase) * exp(-t / 0.035);
+        double pad = body.Step(rng.Noise()) * exp(-t / 0.015) * 2.2;
+        out[i] = (float)(boom + pad);
+    }
+    Normalize(out, 0.5 * loudness);
+    FadeEnds(out, 0.5, 30);
+    return out;
+}
+
+// Crunching kibble: a few quick bites, each a cluster of tiny cracks.
+// Loops.
+inline Buffer Munch(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 2.4);
+    Buffer out(n, 0.0f);
+    double t = 0.05;
+    while (t < 2.2) {
+        int cracks = 4 + (int)(rng.Uniform() * 8);
+        double loud = rng.Range(0.5, 1.0);
+        for (int c = 0; c < cracks; c++) {
+            Resonator crack;
+            crack.Tune(rng.Range(1600, 4800), rng.Range(500, 1500));
+            int at = (int)(kRate * (t + rng.Range(0, 0.05)));
+            int len = (int)(kRate * 0.006);
+            double g = loud * rng.Range(0.3, 1.0);
+            for (int j = 0; j < len && at + j < n; j++) {
+                out[at + j] += (float)(crack.Step(rng.Noise()) * g * exp(-j / (kRate * 0.0015)));
+            }
+        }
+        t += rng.Range(0.24, 0.34) + (rng.Uniform() < 0.15 ? 0.25 : 0);
+    }
+    Normalize(out, 0.35);
+    FadeEnds(out, 5, 5);
+    return out;
+}
+
+// Lapping water: a tongue flicking about four times a second, each lap a
+// tiny wet plip. Loops.
+inline Buffer Lap(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 2.0);
+    Buffer out(n, 0.0f);
+    double t = 0.03;
+    while (t < 1.9) {
+        int at = (int)(t * kRate);
+        int len = (int)(kRate * 0.03);
+        double f0 = rng.Range(700, 1000), f1 = f0 * rng.Range(1.6, 2.1);
+        double phase = 0, loud = rng.Range(0.6, 1.0);
+        for (int j = 0; j < len && at + j < n; j++) {
+            double u = (double)j / len;
+            phase += kTau * (f0 + (f1 - f0) * u) / kRate;
+            double env = sin(kPi * std::min(1.0, u * 6)) * exp(-u * 4);
+            out[at + j] += (float)((sin(phase) * 0.8 + rng.Noise() * 0.25) * env * loud);
+        }
+        t += rng.Range(0.21, 0.27);
+    }
+    Normalize(out, 0.3);
+    FadeEnds(out, 5, 5);
+    return out;
+}
+
+// Claws on a scratching post: rough strokes down, a few a second. Loops.
+inline Buffer Scratch(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 2.0);
+    Buffer out(n, 0.0f);
+    Resonator wood, fibre;
+    wood.Tune(2400, 1800);
+    fibre.Tune(5200, 2500);
+    double t = 0.02;
+    while (t < 1.85) {
+        int at = (int)(t * kRate);
+        int len = (int)(kRate * rng.Range(0.11, 0.16));
+        double loud = rng.Range(0.6, 1.0);
+        for (int j = 0; j < len && at + j < n; j++) {
+            double u = (double)j / len;
+            double env = sin(kPi * u) * loud;
+            // Claws catch on the fibres: crackly, not smooth hiss.
+            double grain = rng.Uniform() < 0.25 ? rng.Noise() * 2.0 : rng.Noise() * 0.3;
+            out[at + j] += (float)(grain * env);
+        }
+        t += rng.Range(0.2, 0.26);
+    }
+    for (float& s : out) {
+        double x = s;
+        s = (float)(wood.Step(x) + fibre.Step(x) * 0.6);
+    }
+    Normalize(out, 0.3);
+    FadeEnds(out, 5, 5);
+    return out;
+}
+
+// Something knocked over: it tips, hits the floor and rattles a little.
+inline Buffer Clatter(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 0.6);
+    Buffer out(n, 0.0f);
+    Buffer hit = Thud(1.3, 1.0, seed ^ 0x55);
+    MixInto(out, hit, 0, 0.8);
+    double t = 0;
+    double loud = 1.0;
+    for (int b = 0; b < 4; b++) {
+        Resonator ring1, ring2;
+        ring1.Tune(rng.Range(800, 1100), 60);
+        ring2.Tune(rng.Range(1700, 2300), 90);
+        int at = (int)(t * kRate);
+        int len = (int)(kRate * 0.08);
+        for (int j = 0; j < len && at + j < n; j++) {
+            double x = j < 40 ? rng.Noise() * loud : 0;
+            out[at + j] += (float)((ring1.Step(x) + ring2.Step(x) * 0.6) * 6);
+        }
+        t += 0.09 * (1 - 0.25 * b);
+        loud *= 0.5;
+    }
+    Normalize(out, 0.5);
+    FadeEnds(out, 0.5, 60);
+    return out;
+}
+
+// Rustling cardboard: hopping into the box.
+inline Buffer Rustle(uint32_t seed) {
+    Rng rng(seed);
+    int n = (int)(kRate * 0.45);
+    Buffer out(n, 0.0f);
+    Resonator card;
+    card.Tune(3000, 2500);
+    for (int i = 0; i < n; i++) {
+        double u = (double)i / n;
+        double env = sin(kPi * std::min(1.0, u * 1.4)) * (1 - u * 0.5);
+        double crinkle = rng.Uniform() < 0.08 ? rng.Noise() * 3 : rng.Noise() * 0.2;
+        out[i] = (float)card.Step(crinkle * env);
+    }
+    Normalize(out, 0.3);
+    FadeEnds(out, 5, 40);
+    return out;
+}
+
+// --- each animal's voice ------------------------------------------------------------
+
+// What a pet means to say.
+enum class Mood {
+    Chat,     // just saying something
+    Hello,    // greeting you or a friend
+    Hungry,
+    Annoyed,  // picked up, poked too much
+    Yawn,
+    Answer,   // answering a friend
+    Play,     // asking for a game
+};
+
+// Short sounds are stored as 16-bit, a loop can run for minutes.
+using Clip = std::vector<int16_t>;
+
+inline Clip ToClip(const Buffer& b) {
+    Clip c(b.size());
+    for (size_t i = 0; i < b.size(); i++) {
+        c[i] = (int16_t)lround(std::clamp(b[i], -1.0f, 1.0f) * 32767);
+    }
+    return c;
+}
+
+// Two calls in a row, like "wuf wuf".
+inline Buffer Twice(const Buffer& a, const Buffer& b, double gapS) {
+    Buffer out(a.size() + (size_t)(gapS * kRate) + b.size(), 0.0f);
+    MixInto(out, a, 0, 1.0);
+    MixInto(out, b, (int)(a.size() + gapS * kRate), 1.0);
+    return out;
+}
+
+// How big each animal sounds, compared with a cat.
+inline double SpeciesSize(int species) {
+    constexpr double kSizes[] = {1.0, 1.3, 0.95, 0.9, 1.1, 1.0, 0.85, 0.8};
+    return species >= 0 && species < 8 ? kSizes[species] : 1.0;
+}
+
+// A sound for a pet of this species (prefs::Species) in this mood. Empty
+// when the animal keeps quiet.
+inline Buffer AnimalCall(int species, Mood mood, const VoiceTraits& tr, uint32_t seed) {
+    Rng pick(seed * 2654435761u + 7);
+    bool coin = pick.Uniform() < 0.5;
+    switch (species) {
+        case 1:  // dog
+            switch (mood) {
+                case Mood::Hungry:
+                    return Whine(tr, seed);
+                case Mood::Annoyed: {
+                    VoiceTraits low = {tr.pitch * 0.65, tr.size * 1.3};
+                    return CatCall(Call::Grumble, low, seed);
+                }
+                case Mood::Yawn: {
+                    VoiceTraits low = {tr.pitch * 0.8, tr.size * 1.2};
+                    return CatCall(Call::Yawn, low, seed);
+                }
+                case Mood::Hello:
+                case Mood::Answer:
+                    return Bark(tr, 1.0, seed);
+                case Mood::Play:
+                    return Twice(Bark(tr, 0.2, seed), Bark(tr, 0.2, seed + 1), 0.12);
+                default:
+                    return coin ? Twice(Bark(tr, 0, seed), Bark(tr, 0.1, seed + 1), 0.16)
+                                : Bark(tr, 0, seed);
+            }
+        case 2:  // fox
+            switch (mood) {
+                case Mood::Hungry:
+                    return Whine({tr.pitch * 1.15, tr.size}, seed);
+                case Mood::Annoyed:
+                    return CatCall(Call::Grumble, {tr.pitch * 1.2, tr.size * 0.9}, seed);
+                case Mood::Yawn:
+                    return CatCall(Call::Yawn, {tr.pitch * 1.1, tr.size}, seed);
+                case Mood::Hello:
+                    return Yip({tr.pitch * 0.9, tr.size}, seed);
+                default:
+                    return coin ? Twice(Yip(tr, seed), Yip(tr, seed + 1), 0.09) : Yip(tr, seed);
+            }
+        case 3:  // bunny: a snuffle, a grunt when cross, nothing else
+            if (mood == Mood::Yawn) {
+                return {};
+            }
+            return mood == Mood::Annoyed ? Snuffle(1, 0.5, 0.5, seed)
+                                         : Snuffle(coin ? 2 : 3, 1.0, 2.0, seed);
+        case 4:  // raccoon
+            switch (mood) {
+                case Mood::Annoyed:
+                    return CatCall(Call::Grumble, {tr.pitch * 0.9, tr.size * 1.1}, seed);
+                case Mood::Yawn:
+                    return CatCall(Call::Yawn, {tr.pitch * 0.85, tr.size * 1.1}, seed);
+                case Mood::Hello:
+                case Mood::Answer:
+                    return Chirps(0.8 * tr.pitch, 3, 30, seed);
+                case Mood::Hungry:
+                    return Chirps(0.95 * tr.pitch, 8, 20, seed);
+                default:
+                    return Chirps(0.8 * tr.pitch, coin ? 5 : 7, 25, seed);
+            }
+        case 5:  // red panda
+            switch (mood) {
+                case Mood::Annoyed:
+                    return Snuffle(2, 0.7, 0.6, seed);  // a huff
+                case Mood::Yawn:
+                    return CatCall(Call::Yawn, {tr.pitch * 1.05, tr.size}, seed);
+                case Mood::Hello:
+                case Mood::Answer:
+                    return Chirps(1.2 * tr.pitch, 2, 60, seed);
+                default:
+                    return Chirps(1.2 * tr.pitch, coin ? 3 : 4, 60, seed);
+            }
+        case 6:  // ferret
+            switch (mood) {
+                case Mood::Annoyed:
+                    return Snuffle(1, 1.5, 0.4, seed);  // a little hiss
+                case Mood::Yawn:
+                    return {};
+                case Mood::Hello:
+                case Mood::Answer:
+                    return Dooks(tr.pitch, 3, seed);
+                default:
+                    return Dooks(tr.pitch, coin ? 5 : 8, seed);
+            }
+        case 7:  // hedgehog: huffs and snuffles
+            if (mood == Mood::Yawn) {
+                return {};
+            }
+            return mood == Mood::Annoyed ? Snuffle(2, 0.5, 0.4, seed)
+                                         : Snuffle(coin ? 3 : 4, 0.6, 0.8, seed);
+        default:  // cat
+            switch (mood) {
+                case Mood::Hello:
+                    return CatCall(Call::Trill, tr, seed);
+                case Mood::Hungry:
+                    return CatCall(Call::Demand, tr, seed);
+                case Mood::Annoyed:
+                    return CatCall(Call::Grumble, tr, seed);
+                case Mood::Yawn:
+                    return CatCall(Call::Yawn, tr, seed);
+                case Mood::Answer:
+                    return CatCall(coin ? Call::Mew : Call::Trill, tr, seed);
+                default:
+                    return CatCall(pick.Uniform() < 0.3 ? Call::Mew : Call::Meow, tr, seed);
+            }
+    }
+}
+
+// What a content pet sounds like, as a loop: a purr, a dog's panting, a
+// bunny's tooth purr. Empty for the ones that don't.
+inline Buffer AnimalPurr(int species, const VoiceTraits& tr, uint32_t seed) {
+    switch (species) {
+        case 1:
+            return Pant(tr.pitch, seed);
+        case 2:
+            return Purr(27 * tr.pitch, 1.1, seed);
+        case 3:
+            return ToothPurr(seed);
+        case 4:
+            return Purr(21 * tr.pitch, 0.9, seed);  // a raccoon's churr
+        case 5:
+            return Purr(28 * tr.pitch, 1.2, seed);
+        case 6:
+            return {};
+        case 7:
+            return Purr(31 * tr.pitch, 1.4, seed);  // hedgehogs purr too, a bit
+        default:
+            return Purr(25 * tr.pitch, 1.0 / tr.size, seed);
+    }
+}
+
+// How loud each animal's purr is next to its voice.
+inline double PurrLevel(int species) {
+    constexpr double kLevels[] = {0.75, 0.5, 0.6, 0.45, 0.6, 0.45, 0.0, 0.4};
+    return species >= 0 && species < 8 ? kLevels[species] : 0.6;
+}
+
+// Every pet sounds a little different: a voice from its name.
+inline VoiceTraits TraitsFor(const wchar_t* name, int species) {
+    uint32_t h = 2166136261u;
+    for (const wchar_t* c = name; c && *c; c++) {
+        h = (h ^ (uint32_t)*c) * 16777619u;
+    }
+    VoiceTraits tr;
+    tr.pitch = 0.88 + (h % 1000) / 1000.0 * 0.27;
+    tr.size = SpeciesSize(species) * (0.95 + ((h >> 10) % 100) / 1000.0);
+    return tr;
+}
+
+// --- WAV, for the tests and for listening to them -----------------------------------
+
+inline std::vector<uint8_t> MakeWav(const Buffer& samples) {
+    uint32_t dataBytes = (uint32_t)(samples.size() * 2);
+    std::vector<uint8_t> wav(44 + dataBytes);
     auto put32 = [&wav](size_t at, uint32_t v) {
         for (int i = 0; i < 4; i++) wav[at + i] = (uint8_t)(v >> (8 * i));
     };
@@ -9841,238 +10776,20 @@ inline std::vector<uint8_t> MakeWav(const std::vector<int16_t>& samples) {
     memcpy(&wav[0], "RIFF", 4);
     put32(4, 36 + dataBytes);
     memcpy(&wav[8], "WAVEfmt ", 8);
-    put32(16, 16);  // fmt chunk size
-    put16(20, 1);   // PCM
-    put16(22, 1);   // mono
-    put32(24, kSampleRate);
-    put32(28, kSampleRate * 2);  // bytes per second
-    put16(32, 2);                // block align
-    put16(34, 16);               // bits per sample
+    put32(16, 16);
+    put16(20, 1);
+    put16(22, 1);
+    put32(24, kRate);
+    put32(28, kRate * 2);
+    put16(32, 2);
+    put16(34, 16);
     memcpy(&wav[36], "data", 4);
     put32(40, dataBytes);
-    memcpy(&wav[kWavHeaderBytes], samples.data(), dataBytes);
+    for (size_t i = 0; i < samples.size(); i++) {
+        float v = std::clamp(samples[i], -1.0f, 1.0f);
+        put16(44 + i * 2, (uint16_t)(int16_t)lround(v * 32767));
+    }
     return wav;
-}
-
-inline double Lerp(double a, double b, double t) {
-    return a + (b - a) * t;
-}
-
-// How strongly a resonance (formant) at `centre` passes `freq`.
-inline double Formant(double freq, double centre, double width) {
-    double d = (freq - centre) / width;
-    return exp(-d * d);
-}
-
-inline int16_t ToSample(double v) {
-    v = v > 1 ? 1 : (v < -1 ? -1 : v);
-    return (int16_t)(v * 32767);
-}
-
-// "Mi-aow": the pitch rises then falls while the vowel moves i -> a -> o.
-// pitch scales the voice (1 = normal), length scales the duration.
-inline std::vector<int16_t> SynthMeow(double pitch, double length, double volume) {
-    int count = (int)(kSampleRate * 0.55 * length);
-    std::vector<int16_t> out(count);
-    double phase = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / count;  // 0..1 through the meow
-        double f0 =
-            pitch * (t < 0.35 ? Lerp(520, 780, t / 0.35) : Lerp(780, 430, (t - 0.35) / 0.65));
-        f0 *= 1.0 + 0.012 * sin(kTau * 6.0 * i / kSampleRate);  // slight vibrato
-        double f1 = t < 0.4 ? Lerp(350, 850, t / 0.4) : Lerp(850, 550, (t - 0.4) / 0.6);
-        double f2 = t < 0.4 ? Lerp(2300, 1350, t / 0.4) : Lerp(1350, 950, (t - 0.4) / 0.6);
-        phase += kTau * f0 / kSampleRate;
-        double v = 0;
-        for (int k = 1; k <= 14; k++) {
-            double h = k * f0;
-            double gain = Formant(h, f1, 260) + 0.7 * Formant(h, f2, 380) + 0.08;
-            v += gain * sin(k * phase) / k;
-        }
-        double attack = t < 0.08 ? t / 0.08 : 1.0;
-        double release = t > 0.7 ? (1.0 - t) / 0.3 : 1.0;
-        out[i] = ToSample(v * 0.35 * volume * attack * release);
-    }
-    return out;
-}
-
-// "Mrrp": a short rolled chirp, used to say hello.
-inline std::vector<int16_t> SynthTrill(double volume) {
-    int count = (int)(kSampleRate * 0.32);
-    std::vector<int16_t> out(count);
-    double phase = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / count;
-        double f0 = Lerp(420, 690, t);
-        phase += kTau * f0 / kSampleRate;
-        double roll = 0.55 + 0.45 * sin(kTau * 28.0 * i / kSampleRate);  // the "rr"
-        double v = 0;
-        for (int k = 1; k <= 8; k++) {
-            v += (Formant(k * f0, 700, 300) + 0.1) * sin(k * phase) / k;
-        }
-        double env = t < 0.1 ? t / 0.1 : (t > 0.75 ? (1.0 - t) / 0.25 : 1.0);
-        out[i] = ToSample(v * 0.4 * volume * roll * env);
-    }
-    return out;
-}
-
-// A purr: low filtered rumble pulsing ~26 times a second, breathing in and
-// out. Loops seamlessly (whole breaths, silent ends).
-inline std::vector<int16_t> SynthPurr(double volume, uint32_t seed) {
-    constexpr double kBreathSeconds = 0.8;
-    int count = (int)(kSampleRate * kBreathSeconds * 2);
-    std::vector<int16_t> out(count);
-    uint32_t r = seed ? seed : 1;
-    double lowpass = 0, rumble = 0;
-    for (int i = 0; i < count; i++) {
-        r ^= r << 13;
-        r ^= r >> 17;
-        r ^= r << 5;
-        double noise = (r % 20001) / 10000.0 - 1.0;
-        lowpass += (noise - lowpass) * 0.035;  // two gentle filters keep the
-        rumble += (lowpass - rumble) * 0.035;  // rumble and drop the hiss
-        double t = (double)i / kSampleRate;
-        double pulse = 0.5 + 0.5 * sin(kTau * 26.0 * t);
-        double breath = sin(kTau * t / (kBreathSeconds * 2) * 2);  // in, out
-        double loudness = 0.6 + 0.4 * fabs(breath);
-        double ends = (double)i / count;
-        double fade = ends < 0.02 ? ends / 0.02 : (ends > 0.98 ? (1.0 - ends) / 0.02 : 1.0);
-        out[i] = ToSample(rumble * 14.0 * pulse * pulse * loudness * volume * fade);
-    }
-    return out;
-}
-
-// "Wuff": a short low bark, a puff of breath with a voice in it.
-inline std::vector<int16_t> SynthBark(double pitch, double volume, uint32_t seed) {
-    int count = (int)(kSampleRate * 0.2);
-    std::vector<int16_t> out(count);
-    uint32_t r = seed ? seed : 1;
-    double phase = 0, breath = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / count;
-        double f0 =
-            pitch * (t < 0.25 ? Lerp(260, 330, t / 0.25) : Lerp(330, 170, (t - 0.25) / 0.75));
-        phase += kTau * f0 / kSampleRate;
-        r ^= r << 13;
-        r ^= r >> 17;
-        r ^= r << 5;
-        double noise = (r % 20001) / 10000.0 - 1.0;
-        breath += (noise - breath) * 0.25;
-        double v = 0;
-        for (int k = 1; k <= 12; k++) {
-            double h = k * f0;
-            v += (Formant(h, 620, 240) + 0.8 * Formant(h, 1150, 320) + 0.05) * sin(k * phase) / k;
-        }
-        double env = t < 0.06 ? t / 0.06 : exp(-(t - 0.06) * 4.5);
-        out[i] = ToSample((v * 0.75 + breath * 0.3) * volume * env);
-    }
-    return out;
-}
-
-// A fox's yip: high, quick and a little hoarse.
-inline std::vector<int16_t> SynthYip(double pitch, double volume) {
-    int count = (int)(kSampleRate * 0.17);
-    std::vector<int16_t> out(count);
-    double phase = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / count;
-        double f0 = pitch * (t < 0.3 ? Lerp(820, 1250, t / 0.3) : Lerp(1250, 700, (t - 0.3) / 0.7));
-        phase += kTau * f0 / kSampleRate;
-        double v = 0;
-        for (int k = 1; k <= 8; k++) {
-            v += (Formant(k * f0, 1500, 500) + 0.15) * sin(k * phase) / k;
-        }
-        double env = t < 0.1 ? t / 0.1 : (t > 0.6 ? (1.0 - t) / 0.4 : 1.0);
-        out[i] = ToSample(v * 0.38 * volume * env);
-    }
-    return out;
-}
-
-// A raccoon's chitter or a red panda's twitter: a quick run of little
-// high chirps.
-inline std::vector<int16_t> SynthChitter(double pitch, int chirps, double volume) {
-    constexpr double kChirpSeconds = 0.055;
-    constexpr double kGapSeconds = 0.03;
-    int per = (int)(kSampleRate * (kChirpSeconds + kGapSeconds));
-    int count = per * chirps;
-    std::vector<int16_t> out(count);
-    double phase = 0;
-    for (int i = 0; i < count; i++) {
-        int n = i / per;
-        double t = (double)(i % per) / (kSampleRate * kChirpSeconds);  // 0..1 in a chirp
-        if (t > 1.0) {
-            continue;  // the gap
-        }
-        double rise = 1.0 + 0.08 * (n % 2);  // every other one a touch higher
-        double f0 = pitch * rise * Lerp(1500, 1900, sin(t * kTau / 2));
-        phase += kTau * f0 / kSampleRate;
-        double v = sin(phase) + 0.35 * sin(2 * phase) + 0.15 * sin(3 * phase);
-        double env = sin(t * kTau / 2);
-        double fade = 1.0 - 0.12 * n;  // trails off
-        out[i] = ToSample(v * 0.22 * volume * env * env * (fade > 0.3 ? fade : 0.3));
-    }
-    return out;
-}
-
-// A bunny's little snuffle: three soft puffs through the nose.
-inline std::vector<int16_t> SynthSnuffle(double volume, uint32_t seed) {
-    int count = (int)(kSampleRate * 0.36);
-    std::vector<int16_t> out(count);
-    uint32_t r = seed ? seed : 1;
-    double low = 0, band = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / count;
-        r ^= r << 13;
-        r ^= r >> 17;
-        r ^= r << 5;
-        double noise = (r % 20001) / 10000.0 - 1.0;
-        low += (noise - low) * 0.3;
-        band += (low - band) * 0.08;
-        double puff = sin(kTau * 1.5 * t * 2);  // three puffs
-        double env = puff > 0 ? puff * puff : 0;
-        out[i] = ToSample((low - band) * 1.0 * volume * env);
-    }
-    return out;
-}
-
-// A bunny's warning thump: one back foot on the ground, a soft low thud.
-inline std::vector<int16_t> SynthThump(double volume) {
-    int count = (int)(kSampleRate * 0.14);
-    std::vector<int16_t> out(count);
-    double phase = 0;
-    for (int i = 0; i < count; i++) {
-        double t = (double)i / kSampleRate;
-        double f0 = Lerp(140, 55, std::min(1.0, t / 0.08));  // drops like a drum
-        phase += kTau * f0 / kSampleRate;
-        double env = exp(-t * 32.0) * std::min(1.0, t / 0.002);
-        out[i] = ToSample(sin(phase) * 0.5 * volume * env);
-    }
-    return out;
-}
-
-// A happy dog panting: breathy huffs, in and out. Loops like the purr.
-inline std::vector<int16_t> SynthPant(double volume, uint32_t seed) {
-    constexpr double kHuffSeconds = 0.32;
-    int count = (int)(kSampleRate * kHuffSeconds * 4);
-    std::vector<int16_t> out(count);
-    uint32_t r = seed ? seed : 1;
-    double low = 0, band = 0;
-    for (int i = 0; i < count; i++) {
-        r ^= r << 13;
-        r ^= r >> 17;
-        r ^= r << 5;
-        double noise = (r % 20001) / 10000.0 - 1.0;
-        low += (noise - low) * 0.22;
-        band += (low - band) * 0.05;
-        double t = (double)i / kSampleRate;
-        double huff = sin(kTau * t / (kHuffSeconds * 2));
-        double out_in = huff > 0 ? 1.0 : 0.6;  // out a bit louder than in
-        double env = huff * huff * out_in;
-        double ends = (double)i / count;
-        double fade = ends < 0.02 ? ends / 0.02 : (ends > 0.98 ? (1.0 - ends) / 0.02 : 1.0);
-        out[i] = ToSample((low - band) * 1.3 * volume * env * fade);
-    }
-    return out;
 }
 
 }  // namespace sound
@@ -10305,6 +11022,8 @@ struct Settings {
     bool fetch;
     bool meowSound;
     bool purrSound;
+    bool noises;        // munching, lapping, scratching, landings
+    bool quietAtNight;  // no sounds during the night hours
     bool peekOverEdges;
     int hiddenTaskbar;  // HiddenTaskbar
     // Music detection.
@@ -10403,6 +11122,8 @@ constexpr Settings kDefaultSettings = {
     .fetch = true,
     .meowSound = true,
     .purrSound = true,
+    .noises = true,
+    .quietAtNight = true,
     .peekOverEdges = true,
     .hiddenTaskbar = kKeepOnWindows,
     .ignoreApps = 0x3F,  // the meeting apps, see kAppPresets
@@ -10476,7 +11197,8 @@ inline bool IsIgnoredApp(const wchar_t* exe, int presetMask, const wchar_t* cust
     return custom && ExeInList(exe, custom);
 }
 
-// The pages of the settings window.
+// The pages of the settings window. The Windhawk settings have a group for
+// each one, in the same order.
 enum Page : int {
     kPagePets,
     kPageLook,
@@ -10486,7 +11208,10 @@ enum Page : int {
     kPageTogether,
     kPageToys,
     kPageFurniture,
+    kPageMusic,
+    kPageSounds,
     kPageWindows,
+    kPageCare,
     kPageAbout,
     kPageCount,
 };
@@ -10501,20 +11226,24 @@ struct PageInfo {
 constexpr PageInfo kPages[kPageCount] = {
     {L"Pets", L"Your pets",
      L"Names, animals, coats and birthdays. Up to 8 pets can live on the taskbar.", 0xFFF28C28},
-    {L"Look", L"How they look", L"Size, see-through, screen care and the little extras.",
+    {L"Look", L"How they look", L"Size, see-through, hats and what floats above their heads.",
      0xFFFF8FB8},
     {L"Moving", L"Moving around", L"How busy they are, how fast and where they may go.",
      0xFFB5D99C},
-    {L"Naps & food", L"Naps and mealtimes",
+    {L"Naps & meals", L"Naps and mealtimes",
      L"When they sleep, how they sleep and when they get hungry.", 0xFF9AA8E8},
     {L"You & them", L"You and your pets", L"Love, cuddles, the cursor and saying hi.", 0xFFE0607E},
     {L"Together", L"Pets together", L"What they get up to when there's more than one.", 0xFF7CC4A0},
-    {L"Toys & sounds", L"Toys, music and sounds", L"Butterflies, gifts, dancing and their voices.",
+    {L"Toys", L"Toys and visitors", L"Butterflies, gifts, catnip, the laser and fetch.",
      0xFF8FD3E8},
     {L"Furniture", L"Their furniture",
-     L"Put things on the taskbar for them. Drag to move, right-click to send a pet.", 0xFFD6AA70},
-    {L"Windows", L"Windows as furniture",
-     L"Jumping onto windows, riding along and scratching edges.", 0xFFF2A65A},
+     L"Put things on the taskbar for them. Drag to move, right-click for more.", 0xFFD6AA70},
+    {L"Music", L"Music", L"Dancing along, and which sounds don't count as music.", 0xFFB79CE8},
+    {L"Sounds", L"Their sounds", L"Meows, purrs and all the little noises.", 0xFFFFB86B},
+    {L"Windows", L"Windows", L"Jumping onto windows, riding along and scratching edges.",
+     0xFFF2A65A},
+    {L"Screen care", L"Screen care (OLED)",
+     L"Things that stand still for hours can leave a ghost on OLED screens.", 0xFF6E6E7A},
     {L"About", L"About Desktop Pets", L"Where the settings live, and bringing over a cat.",
      0xFFC0B4BA},
 };
@@ -10532,6 +11261,7 @@ struct Option {
     Kind kind;
     Page page;
     const wchar_t* key;  // the Windhawk setting, nullptr for headings
+    const wchar_t* legacy;  // its name before the settings got their groups, if any
     const wchar_t* label;
     const wchar_t* help;
     bool Settings::*flag;
@@ -10550,25 +11280,29 @@ constexpr Option Heading(Page page, const wchar_t* label) {
     return {.kind = Kind::Heading, .page = page, .key = nullptr, .label = label, .help = L""};
 }
 
-constexpr Option Toggle(Page page, const wchar_t* key, bool Settings::*flag, const wchar_t* label,
-                        const wchar_t* help, const wchar_t* needs = nullptr) {
-    return {.kind = Kind::Toggle, .page = page, .key = key, .label = label, .help = help,
+constexpr Option Toggle(Page page, const wchar_t* key, const wchar_t* legacy,
+                        bool Settings::*flag, const wchar_t* label, const wchar_t* help,
+                        const wchar_t* needs = nullptr) {
+    return {.kind = Kind::Toggle, .page = page, .key = key, .legacy = legacy, .label = label,
+            .help = help,
             .flag = flag, .min = 0, .max = 1, .step = 1, .needs = needs, .needsValue = 1};
 }
 
-constexpr Option Number(Page page, const wchar_t* key, int Settings::*number,
-                        const wchar_t* label, const wchar_t* help, int min, int max, int step,
-                        const wchar_t* unit, const wchar_t* needs = nullptr, int needsValue = 1,
-                        const wchar_t* zeroText = nullptr) {
-    return {.kind = Kind::Number, .page = page, .key = key, .label = label, .help = help,
+constexpr Option Number(Page page, const wchar_t* key, const wchar_t* legacy,
+                        int Settings::*number, const wchar_t* label, const wchar_t* help, int min,
+                        int max, int step, const wchar_t* unit, const wchar_t* needs = nullptr,
+                        int needsValue = 1, const wchar_t* zeroText = nullptr) {
+    return {.kind = Kind::Number, .page = page, .key = key, .legacy = legacy, .label = label,
+            .help = help,
             .number = number, .min = min, .max = max, .step = step, .unit = unit,
             .zeroText = zeroText, .needs = needs, .needsValue = needsValue};
 }
 
 template <size_t N>
-constexpr Option Pick(Page page, const wchar_t* key, int Settings::*number, const wchar_t* label,
-                      const wchar_t* help, const Choice (&choices)[N]) {
-    return {.kind = Kind::Choice, .page = page, .key = key, .label = label, .help = help,
+constexpr Option Pick(Page page, const wchar_t* key, const wchar_t* legacy, int Settings::*number,
+                      const wchar_t* label, const wchar_t* help, const Choice (&choices)[N]) {
+    return {.kind = Kind::Choice, .page = page, .key = key, .legacy = legacy, .label = label,
+            .help = help,
             .number = number, .min = 0, .max = (int)N - 1, .step = 1, .choices = choices,
             .choiceCount = (int)N};
 }
@@ -10576,18 +11310,20 @@ constexpr Option Pick(Page page, const wchar_t* key, int Settings::*number, cons
 // Several choices, each on or off (stored as bits). In Windhawk each one is
 // its own switch, "<key>.<choice id>".
 template <size_t N>
-constexpr Option PickSome(Page page, const wchar_t* key, int Settings::*number,
-                          const wchar_t* label, const wchar_t* help, const Choice (&choices)[N],
-                          const wchar_t* needs = nullptr) {
-    return {.kind = Kind::Flags, .page = page, .key = key, .label = label, .help = help,
+constexpr Option PickSome(Page page, const wchar_t* key, const wchar_t* legacy,
+                          int Settings::*number, const wchar_t* label, const wchar_t* help,
+                          const Choice (&choices)[N], const wchar_t* needs = nullptr) {
+    return {.kind = Kind::Flags, .page = page, .key = key, .legacy = legacy, .label = label,
+            .help = help,
             .number = number, .min = 0, .max = (1 << N) - 1, .step = 1, .choices = choices,
             .choiceCount = (int)N, .needs = needs, .needsValue = 1};
 }
 
-constexpr Option TextField(Page page, const wchar_t* key, wchar_t (Settings::*text)[kTextChars],
-                           const wchar_t* label, const wchar_t* help,
-                           const wchar_t* needs = nullptr) {
-    return {.kind = Kind::Text, .page = page, .key = key, .label = label, .help = help,
+constexpr Option TextField(Page page, const wchar_t* key, const wchar_t* legacy,
+                           wchar_t (Settings::*text)[kTextChars], const wchar_t* label,
+                           const wchar_t* help, const wchar_t* needs = nullptr) {
+    return {.kind = Kind::Text, .page = page, .key = key, .legacy = legacy, .label = label,
+            .help = help,
             .needs = needs, .needsValue = 1, .text = text};
 }
 
@@ -10627,202 +11363,228 @@ constexpr int kCareMaxPx = 40;  // sprite px: "how far" goes from a nudge to a g
 
 constexpr Option kOptions[] = {
     Heading(kPageLook, L"Size and look"),
-    Pick(kPageLook, L"catSize", &S::size, L"Size",
+    Pick(kPageLook, L"look.size", L"catSize", &S::size, L"Size",
          L"Automatic follows your display scaling", kSizeChoices),
-    Number(kPageLook, L"opacity", &S::opacity, L"Opacity",
+    Number(kPageLook, L"look.opacity", L"opacity", &S::opacity, L"Opacity",
            L"Turn it down to see the taskbar through them", 20, 100, 5, L"%"),
-    Toggle(kPageLook, L"seasonalHats", &S::seasonalHats, L"Seasonal hats",
+    Toggle(kPageLook, L"look.hats", L"seasonalHats", &S::seasonalHats, L"Seasonal hats",
            L"Witch hat in October, Santa hat in December, party hat on birthdays"),
-    Toggle(kPageLook, L"ghost", &S::ghost, L"Ghost mode",
+    Toggle(kPageLook, L"look.ghost", L"ghost", &S::ghost, L"Ghost mode",
            L"Clicks go straight through them to the taskbar"),
-    Heading(kPageLook, L"Screen care (OLED)"),
-    PickSome(kPageLook, L"careMoves", &S::careMode, L"Keep things moving",
-             L"Any mix, so nothing sits on the same pixels for hours", kCareChoices),
-    Number(kPageLook, L"careDistance", &S::careDistance, L"How far",
-           L"From where you put them, a little or a lot", 1, kCareMaxPx, 1, L"px"),
-    Number(kPageLook, L"careMinutes", &S::careMinutes, L"How often", L"For the little shifts",
-           1, 30, 1, L"min"),
-    PickSome(kPageLook, L"awayCare", &S::awayCare, L"When you're away",
-             L"After 2 minutes without mouse or keyboard",
-             kAwayChoices),
-    Heading(kPageLook, L"Little extras"),
-    Toggle(kPageLook, L"showEffects", &S::showEffects, L"Hearts, Zzz and friends",
-           L"The little things floating above their heads"),
-    Toggle(kPageLook, L"showHearts", &S::showHearts, L"Hearts",
-           L"When they're happy, purring or saying hi", L"showEffects"),
-    Toggle(kPageLook, L"showZzz", &S::showZzz, L"Zzz while sleeping", L"", L"showEffects"),
-    Toggle(kPageLook, L"showNotes", &S::showNotes, L"Music notes while dancing", L"",
-           L"showEffects"),
-    Toggle(kPageLook, L"showTooltip", &S::showTooltip, L"Tooltip on hover",
-           L"Name, mood, age and how much they like you"),
+    Heading(kPageLook, L"Above their heads"),
+    Toggle(kPageLook, L"look.effects", L"showEffects", &S::showEffects,
+           L"Hearts, Zzz and music notes", L"The little things floating above their heads"),
+    Toggle(kPageLook, L"look.hearts", L"showHearts", &S::showHearts, L"Hearts",
+           L"When they're happy, purring or saying hi", L"look.effects"),
+    Toggle(kPageLook, L"look.zzz", L"showZzz", &S::showZzz, L"Zzz while sleeping", L"",
+           L"look.effects"),
+    Toggle(kPageLook, L"look.notes", L"showNotes", &S::showNotes, L"Music notes while dancing",
+           L"", L"look.effects"),
+    Toggle(kPageLook, L"look.nameCard", L"showTooltip", &S::showTooltip,
+           L"Name card when you hover",
+           L"Name, what it's up to, age and love, just above its head"),
 
     Heading(kPageMoves, L"Getting around"),
-    Pick(kPageMoves, L"activityLevel", &S::activityLevel, L"Activity",
-         L"Lazy naps a lot, hyper gets the zoomies", kLevelChoices),
-    Number(kPageMoves, L"walkSpeed", &S::walkSpeedPercent, L"Walking speed", L"", 25, 400, 5,
-           L"%"),
-    Toggle(kPageMoves, L"stayStill", &S::stayStill, L"Stay in one place",
+    Pick(kPageMoves, L"moving.activity", L"activityLevel", &S::activityLevel,
+         L"How busy they are", L"Lazy naps a lot, hyper gets the zoomies", kLevelChoices),
+    Number(kPageMoves, L"moving.speed", L"walkSpeed", &S::walkSpeedPercent, L"Walking speed",
+           L"", 25, 400, 5, L"%"),
+    Toggle(kPageMoves, L"moving.stayStill", L"stayStill", &S::stayStill, L"Stay in one place",
            L"They still do everything else, just don't wander"),
-    Pick(kPageMoves, L"roamZone", &S::roamZone, L"Where they may go",
-         L"The system tray is the corner with the clock", kZoneChoices),
-    Number(kPageMoves, L"leftMargin", &S::leftMargin, L"Left margin",
-           L"Space kept free on the left", 0, 4000, 10, L"px", L"roamZone", 2),
-    Number(kPageMoves, L"rightMargin", &S::rightMargin, L"Right margin",
-           L"Space kept free on the right", 0, 4000, 10, L"px", L"roamZone", 2),
+    Pick(kPageMoves, L"moving.area", L"roamZone", &S::roamZone, L"Where they may go",
+         L"The tray is the corner with the clock", kZoneChoices),
+    Number(kPageMoves, L"moving.leftMargin", L"leftMargin", &S::leftMargin, L"Left margin",
+           L"Space kept free on the left", 0, 4000, 10, L"px", L"moving.area", 2),
+    Number(kPageMoves, L"moving.rightMargin", L"rightMargin", &S::rightMargin, L"Right margin",
+           L"Space kept free on the right", 0, 4000, 10, L"px", L"moving.area", 2),
     Heading(kPageMoves, L"Habits"),
-    Toggle(kPageMoves, L"zoomies", &S::zoomies, L"Zoomies",
+    Toggle(kPageMoves, L"moving.zoomies", L"zoomies", &S::zoomies, L"Zoomies",
            L"Sudden mad dashes from one end to the other"),
-    Toggle(kPageMoves, L"chaseTail", &S::chaseTail, L"Chase their own tail",
-           L"When they're bored and nobody's playing"),
-    Toggle(kPageMoves, L"grooming", &S::grooming, L"Grooming",
+    Toggle(kPageMoves, L"moving.chaseTail", L"chaseTail", &S::chaseTail,
+           L"Chase their own tail", L"When they're bored and nobody's playing"),
+    Toggle(kPageMoves, L"moving.grooming", L"grooming", &S::grooming, L"Grooming",
            L"Paws, face, ears, chest and flank"),
-    Toggle(kPageMoves, L"kneading", &S::kneading, L"Knead before a nap", L"Making the bed first. Dogs turn round and round"),
+    Toggle(kPageMoves, L"moving.kneading", L"kneading", &S::kneading, L"Knead before a nap",
+           L"Making the bed first. Dogs turn round and round"),
 
     Heading(kPageSleep, L"Naps"),
-    Number(kPageSleep, L"idleNapMinutes", &S::idleNapMinutes, L"Nap when you're away for",
-           L"They sleep until you're back", 0, 240, 1, L"min", nullptr, 1, L"Never"),
-    Toggle(kPageSleep, L"sleepierAtNight", &S::sleepierAtNight, L"Sleepier at night",
-           L"More and longer naps during the night"),
-    Number(kPageSleep, L"nightStartHour", &S::nightStartHour, L"Night starts at", L"", 0, 23, 1,
-           L"h", L"sleepierAtNight"),
-    Number(kPageSleep, L"nightEndHour", &S::nightEndHour, L"Night ends at", L"", 0, 23, 1, L"h",
-           L"sleepierAtNight"),
-    Toggle(kPageSleep, L"sleepOnSide", &S::sleepOnSide, L"Stretch out on their side",
-           L"With a paw twitching in a dream"),
-    Toggle(kPageSleep, L"dozing", &S::dozing, L"Quick dozes", L"Eyes shut, sitting in the loaf"),
-    Heading(kPageSleep, L"Food"),
-    Toggle(kPageSleep, L"mealtimes", &S::mealtimes, L"Mealtimes",
+    Number(kPageSleep, L"naps.whenAway", L"idleNapMinutes", &S::idleNapMinutes,
+           L"Nap when you're away for", L"They sleep until you're back", 0, 240, 1, L"min",
+           nullptr, 1, L"Never"),
+    Toggle(kPageSleep, L"naps.sleepierAtNight", L"sleepierAtNight", &S::sleepierAtNight,
+           L"Sleepier at night", L"More and longer naps during the night"),
+    Number(kPageSleep, L"naps.nightStart", L"nightStartHour", &S::nightStartHour,
+           L"Night starts at", L"", 0, 23, 1, L"h", L"naps.sleepierAtNight"),
+    Number(kPageSleep, L"naps.nightEnd", L"nightEndHour", &S::nightEndHour, L"Night ends at",
+           L"", 0, 23, 1, L"h", L"naps.sleepierAtNight"),
+    Toggle(kPageSleep, L"naps.onTheirSide", L"sleepOnSide", &S::sleepOnSide,
+           L"Stretch out on their side", L"With a paw twitching in a dream"),
+    Toggle(kPageSleep, L"naps.dozing", L"dozing", &S::dozing, L"Quick dozes",
+           L"Eyes shut, sitting in the loaf"),
+    Heading(kPageSleep, L"Mealtimes"),
+    Toggle(kPageSleep, L"naps.mealtimes", L"mealtimes", &S::mealtimes, L"Mealtimes",
            L"They get hungry and ask for a treat"),
-    Number(kPageSleep, L"breakfastHour", &S::breakfastHour, L"Breakfast", L"", 0, 23, 1, L"h",
-           L"mealtimes"),
-    Number(kPageSleep, L"dinnerHour", &S::dinnerHour, L"Dinner", L"", 0, 23, 1, L"h",
-           L"mealtimes"),
+    Number(kPageSleep, L"naps.breakfast", L"breakfastHour", &S::breakfastHour, L"Breakfast",
+           L"", 0, 23, 1, L"h", L"naps.mealtimes"),
+    Number(kPageSleep, L"naps.dinner", L"dinnerHour", &S::dinnerHour, L"Dinner", L"", 0, 23, 1,
+           L"h", L"naps.mealtimes"),
 
     Heading(kPageYou, L"Love"),
-    Toggle(kPageYou, L"loveMeter", &S::loveMeter, L"Love meter",
+    Toggle(kPageYou, L"you.loveMeter", L"loveMeter", &S::loveMeter, L"Love meter",
            L"Petting, treats and playing bring you closer"),
-    Toggle(kPageYou, L"loveCanDrop", &S::loveCanDrop, L"Rough handling lowers love",
-           L"Throwing them around isn't nice", L"loveMeter"),
-    Toggle(kPageYou, L"bumps", &S::bumps, L"Bumps and plasters",
+    Toggle(kPageYou, L"you.roughHandling", L"loveCanDrop", &S::loveCanDrop,
+           L"Rough handling lowers love", L"Throwing them around isn't nice", L"you.loveMeter"),
+    Toggle(kPageYou, L"you.bumps", L"bumps", &S::bumps, L"Bumps and plasters",
            L"A hard landing means a little limp for a few minutes"),
-    Heading(kPageYou, L"Cursor"),
-    Toggle(kPageYou, L"hoverPurr", &S::hoverPurr, L"Purr when you hover", L"With hearts"),
-    Toggle(kPageYou, L"chaseCursor", &S::chaseCursor, L"Play with the cursor",
-           L"Wiggle it back and forth near them and they chase and pounce"),
-    Toggle(kPageYou, L"sniffCursor", &S::sniffCursor, L"Sniff a resting cursor",
-           L"Leave it still near them for a moment"),
+    Heading(kPageYou, L"The cursor"),
+    Toggle(kPageYou, L"you.hoverPurr", L"hoverPurr", &S::hoverPurr, L"Purr when you hover",
+           L"With hearts"),
+    Toggle(kPageYou, L"you.chaseCursor", L"chaseCursor", &S::chaseCursor,
+           L"Play with the cursor", L"Wiggle it back and forth near them and they pounce"),
+    Toggle(kPageYou, L"you.sniffCursor", L"sniffCursor", &S::sniffCursor,
+           L"Sniff a resting cursor", L"Leave it still near them for a moment"),
     Heading(kPageYou, L"Saying hi"),
-    Toggle(kPageYou, L"comeSayHi", &S::comeSayHi, L"Come over to say hi",
+    Toggle(kPageYou, L"you.sayHi", L"comeSayHi", &S::comeSayHi, L"Come over to say hi",
            L"When they miss you"),
-    Toggle(kPageYou, L"learnRoutine", &S::learnRoutine, L"Learn when you're around",
-           L"They come by at the times you usually cuddle"),
-    Toggle(kPageYou, L"meowOnOwn", &S::meowOnOwn, L"Meow at you now and then",
+    Toggle(kPageYou, L"you.learnRoutine", L"learnRoutine", &S::learnRoutine,
+           L"Learn when you're around", L"They come by at the times you usually cuddle"),
+    Toggle(kPageYou, L"you.meow", L"meowOnOwn", &S::meowOnOwn, L"Meow at you now and then",
            L"Hungry pets still ask for food"),
-    Toggle(kPageYou, L"reactToWindows", &S::reactToWindows, L"Notice new windows",
-           L"Look up at new windows and visit flashing buttons"),
+    Toggle(kPageYou, L"you.newWindows", L"reactToWindows", &S::reactToWindows,
+           L"Notice new windows", L"Look up at new windows and visit flashing buttons"),
 
     Heading(kPageTogether, L"With more than one pet"),
-    Toggle(kPageTogether, L"meetFriends", &S::meetFriends, L"Play together",
+    Toggle(kPageTogether, L"together.play", L"meetFriends", &S::meetFriends, L"Play together",
            L"Visiting each other and hanging out"),
-
     Heading(kPageTogether, L"Playing"),
-    Toggle(kPageTogether, L"playTag", &S::playTag, L"Play tag", L"Chasing each other around",
-           L"meetFriends"),
-    Toggle(kPageTogether, L"pounceFriends", &S::pounceFriends, L"Sneak attacks",
-           L"Cats, foxes and ferrets pounce at a friend walking by", L"meetFriends"),
-    Toggle(kPageTogether, L"tagAlong", &S::tagAlong, L"Tagging along",
-           L"Following a friend that strolls past", L"meetFriends"),
-
+    Toggle(kPageTogether, L"together.tag", L"playTag", &S::playTag, L"Play tag",
+           L"Chasing each other around", L"together.play"),
+    Toggle(kPageTogether, L"together.sneakAttacks", L"pounceFriends", &S::pounceFriends,
+           L"Sneak attacks", L"Cats, foxes and ferrets pounce at a friend walking by",
+           L"together.play"),
+    Toggle(kPageTogether, L"together.tagAlong", L"tagAlong", &S::tagAlong, L"Tagging along",
+           L"Following a friend that strolls past", L"together.play"),
     Heading(kPageTogether, L"Being close"),
-    Toggle(kPageTogether, L"noseBoops", &S::noseBoops, L"Nose boops",
-           L"Saying hi nose to nose", L"meetFriends"),
-    Toggle(kPageTogether, L"napTogether", &S::napTogether, L"Nap together",
-           L"Curling up next to a sleeping friend", L"meetFriends"),
-    Toggle(kPageTogether, L"groomFriends", &S::groomFriends, L"Grooming each other",
-           L"Licking a friend sitting right next to it", L"meetFriends"),
-    Toggle(kPageTogether, L"catchYawns", &S::catchYawns, L"Yawns are catching",
-           L"One yawns, a friend close by yawns too", L"meetFriends"),
-    Toggle(kPageTogether, L"chatter", &S::chatter, L"Talking to each other",
-           L"A friend close by answers a meow or a bark", L"meetFriends"),
+    Toggle(kPageTogether, L"together.noseBoops", L"noseBoops", &S::noseBoops, L"Nose boops",
+           L"Saying hi nose to nose", L"together.play"),
+    Toggle(kPageTogether, L"together.napTogether", L"napTogether", &S::napTogether,
+           L"Nap together", L"Curling up next to a sleeping friend", L"together.play"),
+    Toggle(kPageTogether, L"together.grooming", L"groomFriends", &S::groomFriends,
+           L"Grooming each other", L"Licking a friend sitting right next to it",
+           L"together.play"),
+    Toggle(kPageTogether, L"together.yawns", L"catchYawns", &S::catchYawns,
+           L"Yawns are catching", L"One yawns, a friend close by yawns too", L"together.play"),
+    Toggle(kPageTogether, L"together.chatter", L"chatter", &S::chatter,
+           L"Talking to each other", L"A friend close by answers a meow or a bark",
+           L"together.play"),
 
-    Heading(kPageToys, L"Toys"),
-    Toggle(kPageToys, L"toys", &S::toys, L"Butterflies and gifts",
-           L"The yarn ball from the popup works either way"),
-    Number(kPageToys, L"butterfliesPerHour", &S::butterfliesPerHour, L"Butterflies",
-           L"How often one flutters by", 1, 30, 1, L"an hour", L"toys"),
-    Toggle(kPageToys, L"gifts", &S::gifts, L"Leave you gifts", L"A toy mouse to collect",
-           L"toys"),
-    Toggle(kPageToys, L"catnip", &S::catnip, L"Catnip",
+    Heading(kPageToys, L"Visitors and presents"),
+    Toggle(kPageToys, L"toys.butterflies", L"toys", &S::toys, L"Butterflies come by",
+           L"To watch, stalk and (gently) catch"),
+    Number(kPageToys, L"toys.perHour", L"butterfliesPerHour", &S::butterfliesPerHour,
+           L"Butterflies", L"How often one flutters by", 1, 30, 1, L"an hour",
+           L"toys.butterflies"),
+    Toggle(kPageToys, L"toys.gifts", L"gifts", &S::gifts, L"Leave you gifts",
+           L"A toy mouse to collect now and then"),
+    Heading(kPageToys, L"Playing with you"),
+    Toggle(kPageToys, L"toys.catnip", L"catnip", &S::catnip, L"Catnip",
            L"In the popup: everyone goes silly for a bit"),
-    Toggle(kPageToys, L"laser", &S::laser, L"Laser pointer",
+    Toggle(kPageToys, L"toys.laser", L"laser", &S::laser, L"Laser pointer",
            L"A red dot to chase, from \"Play with...\""),
-    Toggle(kPageToys, L"fetch", &S::fetch, L"Dogs fetch",
-           L"A dog brings the yarn back to you; click it to throw it again"),
-    Toggle(kPageToys, L"danceToMusic", &S::danceToMusic, L"Dance to music",
-           L"They listen to every sound output of the PC"),
-    Toggle(kPageToys, L"musicNotTalk", &S::musicNotTalk, L"Only music, not talking",
-           L"A best guess from how the sound comes and goes", L"danceToMusic"),
-    PickSome(kPageToys, L"ignoreApps", &S::ignoreApps, L"Not from these apps",
-             L"Calls and meetings don't count as music", kAppChoices, L"danceToMusic"),
-    TextField(kPageToys, L"ignoreExes", &S::ignoreExes, L"More apps to leave out",
-              L".exe names with commas, like vlc.exe, obs64.exe", L"danceToMusic"),
-    Toggle(kPageToys, L"ignoreFullscreenAudio", &S::ignoreFullscreenAudio,
-           L"Not from fullscreen apps", L"Like games, or a video in fullscreen",
-           L"danceToMusic"),
+    Toggle(kPageToys, L"toys.fetch", L"fetch", &S::fetch, L"Dogs fetch the yarn",
+           L"Brought back to you, click it to throw it again"),
+
     Heading(kPageFurniture, L"On the taskbar"),
-    Toggle(kPageFurniture, L"furnBox", &S::furnBox, L"Cardboard box", L"If it fits, it sits"),
-    Toggle(kPageFurniture, L"furnBed", &S::furnBed, L"Cosy bed",
+    Toggle(kPageFurniture, L"furniture.box", L"furnBox", &S::furnBox, L"Cardboard box",
+           L"If it fits, it sits"),
+    Toggle(kPageFurniture, L"furniture.bed", L"furnBed", &S::furnBed, L"Cosy bed",
            L"Their favourite nap spot, bumps heal faster in it"),
-    Toggle(kPageFurniture, L"furnCushion", &S::furnCushion, L"Soft cushion", L"For loafing"),
-    Toggle(kPageFurniture, L"furnPost", &S::furnPost, L"Scratching post",
+    Toggle(kPageFurniture, L"furniture.cushion", L"furnCushion", &S::furnCushion,
+           L"Soft cushion", L"For loafing"),
+    Toggle(kPageFurniture, L"furniture.post", L"furnPost", &S::furnPost, L"Scratching post",
            L"Great for bored pets"),
-    Toggle(kPageFurniture, L"furnGrass", &S::furnGrass, L"Cat grass", L"Something to nibble on"),
-    Toggle(kPageFurniture, L"furnTank", &S::furnTank, L"Fish tank",
-           L"Hours of fun. For the cats, not the fish"),
-    Toggle(kPageFurniture, L"furnTree", &S::furnTree, L"Cat tree",
+    Toggle(kPageFurniture, L"furniture.tree", L"furnTree", &S::furnTree, L"Cat tree",
            L"A platform up high, to nap on or keep watch"),
-    Toggle(kPageFurniture, L"furnFountain", &S::furnFountain, L"Water fountain",
-           L"Bubbling water for a drink now and then"),
-    Toggle(kPageFurniture, L"furnHeater", &S::furnHeater, L"Little heater",
-           L"A warm spot for a long, toasty loaf"),
-    Toggle(kPageFurniture, L"furnDisco", &S::furnDisco, L"Disco ball",
+    Toggle(kPageFurniture, L"furniture.grass", L"furnGrass", &S::furnGrass, L"Cat grass",
+           L"Something to nibble on"),
+    Toggle(kPageFurniture, L"furniture.tank", L"furnTank", &S::furnTank, L"Fish tank",
+           L"Hours of fun. For the pets, not the fish"),
+    Toggle(kPageFurniture, L"furniture.fountain", L"furnFountain", &S::furnFountain,
+           L"Water fountain", L"Bubbling water for a drink now and then"),
+    Toggle(kPageFurniture, L"furniture.heater", L"furnHeater", &S::furnHeater,
+           L"Little heater", L"A warm spot for a long, toasty loaf"),
+    Toggle(kPageFurniture, L"furniture.disco", L"furnDisco", &S::furnDisco, L"Disco ball",
            L"Sparkles to watch, and a dance floor when music plays"),
-    Toggle(kPageFurniture, L"furnRug", &S::furnRug, L"Rug",
+    Toggle(kPageFurniture, L"furniture.rug", L"furnRug", &S::furnRug, L"Rug",
            L"Soft and flat, for lounging and rolling about"),
-    Toggle(kPageFurniture, L"furnLamp", &S::furnLamp, L"Floor lamp",
+    Toggle(kPageFurniture, L"furniture.lamp", L"furnLamp", &S::furnLamp, L"Floor lamp",
            L"Lights up in the evening, and that pull cord..."),
     Heading(kPageFurniture, L"Using it"),
-    Toggle(kPageFurniture, L"useFurniture", &S::useFurniture, L"On their own",
-           L"Off: only when you send them"),
-    Toggle(kPageFurniture, L"boxGame", &S::boxGame, L"Hide and seek in the box",
-           L"Ducks down, peeks over the edge, pops up", L"furnBox"),
-    Toggle(kPageFurniture, L"treeBall", &S::treeBall, L"Swiping at the ball",
-           L"The one dangling off the cat tree", L"furnTree"),
-    Heading(kPageToys, L"Sounds"),
-    Toggle(kPageToys, L"sounds", &S::sounds, L"Sounds",
-           L"Quiet during Do Not Disturb and fullscreen apps"),
-    Number(kPageToys, L"soundVolume", &S::soundVolume, L"Volume", L"", 0, 100, 5, L"%",
-           L"sounds"),
-    Toggle(kPageToys, L"meowSound", &S::meowSound, L"Meows, barks and yips", L"", L"sounds"),
-    Toggle(kPageToys, L"purrSound", &S::purrSound, L"Purring", L"Dogs pant happily instead",
-           L"sounds"),
+    Toggle(kPageFurniture, L"furniture.onTheirOwn", L"useFurniture", &S::useFurniture,
+           L"On their own", L"Off: only when you send them"),
+    Toggle(kPageFurniture, L"furniture.hideAndSeek", L"boxGame", &S::boxGame,
+           L"Hide and seek in the box", L"Ducks down, peeks over the edge, pops up",
+           L"furniture.box"),
+    Toggle(kPageFurniture, L"furniture.treeBall", L"treeBall", &S::treeBall,
+           L"Swiping at the ball", L"The one dangling off the cat tree", L"furniture.tree"),
+
+    Heading(kPageMusic, L"Dancing"),
+    Toggle(kPageMusic, L"music.dance", L"danceToMusic", &S::danceToMusic, L"Dance to music",
+           L"They listen to every sound output of the PC"),
+    Toggle(kPageMusic, L"music.onlyMusic", L"musicNotTalk", &S::musicNotTalk,
+           L"Only music, not talking", L"A best guess from how the sound comes and goes",
+           L"music.dance"),
+    Heading(kPageMusic, L"What doesn't count"),
+    PickSome(kPageMusic, L"music.ignoreApps", L"ignoreApps", &S::ignoreApps,
+             L"Calls and meetings", L"Sound from these apps never counts as music",
+             kAppChoices, L"music.dance"),
+    TextField(kPageMusic, L"music.ignoreExes", L"ignoreExes", &S::ignoreExes,
+              L"More apps to leave out", L".exe names with commas, like vlc.exe",
+              L"music.dance"),
+    Toggle(kPageMusic, L"music.ignoreFullscreen", L"ignoreFullscreenAudio",
+           &S::ignoreFullscreenAudio, L"Not from fullscreen apps",
+           L"Like games, or a video in fullscreen", L"music.dance"),
+
+    Heading(kPageSounds, L"Their voices"),
+    Toggle(kPageSounds, L"sounds.on", L"sounds", &S::sounds, L"Sounds",
+           L"Quiet during Do Not Disturb, fullscreen apps and while your mic is on"),
+    Number(kPageSounds, L"sounds.volume", L"soundVolume", &S::soundVolume, L"Volume", L"", 0,
+           100, 5, L"%", L"sounds.on"),
+    Toggle(kPageSounds, L"sounds.voices", L"meowSound", &S::meowSound,
+           L"Meows, barks, chirps and yips", L"Every pet has its own voice", L"sounds.on"),
+    Toggle(kPageSounds, L"sounds.purring", L"purrSound", &S::purrSound, L"Purring",
+           L"A happy dog pants instead", L"sounds.on"),
+    Toggle(kPageSounds, L"sounds.noises", nullptr, &S::noises, L"Little noises",
+           L"Munching, lapping water, scratching, soft landings", L"sounds.on"),
+    Toggle(kPageSounds, L"sounds.quietAtNight", nullptr, &S::quietAtNight, L"Quiet at night",
+           L"During the night hours from \"Naps & meals\"", L"sounds.on"),
 
     Heading(kPageWindows, L"Up on windows"),
-    Toggle(kPageWindows, L"climbWindows", &S::climbWindows, L"Jump onto windows",
-           L"Walk along the top, nap and enjoy the view"),
-    Number(kPageWindows, L"climbHeight", &S::climbHeight, L"Highest jump",
-           L"Higher windows get climbed in steps", 1, 8, 1, L"pet heights", L"climbWindows"),
-    Toggle(kPageWindows, L"rideWindows", &S::rideWindows, L"Ride along",
-           L"Holding on when you move the window", L"climbWindows"),
-    Toggle(kPageWindows, L"peekOverEdges", &S::peekOverEdges, L"Peek over the edge",
-           L"A look down from the end of a window", L"climbWindows"),
+    Toggle(kPageWindows, L"windows.climb", L"climbWindows", &S::climbWindows,
+           L"Jump onto windows", L"Walk along the top, nap and enjoy the view"),
+    Number(kPageWindows, L"windows.height", L"climbHeight", &S::climbHeight, L"Highest jump",
+           L"Higher windows get climbed in steps", 1, 8, 1, L"pet heights", L"windows.climb"),
+    Toggle(kPageWindows, L"windows.ride", L"rideWindows", &S::rideWindows, L"Ride along",
+           L"Holding on when you move the window", L"windows.climb"),
+    Toggle(kPageWindows, L"windows.peek", L"peekOverEdges", &S::peekOverEdges,
+           L"Peek over the edge", L"A look down from the end of a window", L"windows.climb"),
+    Toggle(kPageWindows, L"windows.scratch", L"scratchEdges", &S::scratchEdges,
+           L"Scratch edges", L"Window sides and the edges of the screen"),
     Heading(kPageWindows, L"Auto-hiding taskbar"),
-    Pick(kPageWindows, L"hiddenTaskbar", &S::hiddenTaskbar, L"While the taskbar is hidden",
-         L"With \"Everyone\", pets on the ground sit at the screen bottom",
+    Pick(kPageWindows, L"windows.hiddenTaskbar", L"hiddenTaskbar", &S::hiddenTaskbar,
+         L"While the taskbar is hidden", L"\"Everyone\": the ones on the ground sit at the bottom",
          kHiddenTaskbarChoices),
-    Heading(kPageWindows, L"Scratching"),
-    Toggle(kPageWindows, L"scratchEdges", &S::scratchEdges, L"Scratch edges",
-           L"Window sides and the edges of the screen"),
+
+    Heading(kPageCare, L"Keep things moving"),
+    PickSome(kPageCare, L"care.moves", L"careMoves", &S::careMode, L"How",
+             L"Any mix, so nothing sits on the same pixels for hours", kCareChoices),
+    Number(kPageCare, L"care.distance", L"careDistance", &S::careDistance, L"How far",
+           L"From where you put them, a little or a lot", 1, kCareMaxPx, 1, L"px"),
+    Number(kPageCare, L"care.minutes", L"careMinutes", &S::careMinutes, L"How often",
+           L"For the little shifts", 1, 30, 1, L"min"),
+    Heading(kPageCare, L"When you're away"),
+    PickSome(kPageCare, L"care.away", L"awayCare", &S::awayCare, L"After 2 minutes",
+             L"Without mouse or keyboard. Hiding beats fading", kAwayChoices),
 };
 constexpr int kOptionCount = (int)(sizeof(kOptions) / sizeof(kOptions[0]));
 
@@ -10977,11 +11739,12 @@ struct Box {
     int Height() const { return b - t; }
 };
 
-constexpr int kDefaultWidth = 940;  // logical px
-constexpr int kDefaultHeight = 640;
+constexpr int kDefaultWidth = 960;  // logical px
+constexpr int kDefaultHeight = 690;
 constexpr int kMinWidth = 860;
-constexpr int kMinHeight = 520;
+constexpr int kMinHeight = 600;
 constexpr int kSidebarWidth = 216;
+constexpr int kMaxChips = 8;
 
 enum class Hit : uint8_t {
     None,
@@ -10990,10 +11753,10 @@ enum class Hit : uint8_t {
     Minus,
     Plus,
     Track,
-    Choice,
+    Chip,
     Reset,
     PetCoat,
-    PetSpecies,
+    PetAnimal,
     PetSameAge,
     PetRemove,
     PetAdd,
@@ -11004,7 +11767,7 @@ enum class Hit : uint8_t {
 struct Target {
     Hit hit = Hit::None;
     int index = -1;  // page, option or pet
-    int sub = -1;    // coat
+    int sub = -1;    // coat, animal or choice
     bool operator==(const Target& o) const {
         return hit == o.hit && index == o.index && sub == o.sub;
     }
@@ -11017,7 +11780,9 @@ struct Row {
     Box reset;
     Box toggle;
     Box value, minus, track, plus;
-    Box choice;
+    Box field;  // a text setting's edit box
+    Box chips[kMaxChips];  // the choices, side by side
+    int chipCount;
 };
 
 struct PetCard {
@@ -11026,7 +11791,8 @@ struct PetCard {
     Box nameLabel, name;
     Box birthdayLabel, birthday;
     Box coats[kCoatCount];
-    Box species;  // which animal, opens a little menu
+    Box coatName;
+    Box animals[kSpeciesCount];
     Box sameAge, sameAgeLabel;  // friends only
     Box remove;
 };
@@ -11054,19 +11820,29 @@ inline int Px(double k, double v) {
     return (int)(v * k + (v >= 0 ? 0.5 : -0.5));
 }
 
+// About how wide a choice is with its label, without asking the font: Segoe
+// UI at 13 px averages a little under 7 px a letter.
+inline int ChipWidth(double k, const wchar_t* label, bool tick) {
+    int n = 0;
+    while (label[n]) {
+        n++;
+    }
+    return Px(k, 30 + n * 7.0 + (tick ? 14 : 0));
+}
+
 inline Layout Compute(int page, int width, int height, double k, int scroll, int petCount) {
     Layout L = {};
     L.width = width;
     L.height = height;
     int side = Px(k, kSidebarWidth);
     L.sidebar = {0, 0, side, height};
-    L.portrait = {Px(k, 20), Px(k, 22), Px(k, 20 + 56), Px(k, 22 + 56)};
-    L.appName = {L.portrait.r + Px(k, 12), Px(k, 28), side - Px(k, 8), Px(k, 50)};
-    L.appSub = {L.appName.l, Px(k, 50), side - Px(k, 8), Px(k, 70)};
-    int navY = Px(k, 100);
+    L.portrait = {Px(k, 20), Px(k, 20), Px(k, 20 + 52), Px(k, 20 + 52)};
+    L.appName = {L.portrait.r + Px(k, 12), Px(k, 24), side - Px(k, 8), Px(k, 46)};
+    L.appSub = {L.appName.l, Px(k, 46), side - Px(k, 8), Px(k, 66)};
+    int navY = Px(k, 90);
     for (int i = 0; i < kPageCount; i++) {
-        L.nav[i] = {Px(k, 12), navY, side - Px(k, 12), navY + Px(k, 35)};
-        navY += Px(k, 38);
+        L.nav[i] = {Px(k, 12), navY, side - Px(k, 12), navY + Px(k, 33)};
+        navY += Px(k, 36);
     }
 
     L.content = {side, 0, width, height};
@@ -11082,9 +11858,9 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
         for (int i = 0; i < L.petCount; i++) {
             PetCard& c = L.pets[i];
             c = {};
-            int h = Px(k, i == 0 ? 116 : 156);
+            int h = Px(k, i == 0 ? 168 : 210);
             c.box = {x0, y, x1, y + h};
-            c.portrait = {x0 + Px(k, 16), y + Px(k, 16), x0 + Px(k, 16 + 84), y + Px(k, 16 + 84)};
+            c.portrait = {x0 + Px(k, 16), y + Px(k, 16), x0 + Px(k, 16 + 96), y + Px(k, 16 + 96)};
             int a = c.portrait.r + Px(k, 20);
             c.nameLabel = {a, y + Px(k, 12), a + Px(k, 200), y + Px(k, 30)};
             c.name = {a, y + Px(k, 32), a + Px(k, 200), y + Px(k, 62)};
@@ -11092,26 +11868,31 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
             c.birthdayLabel = {b, y + Px(k, 12), b + Px(k, 150), y + Px(k, 30)};
             c.birthday = {b, y + Px(k, 32), b + Px(k, 136), y + Px(k, 62)};
             for (int j = 0; j < kCoatCount; j++) {
-                int cx = a + Px(k, j * 36);
+                int cx = a + Px(k, j * 34);
                 c.coats[j] = {cx, y + Px(k, 74), cx + Px(k, 28), y + Px(k, 102)};
             }
-            c.species = {x1 - Px(k, 16 + 120), y + Px(k, 72), x1 - Px(k, 16), y + Px(k, 104)};
+            c.coatName = {c.coats[kCoatCount - 1].r + Px(k, 12), y + Px(k, 74),
+                          x1 - Px(k, 16), y + Px(k, 102)};
+            for (int j = 0; j < kSpeciesCount; j++) {
+                int cx = a + Px(k, j * 44);
+                c.animals[j] = {cx, y + Px(k, 112), cx + Px(k, 40), y + Px(k, 152)};
+            }
             if (i > 0) {
-                c.sameAge = {a, y + Px(k, 116), a + Px(k, 44), y + Px(k, 140)};
-                c.sameAgeLabel = {c.sameAge.r + Px(k, 12), y + Px(k, 114), x1 - Px(k, 140),
-                                  y + Px(k, 142)};
-                c.remove = {x1 - Px(k, 16 + 112), y + Px(k, 114), x1 - Px(k, 16),
-                            y + Px(k, 142)};
+                c.sameAge = {a, y + Px(k, 168), a + Px(k, 44), y + Px(k, 192)};
+                c.sameAgeLabel = {c.sameAge.r + Px(k, 12), y + Px(k, 166), x1 - Px(k, 180),
+                                  y + Px(k, 194)};
+                c.remove = {x1 - Px(k, 16 + 150), y + Px(k, 166), x1 - Px(k, 16),
+                            y + Px(k, 194)};
             }
             y += h + Px(k, 12);
         }
         L.addPet = {x0, y + Px(k, 4), x0 + Px(k, 190), y + Px(k, 44)};
         y = L.addPet.b + Px(k, 16);
     } else if (page == kPageAbout) {
-        L.aboutText = {x0, y, x1, y + Px(k, 236)};
+        L.aboutText = {x0, y, x1, y + Px(k, 250)};
         y = L.aboutText.b + Px(k, 16);
         L.importButton = {x0, y, x0 + Px(k, 210), y + Px(k, 40)};
-        L.resetButton = {L.importButton.r + Px(k, 12), y, L.importButton.r + Px(k, 12 + 260),
+        L.resetButton = {L.importButton.r + Px(k, 12), y, L.importButton.r + Px(k, 12 + 280),
                          y + Px(k, 40)};
         y += Px(k, 56);
     } else {
@@ -11132,9 +11913,11 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
             r = {};
             r.option = i;
             // Settings that belong to the one above sit a bit to the right.
-            r.box = {x0 + (o.needs ? Px(k, 28) : 0), y, x1, y + Px(k, 60)};
-            int mid = (r.box.t + r.box.b) / 2;
-            int right = r.box.r - Px(k, 18);
+            int left = x0 + (o.needs ? Px(k, 28) : 0);
+            int right = x1 - Px(k, 18);
+            bool chips = o.kind == Kind::Choice || o.kind == Kind::Flags;
+            int head = Px(k, 60);  // the label and help part
+            int mid = y + head / 2;
             int controlLeft = right;
             if (o.kind == Kind::Toggle) {
                 r.toggle = {right - Px(k, 46), mid - Px(k, 13), right, mid + Px(k, 13)};
@@ -11148,15 +11931,32 @@ inline Layout Compute(int page, int width, int height, double k, int scroll, int
                 r.value = {r.minus.l - Px(k, 8 + 84), mid - Px(k, 12), r.minus.l - Px(k, 8),
                            mid + Px(k, 12)};
                 controlLeft = r.value.l;
-            } else {
-                int wide = o.kind == Kind::Text ? 260 : o.kind == Kind::Flags ? 220 : 200;
-                r.choice = {right - Px(k, wide), mid - Px(k, 15), right, mid + Px(k, 15)};
-                controlLeft = r.choice.l;
+            } else if (o.kind == Kind::Text) {
+                r.field = {right - Px(k, 260), mid - Px(k, 15), right, mid + Px(k, 15)};
+                controlLeft = r.field.l;
             }
             r.reset = {controlLeft - Px(k, 10 + 26), mid - Px(k, 13), controlLeft - Px(k, 10),
                        mid + Px(k, 13)};
-            r.text = {r.box.l + Px(k, 18), r.box.t + Px(k, 8), r.reset.l - Px(k, 10),
-                      r.box.b - Px(k, 8)};
+            r.text = {left + Px(k, 18), y + Px(k, 8), r.reset.l - Px(k, 10), y + head - Px(k, 8)};
+            int bottom = y + head;
+            if (chips) {
+                // The choices go in a row (or two) under the label.
+                int cx = left + Px(k, 18), cy = y + head - Px(k, 6);
+                int chipH = Px(k, 30), gap = Px(k, 8);
+                int count = o.choiceCount < kMaxChips ? o.choiceCount : kMaxChips;
+                for (int c = 0; c < count; c++) {
+                    int w = ChipWidth(k, o.choices[c].label, o.kind == Kind::Flags);
+                    if (cx + w > right && c > 0) {
+                        cx = left + Px(k, 18);
+                        cy += chipH + gap;
+                    }
+                    r.chips[c] = {cx, cy, cx + w, cy + chipH};
+                    cx += w + gap;
+                }
+                r.chipCount = count;
+                bottom = cy + chipH + Px(k, 16);
+            }
+            r.box = {left, y, x1, bottom};
             y = r.box.b + Px(k, 8);
         }
     }
@@ -11202,8 +12002,10 @@ inline Target HitTest(const Layout& L, int page, int x, int y) {
                 return {Hit::Track, r.option};
             }
         }
-        if (r.choice.Contains(x, y) && kOptions[r.option].kind != Kind::Text) {
-            return {Hit::Choice, r.option};  // a text field is a real edit box
+        for (int c = 0; c < r.chipCount; c++) {
+            if (r.chips[c].Contains(x, y)) {
+                return {Hit::Chip, r.option, c};
+            }
         }
         return {};
     }
@@ -11215,8 +12017,10 @@ inline Target HitTest(const Layout& L, int page, int x, int y) {
                     return {Hit::PetCoat, i, j};
                 }
             }
-            if (c.species.Contains(x, y)) {
-                return {Hit::PetSpecies, i};
+            for (int j = 0; j < kSpeciesCount; j++) {
+                if (c.animals[j].Contains(x, y)) {
+                    return {Hit::PetAnimal, i, j};
+                }
             }
             if (!c.sameAge.Empty() &&
                 (c.sameAge.Contains(x, y) || c.sameAgeLabel.Contains(x, y))) {
@@ -11263,6 +12067,12 @@ inline double SliderFraction(const Option& o, int v) {
     return f < 0 ? 0 : (f > 1 ? 1 : f);
 }
 
+// Whether a choice shows as picked: the one value of a single choice, or
+// one of the ticked ones of several.
+inline bool ChipOn(const Option& o, int value, int chip) {
+    return o.kind == Kind::Flags ? (value >> chip & 1) != 0 : value == chip;
+}
+
 }  // namespace ui
 
 }  // namespace prefs
@@ -11271,6 +12081,262 @@ inline double SliderFraction(const Option& o, int v) {
 // Window and lifecycle
 // ---------------------------------------------------------------------------
 namespace {
+
+// --- the sound mixer -------------------------------------------------------------
+//
+// The pets have their own little mixer instead of PlaySound: several sounds
+// can play at once (a purr and a friend's answer), each one sits left or
+// right where its pet is on the screen, loops fade in and out instead of
+// clicking, and explorer's own sounds are never cut off. The audio device
+// is only open while something is playing.
+
+namespace audio {
+
+constexpr int kFrames = 1024;  // per buffer, about 23 ms
+constexpr int kBuffers = 4;
+constexpr ULONGLONG kCloseAfterMs = 3000;
+
+struct Voice {
+    std::shared_ptr<const sound::Clip> samples;
+    size_t pos = 0;
+    float gain = 1, pan = 0;    // pan: -1 left, 1 right
+    float level = 0;            // fades towards 1, or 0 when stopping
+    float fadeStep = 1;         // per sample
+    bool loop = false;
+    bool stopping = false;
+    int owner = 0;              // which pet
+    int tag = 0;                // a loop's name, to stop it again
+};
+
+struct Mixer {
+    CRITICAL_SECTION lock;
+    bool lockReady = false;
+    std::vector<Voice> voices;
+    HANDLE wake = nullptr;  // new sounds, buffers done, stop
+    HANDLE thread = nullptr;
+    std::atomic<bool> quit{false};
+};
+
+Mixer g_mixer;
+
+// Mixes the next buffer. Runs on the mixer thread with the lock held.
+void MixLocked(int16_t* out) {
+    static float left[kFrames], right[kFrames];
+    std::fill(left, left + kFrames, 0.0f);
+    std::fill(right, right + kFrames, 0.0f);
+    for (Voice& v : g_mixer.voices) {
+        const sound::Clip& s = *v.samples;
+        if (s.empty()) {
+            v.stopping = true;
+            v.level = 0;
+            continue;
+        }
+        float angle = (v.pan + 1) * 0.25f * (float)sound::kPi;
+        float gl = cosf(angle) * v.gain, gr = sinf(angle) * v.gain;
+        for (int i = 0; i < kFrames; i++) {
+            if (v.pos >= s.size()) {
+                if (!v.loop) {
+                    v.stopping = true;
+                    v.level = 0;
+                    break;
+                }
+                v.pos = 0;
+            }
+            float target = v.stopping ? 0.0f : 1.0f;
+            if (v.level < target) {
+                v.level = std::min(target, v.level + v.fadeStep);
+            } else if (v.level > target) {
+                v.level = std::max(target, v.level - v.fadeStep);
+            }
+            float x = s[v.pos++] * (1.0f / 32768) * v.level;
+            left[i] += x * gl;
+            right[i] += x * gr;
+        }
+    }
+    g_mixer.voices.erase(std::remove_if(g_mixer.voices.begin(), g_mixer.voices.end(),
+                                        [](const Voice& v) { return v.stopping && v.level <= 0; }),
+                         g_mixer.voices.end());
+    for (int i = 0; i < kFrames; i++) {
+        // A gentle limiter, so a few pets at once never crackle.
+        float l = left[i], r = right[i];
+        l = l / (1 + fabsf(l) * 0.3f);
+        r = r / (1 + fabsf(r) * 0.3f);
+        out[2 * i] = (int16_t)lroundf(std::clamp(l, -1.0f, 1.0f) * 32767);
+        out[2 * i + 1] = (int16_t)lroundf(std::clamp(r, -1.0f, 1.0f) * 32767);
+    }
+}
+
+DWORD WINAPI MixerThread(LPVOID) {
+    HWAVEOUT device = nullptr;
+    WAVEHDR headers[kBuffers] = {};
+    static int16_t data[kBuffers][kFrames * 2];
+    ULONGLONG quietSince = 0;
+    auto close = [&]() {
+        if (!device) {
+            return;
+        }
+        waveOutReset(device);
+        for (WAVEHDR& h : headers) {
+            if (h.dwFlags & WHDR_PREPARED) {
+                waveOutUnprepareHeader(device, &h, sizeof(h));
+            }
+            h = WAVEHDR{};
+        }
+        waveOutClose(device);
+        device = nullptr;
+    };
+    while (!g_mixer.quit) {
+        WaitForSingleObject(g_mixer.wake, device ? 15 : 500);
+        if (g_mixer.quit) {
+            break;
+        }
+        EnterCriticalSection(&g_mixer.lock);
+        bool busy = !g_mixer.voices.empty();
+        LeaveCriticalSection(&g_mixer.lock);
+        ULONGLONG now = GetTickCount64();
+        if (!device) {
+            if (!busy) {
+                continue;
+            }
+            WAVEFORMATEX format = {};
+            format.wFormatTag = WAVE_FORMAT_PCM;
+            format.nChannels = 2;
+            format.nSamplesPerSec = sound::kRate;
+            format.wBitsPerSample = 16;
+            format.nBlockAlign = 4;
+            format.nAvgBytesPerSec = sound::kRate * 4;
+            if (waveOutOpen(&device, WAVE_MAPPER, &format, (DWORD_PTR)g_mixer.wake, 0,
+                            CALLBACK_EVENT) != MMSYSERR_NOERROR) {
+                device = nullptr;
+                // No sound device right now: drop what was asked for.
+                EnterCriticalSection(&g_mixer.lock);
+                g_mixer.voices.clear();
+                LeaveCriticalSection(&g_mixer.lock);
+                continue;
+            }
+            quietSince = 0;
+        }
+        if (busy) {
+            quietSince = 0;
+        } else if (!quietSince) {
+            quietSince = now;
+        } else if (now - quietSince > kCloseAfterMs) {
+            close();
+            continue;
+        }
+        for (int b = 0; b < kBuffers; b++) {
+            WAVEHDR& h = headers[b];
+            if ((h.dwFlags & WHDR_PREPARED) && !(h.dwFlags & WHDR_DONE)) {
+                continue;  // still playing
+            }
+            if (h.dwFlags & WHDR_PREPARED) {
+                waveOutUnprepareHeader(device, &h, sizeof(h));
+            }
+            EnterCriticalSection(&g_mixer.lock);
+            MixLocked(data[b]);
+            LeaveCriticalSection(&g_mixer.lock);
+            h = WAVEHDR{};
+            h.lpData = (LPSTR)data[b];
+            h.dwBufferLength = sizeof(data[b]);
+            if (waveOutPrepareHeader(device, &h, sizeof(h)) == MMSYSERR_NOERROR) {
+                waveOutWrite(device, &h, sizeof(h));
+            }
+        }
+    }
+    close();
+    return 0;
+}
+
+void Start() {
+    if (g_mixer.thread) {
+        return;
+    }
+    if (!g_mixer.lockReady) {
+        InitializeCriticalSection(&g_mixer.lock);
+        g_mixer.lockReady = true;
+    }
+    g_mixer.quit = false;
+    g_mixer.wake = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+    if (!g_mixer.wake) {
+        return;
+    }
+    g_mixer.thread = CreateThread(nullptr, 0, MixerThread, nullptr, 0, nullptr);
+    if (!g_mixer.thread) {
+        CloseHandle(g_mixer.wake);
+        g_mixer.wake = nullptr;
+    }
+}
+
+void Stop() {
+    if (g_mixer.thread) {
+        g_mixer.quit = true;
+        SetEvent(g_mixer.wake);
+        WaitForSingleObject(g_mixer.thread, INFINITE);
+        CloseHandle(g_mixer.thread);
+        g_mixer.thread = nullptr;
+    }
+    if (g_mixer.wake) {
+        CloseHandle(g_mixer.wake);
+        g_mixer.wake = nullptr;
+    }
+    if (g_mixer.lockReady) {
+        g_mixer.voices.clear();
+        DeleteCriticalSection(&g_mixer.lock);
+        g_mixer.lockReady = false;
+    }
+}
+
+void Play(int owner, std::shared_ptr<const sound::Clip> samples, float gain, float pan,
+          bool loop = false, int tag = 0, float fadeMs = 4) {
+    if (!g_mixer.thread || !samples || samples->empty()) {
+        return;
+    }
+    Voice v;
+    v.samples = std::move(samples);
+    v.gain = gain;
+    v.pan = std::clamp(pan, -1.0f, 1.0f);
+    v.loop = loop;
+    v.owner = owner;
+    v.tag = tag;
+    v.fadeStep = 1.0f / std::max(1.0f, fadeMs * sound::kRate / 1000.0f);
+    EnterCriticalSection(&g_mixer.lock);
+    if (g_mixer.voices.size() < 24) {
+        g_mixer.voices.push_back(std::move(v));
+    }
+    LeaveCriticalSection(&g_mixer.lock);
+    SetEvent(g_mixer.wake);
+}
+
+// Fades out this pet's sounds: one loop by its tag, or everything (tag 0).
+void Stop(int owner, int tag, float fadeMs = 120) {
+    if (!g_mixer.lockReady) {
+        return;
+    }
+    EnterCriticalSection(&g_mixer.lock);
+    for (Voice& v : g_mixer.voices) {
+        if (v.owner == owner && (tag == 0 || v.tag == tag)) {
+            v.stopping = true;
+            v.fadeStep = 1.0f / std::max(1.0f, fadeMs * sound::kRate / 1000.0f);
+        }
+    }
+    LeaveCriticalSection(&g_mixer.lock);
+}
+
+// Keeps a pet's sounds where the pet is, as it walks along.
+void Pan(int owner, float pan) {
+    if (!g_mixer.lockReady) {
+        return;
+    }
+    EnterCriticalSection(&g_mixer.lock);
+    for (Voice& v : g_mixer.voices) {
+        if (v.owner == owner) {
+            v.pan = std::clamp(pan, -1.0f, 1.0f);
+        }
+    }
+    LeaveCriticalSection(&g_mixer.lock);
+}
+
+}  // namespace audio
 
 constexpr wchar_t kWindowClass[] = L"WindhawkDesktopPets";
 constexpr wchar_t kToyWindowClass[] = L"WindhawkDesktopPetsToy";
@@ -11368,8 +12434,6 @@ struct CatWindow {
     RECT taskbarRect = {};
     UINT taskbarCreatedMsg = 0;
     UINT shellHookMsg = 0;
-    HWND tooltip = nullptr;
-    wchar_t tooltipText[256] = {};
     UINT dpi = 96;
     bool locked = false;
     cat::MusicDetector music = {};
@@ -11378,15 +12442,16 @@ struct CatWindow {
     int fedMeal = -1;
     cat::Hat hat = cat::Hat::None;
     cat::Hat renderedHat = cat::Hat::None;
-    std::vector<uint8_t> meows[3];
-    std::vector<uint8_t> trill;
-    std::vector<uint8_t> thump;  // bunnies only
-    std::vector<uint8_t> purr;
-    int soundsBuiltAt = -1;  // volume the buffers were made with, -1 = none
-    bool purring = false;
+    sound::VoiceTraits voice = {};
+    bool voiceReady = false;
+    std::shared_ptr<const sound::Clip> purr;  // made the first time it purrs
+    int purrFor = -1;                         // species the purr was made for
+    int loopKind = 0;                         // LoopKind playing now
     bool wantsMusic = false;  // shown and set to dance: keeps the audio watcher on
     ULONGLONG soundEndsAt = 0;  // a one-shot sound of ours may still be playing
-    uint32_t soundTurn = 0;
+    ULONGLONG lastCallAt = 0;
+    ULONGLONG soundCheckAt = 0;
+    uint32_t soundSeed = 0;
     Settings settings = {};
     uint32_t atlas[sprites::kFrameCount][cat::kSpriteSize * cat::kSpriteSize] =
         {};
@@ -11410,6 +12475,9 @@ struct CatWindow {
     bool visible = false;
     UINT timerInterval = 0;
 };
+
+bool MayMakeNoise(const CatWindow& c);
+void PlayNoise(CatWindow& c, const sound::Buffer& b, float level);
 
 // All the cats. They live on the heap (each is a few hundred KB) and are
 // only touched from the cat thread.
@@ -11445,8 +12513,9 @@ int ClampInt(int v, int lo, int hi) {
     return 0;
 }
 
-// One option as it is in the Windhawk settings.
-int WindhawkValue(const prefs::Option& o) {
+// One option as it is in the Windhawk settings, under its name or (for
+// settings from before the groups) under the name it used to have.
+int WindhawkValueAt(const prefs::Option& o, const wchar_t* key) {
 #ifdef WH_STANDALONE
     return prefs::Get(o, kDefaultSettings);
 #else
@@ -11454,13 +12523,13 @@ int WindhawkValue(const prefs::Option& o) {
         int bits = 0;
         for (int i = 0; i < o.choiceCount; i++) {
             wchar_t name[96];
-            swprintf(name, std::size(name), L"%ls.%ls", o.key, o.choices[i].id);
+            swprintf(name, std::size(name), L"%ls.%ls", key, o.choices[i].id);
             bits |= (Wh_GetIntSetting(name) != 0) << i;
         }
         return bits;
     }
     if (o.kind == prefs::Kind::Choice) {
-        auto value = WindhawkUtils::StringSetting::make(o.key);
+        auto value = WindhawkUtils::StringSetting::make(key);
         for (int i = 0; i < o.choiceCount; i++) {
             if (wcscmp(value, o.choices[i].id) == 0) {
                 return i;
@@ -11468,8 +12537,12 @@ int WindhawkValue(const prefs::Option& o) {
         }
         return prefs::Get(o, kDefaultSettings);
     }
-    return prefs::ClampValue(o, Wh_GetIntSetting(o.key));
+    return prefs::ClampValue(o, Wh_GetIntSetting(key));
 #endif
+}
+
+int WindhawkValue(const prefs::Option& o) {
+    return WindhawkValueAt(o, o.key);
 }
 
 // Values changed in the settings window live in the mod's own storage,
@@ -11478,10 +12551,11 @@ int WindhawkValue(const prefs::Option& o) {
 struct OptionKeys {
     wchar_t value[80];
     wchar_t base[80];
-    explicit OptionKeys(const prefs::Option& o) {
-        swprintf(value, std::size(value), L"opt.%ls", o.key);
-        swprintf(base, std::size(base), L"optbase.%ls", o.key);
+    explicit OptionKeys(const wchar_t* key) {
+        swprintf(value, std::size(value), L"opt.%ls", key);
+        swprintf(base, std::size(base), L"optbase.%ls", key);
     }
+    explicit OptionKeys(const prefs::Option& o) : OptionKeys(o.key) {}
 };
 
 struct GlobalSettings {
@@ -11491,14 +12565,18 @@ struct GlobalSettings {
 };
 
 // A text option as it is in the Windhawk settings.
-void WindhawkText(const prefs::Option& o, wchar_t* out, size_t chars) {
+void WindhawkTextAt(const prefs::Option& o, const wchar_t* key, wchar_t* out, size_t chars) {
 #ifdef WH_STANDALONE
     wcsncpy(out, kDefaultSettings.*o.text, chars - 1);
 #else
-    auto value = WindhawkUtils::StringSetting::make(o.key);
+    auto value = WindhawkUtils::StringSetting::make(key);
     wcsncpy(out, value, chars - 1);
 #endif
     out[chars - 1] = L'\0';
+}
+
+void WindhawkText(const prefs::Option& o, wchar_t* out, size_t chars) {
+    WindhawkTextAt(o, o.key, out, chars);
 }
 
 // Same as for numbers: the window's text wins while Windhawk still says
@@ -11582,9 +12660,10 @@ void StoreText(int index, const wchar_t* text) {
     }
 }
 
-// The pets as the Windhawk settings list them: the first one (top-level
-// settings, the same names Taskbar Cat used) and every named friend.
-std::vector<prefs::PetDef> WindhawkPets() {
+// The pets as the Windhawk settings list them: the first one and every named
+// friend. With `legacy`, from the names they had before the settings got
+// their groups (the first pet's were the same ones Taskbar Cat uses).
+std::vector<prefs::PetDef> WindhawkPets(bool legacy = false) {
     std::vector<prefs::PetDef> pets;
     prefs::PetDef first = {};
 #ifdef WH_STANDALONE
@@ -11595,16 +12674,20 @@ std::vector<prefs::PetDef> WindhawkPets() {
     second.coat = 2;
     pets.push_back(second);  // so the harness shows a friend too
 #else
-    auto name = WindhawkUtils::StringSetting::make(L"catName");
+    auto name = WindhawkUtils::StringSetting::make(legacy ? L"catName" : L"pet.name");
     wcsncpy(first.name, name, std::size(first.name) - 1);
-    first.birthday = cat::ParseDate(WindhawkUtils::StringSetting::make(L"birthday"));
-    first.coat = CoatIndex(WindhawkUtils::StringSetting::make(L"catCoat"));
-    first.species = SpeciesIndex(WindhawkUtils::StringSetting::make(L"species"));
+    first.birthday =
+        cat::ParseDate(WindhawkUtils::StringSetting::make(legacy ? L"birthday" : L"pet.birthday"));
+    first.coat = CoatIndex(WindhawkUtils::StringSetting::make(legacy ? L"catCoat" : L"pet.coat"));
+    first.species =
+        SpeciesIndex(WindhawkUtils::StringSetting::make(legacy ? L"species" : L"pet.animal"));
     pets.push_back(first);
+    PCWSTR list = legacy ? L"friends" : L"morePets";
+    PCWSTR animal = legacy ? L"species" : L"animal";
     // Switched-off friends don't count towards the 8, so look further.
     for (int i = 0; i < 64 && (int)pets.size() < kMaxPets; i++) {
-        auto friendName = WindhawkUtils::StringSetting::make(L"friends[%d].name", i);
-        auto coat = WindhawkUtils::StringSetting::make(L"friends[%d].coat", i);
+        auto friendName = WindhawkUtils::StringSetting::make(L"%ls[%d].name", list, i);
+        auto coat = WindhawkUtils::StringSetting::make(L"%ls[%d].coat", list, i);
         if (!coat.get()[0]) {
             break;  // past the end of the list
         }
@@ -11614,10 +12697,11 @@ std::vector<prefs::PetDef> WindhawkPets() {
         prefs::PetDef p = {};
         wcsncpy(p.name, friendName, std::size(p.name) - 1);
         p.coat = CoatIndex(coat);
-        p.species = SpeciesIndex(WindhawkUtils::StringSetting::make(L"friends[%d].species", i));
+        p.species =
+            SpeciesIndex(WindhawkUtils::StringSetting::make(L"%ls[%d].%ls", list, i, animal));
         p.birthday =
-            cat::ParseDate(WindhawkUtils::StringSetting::make(L"friends[%d].birthday", i));
-        p.sameAge = Wh_GetIntSetting(L"friends[%d].sameAge", i) != 0;
+            cat::ParseDate(WindhawkUtils::StringSetting::make(L"%ls[%d].birthday", list, i));
+        p.sameAge = Wh_GetIntSetting(L"%ls[%d].sameAge", list, i) != 0;
         pets.push_back(p);
     }
 #endif
@@ -11652,24 +12736,13 @@ void UseImportedName(std::vector<prefs::PetDef>& pets) {
     }
 }
 
-std::vector<prefs::PetDef> EffectivePets(bool* fromWindow = nullptr) {
-    std::vector<prefs::PetDef> windhawk = WindhawkPets();
-    int sig = prefs::LineupSignature(windhawk.data(), (int)windhawk.size());
-    int stored = Wh_GetIntValue(L"pets.sig", prefs::kNoValue);
-    int count = Wh_GetIntValue(L"pets.count", 0);
-    if (fromWindow) {
-        *fromWindow = false;
-    }
-    if (stored == prefs::kNoValue) {
-        UseImportedName(windhawk);
-        return windhawk;
-    }
-    if (stored != sig || count < 1 || count > kMaxPets) {
-        ForgetStoredPets();  // the Windhawk list changed since, it wins
-        UseImportedName(windhawk);
-        return windhawk;
-    }
+// The line-up kept from the settings window, empty if there's none.
+std::vector<prefs::PetDef> StoredPets() {
     std::vector<prefs::PetDef> pets;
+    int count = Wh_GetIntValue(L"pets.count", 0);
+    if (count < 1 || count > kMaxPets) {
+        return pets;
+    }
     wchar_t key[48];
     for (int i = 0; i < count; i++) {
         prefs::PetDef p = {};
@@ -11688,6 +12761,26 @@ std::vector<prefs::PetDef> EffectivePets(bool* fromWindow = nullptr) {
             wcscpy(p.name, i == 0 ? kDefaultSettings.catName : L"Friend");
         }
         pets.push_back(p);
+    }
+    return pets;
+}
+
+std::vector<prefs::PetDef> EffectivePets(bool* fromWindow = nullptr) {
+    std::vector<prefs::PetDef> windhawk = WindhawkPets();
+    int sig = prefs::LineupSignature(windhawk.data(), (int)windhawk.size());
+    int stored = Wh_GetIntValue(L"pets.sig", prefs::kNoValue);
+    if (fromWindow) {
+        *fromWindow = false;
+    }
+    if (stored == prefs::kNoValue) {
+        UseImportedName(windhawk);
+        return windhawk;
+    }
+    std::vector<prefs::PetDef> pets = StoredPets();
+    if (stored != sig || pets.empty()) {
+        ForgetStoredPets();  // the Windhawk list changed since, it wins
+        UseImportedName(windhawk);
+        return windhawk;
     }
     if (fromWindow) {
         *fromWindow = true;
@@ -11723,6 +12816,92 @@ void StorePets(const std::vector<prefs::PetDef>& pets) {
     }
     Wh_SetIntValue(L"pets.count", count);
     Wh_SetIntValue(L"pets.sig", prefs::LineupSignature(windhawk.data(), (int)windhawk.size()));
+}
+
+// --- settings from before the groups -------------------------------------------
+//
+// Up to 0.25 the Windhawk settings were one long list ("catSize", "furnBox"
+// and so on). Now they come in groups, one per page of the settings window
+// ("look.size", "furniture.box"). Windhawk keeps the old values when the mod
+// is updated, so the first start reads them once and keeps whatever differs
+// from the new defaults, the same way the settings window keeps a change
+// (see StoreOption). Changes made in the old settings window come along too.
+
+constexpr int kSettingsLayout = 2;
+
+bool HasLegacySettings() {
+#ifdef WH_STANDALONE
+    return false;
+#else
+    // Always in the old list, and never empty.
+    return WindhawkUtils::StringSetting::make(L"activityLevel").get()[0] != L'\0';
+#endif
+}
+
+void MigrateSettings() {
+    if (Wh_GetIntValue(L"settingsLayout", 0) >= kSettingsLayout) {
+        return;
+    }
+    bool legacy = HasLegacySettings();
+    int kept = 0;
+    for (int i = 0; i < prefs::kOptionCount; i++) {
+        const prefs::Option& o = prefs::kOptions[i];
+        if (!o.key || !o.legacy) {
+            continue;
+        }
+        OptionKeys old(o.legacy);
+        if (o.kind == prefs::Kind::Text) {
+            wchar_t value[prefs::kTextChars] = {};
+            bool have = legacy;
+            if (legacy) {
+                WindhawkTextAt(o, o.legacy, value, std::size(value));
+            }
+            wchar_t storedBase[prefs::kTextChars + 2] = {};
+            if (Wh_GetStringValue(old.base, storedBase, std::size(storedBase)) > 0 &&
+                (!legacy || wcscmp(storedBase + 1, value) == 0)) {
+                Wh_GetStringValue(old.value, value, std::size(value));
+                value[std::size(value) - 1] = L'\0';
+                have = true;
+            }
+            Wh_DeleteValue(old.value);
+            Wh_DeleteValue(old.base);
+            if (have) {
+                StoreText(i, value);
+                kept++;
+            }
+            continue;
+        }
+        int stored = Wh_GetIntValue(old.value, prefs::kNoValue);
+        int base = Wh_GetIntValue(old.base, prefs::kNoValue);
+        Wh_DeleteValue(old.value);
+        Wh_DeleteValue(old.base);
+        if (legacy) {
+            int windhawk = WindhawkValueAt(o, o.legacy);
+            StoreOption(i, prefs::Resolve(stored, base, windhawk).value);
+            kept++;
+        } else if (stored != prefs::kNoValue) {
+            StoreOption(i, stored);
+            kept++;
+        }
+    }
+    // The line-up: the old Windhawk one, or what the settings window made of it.
+    std::vector<prefs::PetDef> pets;
+    std::vector<prefs::PetDef> stored = StoredPets();
+    if (legacy) {
+        pets = WindhawkPets(true);
+        int sig = Wh_GetIntValue(L"pets.sig", prefs::kNoValue);
+        if (!stored.empty() && sig == prefs::LineupSignature(pets.data(), (int)pets.size())) {
+            pets = stored;
+        }
+    } else {
+        pets = stored;
+    }
+    if (!pets.empty()) {
+        StorePets(pets);
+    }
+    Wh_SetIntValue(L"settingsLayout", kSettingsLayout);
+    Wh_Log(L"Settings moved over to the new groups (%d settings, %d pets)", kept,
+           (int)pets.size());
 }
 
 Settings ForPet(const Settings& global, const prefs::PetDef& pet, int index) {
@@ -12274,23 +13453,24 @@ constexpr wchar_t kFurnitureWindowClass[] = L"WindhawkDesktopPetsFurniture";
 struct FurnitureInfo {
     const wchar_t* key;   // furn.<key>.at in the mod's storage
     const wchar_t* name;  // in menus
+    const wchar_t* title;  // on its popup
     bool Settings::*on;
     int defaultAt;  // per mille along the taskbar
 };
 
 constexpr FurnitureInfo kFurnitureInfo[engine::kMaxSpots] = {
-    {L"box", L"The box", &Settings::furnBox, 200},
-    {L"bed", L"The bed", &Settings::furnBed, 245},
-    {L"cushion", L"The cushion", &Settings::furnCushion, 290},
-    {L"post", L"The scratching post", &Settings::furnPost, 160},
-    {L"grass", L"The cat grass", &Settings::furnGrass, 330},
-    {L"tank", L"The fish tank", &Settings::furnTank, 115},
-    {L"tree", L"The cat tree", &Settings::furnTree, 375},
-    {L"fountain", L"The water fountain", &Settings::furnFountain, 420},
-    {L"heater", L"The little heater", &Settings::furnHeater, 465},
-    {L"disco", L"The disco ball", &Settings::furnDisco, 510},
-    {L"rug", L"The rug", &Settings::furnRug, 555},
-    {L"lamp", L"The floor lamp", &Settings::furnLamp, 600},
+    {L"box", L"The box", L"Cardboard box", &Settings::furnBox, 200},
+    {L"bed", L"The bed", L"Cosy bed", &Settings::furnBed, 245},
+    {L"cushion", L"The cushion", L"Soft cushion", &Settings::furnCushion, 290},
+    {L"post", L"The scratching post", L"Scratching post", &Settings::furnPost, 160},
+    {L"grass", L"The cat grass", L"Cat grass", &Settings::furnGrass, 330},
+    {L"tank", L"The fish tank", L"Fish tank", &Settings::furnTank, 115},
+    {L"tree", L"The cat tree", L"Cat tree", &Settings::furnTree, 375},
+    {L"fountain", L"The water fountain", L"Water fountain", &Settings::furnFountain, 420},
+    {L"heater", L"The little heater", L"Little heater", &Settings::furnHeater, 465},
+    {L"disco", L"The disco ball", L"Disco ball", &Settings::furnDisco, 510},
+    {L"rug", L"The rug", L"Rug", &Settings::furnRug, 555},
+    {L"lamp", L"The floor lamp", L"Floor lamp", &Settings::furnLamp, 600},
 };
 
 struct FurnitureWindow {
@@ -12487,7 +13667,7 @@ void UpdateCare(FurnitureWindow& f, int i, const Settings& set, ULONGLONG now, d
 }
 
 // A pet did something to a piece of furniture.
-void ApplyFurnitureMove(const CatWindow& c, ULONGLONG now) {
+void ApplyFurnitureMove(CatWindow& c, ULONGLONG now) {
     const engine::CatState& s = c.state;
     int i = s.movedSpot - 1;
     if (i < 0 || i >= engine::kMaxSpots || !g_furniture[i].placed) {
@@ -12508,6 +13688,9 @@ void ApplyFurnitureMove(const CatWindow& c, ULONGLONG now) {
                 f.fallen = true;
                 f.fallDir = s.movedDir;
                 f.fallenAtMs = now;
+                if (MayMakeNoise(c)) {
+                    PlayNoise(c, sound::Clatter((uint32_t)now), 0.7f);
+                }
                 Wh_Log(L"Knocked over %ls", kFurnitureInfo[i].key);
             }
             break;
@@ -12799,9 +13982,6 @@ void SetClickThrough(HWND hwnd, bool clickThrough) {
 void ApplyGhostStyle(CatWindow& c) {
     SetClickThrough(c.hwnd, c.settings.ghost);
     SetClickThrough(c.toy.hwnd, c.settings.ghost);
-    if (c.tooltip) {
-        SendMessage(c.tooltip, TTM_ACTIVATE, c.settings.showTooltip ? TRUE : FALSE, 0);
-    }
 }
 
 bool ShouldShow(CatWindow& c, RECT* taskbarRect) {
@@ -13254,7 +14434,7 @@ BOOL CALLBACK ScanWindow(HWND hwnd, LPARAM param) {
     if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || hwnd == c.taskbar || IsOurWindow(hwnd)) {
         return TRUE;
     }
-    // Our own tooltip and popup, and menus and tooltips in general, come and
+    // Our own name card and popups, and menus and tooltips in general, come and
     // go with the mouse. They mustn't count as covering a window, or a pet
     // sitting up there would drop off the moment you hover it.
     if (GetWindowThreadProcessId(hwnd, nullptr) == GetCurrentThreadId()) {
@@ -13392,7 +14572,7 @@ engine::World BuildWorld(CatWindow& c, double dt) {
         peak = 0;  // someone's talking, that's not something to dance to
     }
     // The cat's own meows and purring must not count as music.
-    bool ownSound = c.purring || GetTickCount64() < c.soundEndsAt;
+    bool ownSound = c.loopKind != 0 || GetTickCount64() < c.soundEndsAt;
     if (!set.danceToMusic) {
         c.music = {};
     } else if (!ownSound) {
@@ -13492,136 +14672,320 @@ engine::World BuildWorld(CatWindow& c, double dt) {
 }
 
 // --- sounds -----------------------------------------------------------------
+//
+// Calls are made fresh every time (no two meows the same), loops are made
+// once and kept: a pet's own purr, and the munching, lapping and scratching
+// everyone shares.
 
-// PlaySound is shared by the whole process, so only stop it when the sound
-// playing is ours (explorer may be playing its own).
-void StopSounds(CatWindow& c) {
-    if (c.purring || GetTickCount64() < c.soundEndsAt) {
-        PlaySound(nullptr, nullptr, 0);
-    }
-    c.purring = false;
-    c.soundEndsAt = 0;
+enum SoundTag { kTagCall = 1, kTagLoop = 2, kTagNoise = 3 };
+enum LoopKind { kLoopNone, kLoopPurr, kLoopMunch, kLoopNibble, kLoopLap, kLoopScratch };
+
+std::shared_ptr<const sound::Clip> g_loops[kLoopScratch + 1];
+
+int SoundOwner(const CatWindow& c) {
+    return c.index + 1;
 }
 
-// Stops any PlaySound sound, ours or not. Used before our buffers are
-// replaced or freed: async playback can start late, so "is ours still
-// playing" can't be trusted then.
-void ForceStopSounds(CatWindow& c) {
-    PlaySound(nullptr, nullptr, 0);
-    c.purring = false;
-    c.soundEndsAt = 0;
+// Where the pet is on the screen, -1 left to 1 right. Kept gentle: the
+// sound leans towards the pet, it doesn't jump from ear to ear.
+float SoundPan(const CatWindow& c) {
+    HMONITOR monitor = MonitorFromWindow(c.taskbar ? c.taskbar : c.hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi = {sizeof(mi)};
+    if (!GetMonitorInfo(monitor, &mi) || mi.rcMonitor.right <= mi.rcMonitor.left) {
+        return 0;
+    }
+    RECT r;
+    if (!c.hwnd || !GetWindowRect(c.hwnd, &r)) {
+        return 0;
+    }
+    double mid = (r.left + r.right) / 2.0;
+    double u = (mid - mi.rcMonitor.left) / (mi.rcMonitor.right - mi.rcMonitor.left);
+    return (float)std::clamp((u * 2 - 1) * 0.7, -0.7, 0.7);
 }
 
-void BuildSounds(CatWindow& c) {
-    if (!c.settings.sounds || c.soundsBuiltAt == c.settings.soundVolume) {
-        return;
-    }
-    if (c.soundsBuiltAt >= 0) {
-        ForceStopSounds(c);  // PlaySound may still be reading the old buffers
-    }
-    double volume = c.settings.soundVolume / 100.0;
-    c.thump.clear();  // only bunnies thump
-    switch (c.settings.species) {
-        case prefs::kDog:
-            c.meows[0] = sound::MakeWav(sound::SynthBark(1.0, volume, 0xB0A1));
-            c.meows[1] = sound::MakeWav(sound::SynthBark(1.15, volume, 0xB0A2));
-            c.meows[2] = sound::MakeWav(sound::SynthBark(0.9, volume, 0xB0A3));
-            c.trill = sound::MakeWav(sound::SynthBark(1.3, volume * 0.7, 0xB0A4));  // a soft "wuf"
-            c.purr = sound::MakeWav(sound::SynthPant(volume, 0x5EED));
-            break;
-        case prefs::kFox:
-            c.meows[0] = sound::MakeWav(sound::SynthYip(1.0, volume));
-            c.meows[1] = sound::MakeWav(sound::SynthYip(1.1, volume));
-            c.meows[2] = sound::MakeWav(sound::SynthYip(0.92, volume));
-            c.trill = sound::MakeWav(sound::SynthTrill(volume));
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.8, 0x5EED));
-            break;
-        case prefs::kBunny:
-            // Bunnies hardly make a sound: a snuffle, and a soft tooth purr.
-            c.meows[0] = sound::MakeWav(sound::SynthSnuffle(volume, 0xB1));
-            c.meows[1] = sound::MakeWav(sound::SynthSnuffle(volume, 0xB2));
-            c.meows[2] = sound::MakeWav(sound::SynthSnuffle(volume, 0xB3));
-            c.trill = c.meows[0];
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.5, 0x5EED));
-            c.thump = sound::MakeWav(sound::SynthThump(volume));
-            break;
-        case prefs::kRaccoon:
-            c.meows[0] = sound::MakeWav(sound::SynthChitter(0.8, 6, volume));
-            c.meows[1] = sound::MakeWav(sound::SynthChitter(0.85, 4, volume));
-            c.meows[2] = sound::MakeWav(sound::SynthChitter(0.75, 7, volume));
-            c.trill = sound::MakeWav(sound::SynthTrill(volume));  // they purr and trill too
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.8, 0x5EED));
-            break;
-        case prefs::kRedPanda:
-            c.meows[0] = sound::MakeWav(sound::SynthChitter(1.15, 3, volume));
-            c.meows[1] = sound::MakeWav(sound::SynthChitter(1.25, 2, volume));
-            c.meows[2] = sound::MakeWav(sound::SynthChitter(1.1, 4, volume));
-            c.trill = c.meows[1];
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.5, 0x5EED));
-            break;
-        case prefs::kFerret:
-            // The happy "dook dook dook": low, quick little clucks.
-            c.meows[0] = sound::MakeWav(sound::SynthChitter(0.45, 6, volume));
-            c.meows[1] = sound::MakeWav(sound::SynthChitter(0.5, 4, volume));
-            c.meows[2] = sound::MakeWav(sound::SynthChitter(0.42, 8, volume));
-            c.trill = c.meows[1];
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.4, 0x5EED));
-            break;
-        case prefs::kHedgehog:
-            // Huffs and snuffles, busy little nose.
-            c.meows[0] = sound::MakeWav(sound::SynthSnuffle(volume, 0x4E1));
-            c.meows[1] = sound::MakeWav(sound::SynthSnuffle(volume * 0.8, 0x4E2));
-            c.meows[2] = sound::MakeWav(sound::SynthSnuffle(volume, 0x4E3));
-            c.trill = c.meows[1];
-            c.purr = sound::MakeWav(sound::SynthPurr(volume * 0.35, 0x5EED));
-            break;
-        default:
-            c.meows[0] = sound::MakeWav(sound::SynthMeow(1.0, 1.0, volume));
-            c.meows[1] = sound::MakeWav(sound::SynthMeow(1.12, 0.8, volume));
-            c.meows[2] = sound::MakeWav(sound::SynthMeow(0.92, 1.25, volume));
-            c.trill = sound::MakeWav(sound::SynthTrill(volume));
-            c.purr = sound::MakeWav(sound::SynthPurr(volume, 0x5EED));
-            break;
-    }
-    c.soundsBuiltAt = c.settings.soundVolume;
+// The volume setting, as the ear hears it: 50 % sounds like half as loud.
+float SoundGain(const CatWindow& c) {
+    double v = std::clamp(c.settings.soundVolume, 0, 100) / 100.0;
+    return (float)(pow(v, 1.6) * 2.2);
 }
 
-// Quiet while locked, during Do Not Disturb, presentations and fullscreen apps.
+// The microphone is on (a call, a voice message, a stream): the pets keep
+// quiet. Windows notes every app using the microphone in the registry, with
+// a stop time of 0 while it still is.
+bool MicrophoneInUse() {
+    static ULONGLONG checkedAt = 0;
+    static bool inUse = false;
+    ULONGLONG now = GetTickCount64();
+    if (checkedAt && now - checkedAt < 4000) {
+        return inUse;
+    }
+    checkedAt = now;
+    inUse = false;
+    auto scan = [](const wchar_t* path, auto& self, int depth) -> bool {
+        HKEY key;
+        if (RegOpenKeyEx(HKEY_CURRENT_USER, path, 0, KEY_READ, &key) != ERROR_SUCCESS) {
+            return false;
+        }
+        bool found = false;
+        wchar_t name[256];
+        for (DWORD i = 0; !found; i++) {
+            DWORD len = (DWORD)std::size(name);
+            if (RegEnumKeyEx(key, i, name, &len, nullptr, nullptr, nullptr, nullptr) !=
+                ERROR_SUCCESS) {
+                break;
+            }
+            if (depth == 0 && wcscmp(name, L"NonPackaged") == 0) {
+                wchar_t sub[400];
+                swprintf(sub, std::size(sub), L"%ls\\NonPackaged", path);
+                found = self(sub, self, 1);
+                continue;
+            }
+            ULONGLONG start = 0, stop = 0;
+            DWORD size = sizeof(start);
+            if (RegGetValue(key, name, L"LastUsedTimeStart", RRF_RT_REG_QWORD, nullptr, &start,
+                            &size) != ERROR_SUCCESS) {
+                continue;
+            }
+            size = sizeof(stop);
+            if (RegGetValue(key, name, L"LastUsedTimeStop", RRF_RT_REG_QWORD, nullptr, &stop,
+                            &size) != ERROR_SUCCESS) {
+                continue;
+            }
+            found = start != 0 && stop == 0;
+        }
+        RegCloseKey(key);
+        return found;
+    };
+    inUse = scan(L"Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\"
+                 L"ConsentStore\\microphone",
+                 scan, 0);
+    return inUse;
+}
+
+bool NightTime(const CatWindow& c) {
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    return engine::IsNight(t.wHour, c.settings.nightStartHour, c.settings.nightEndHour);
+}
+
+// Quiet while locked, during Do Not Disturb, presentations and fullscreen
+// apps, while the microphone is on, and at night if so set.
 bool MayMakeNoise(const CatWindow& c) {
-    if (!c.settings.sounds || c.soundsBuiltAt < 0 || c.locked) {
+    if (!c.settings.sounds || c.settings.soundVolume <= 0 || c.locked || !c.visible) {
         return false;
     }
-    return NotificationState() == QUNS_ACCEPTS_NOTIFICATIONS;
-}
-
-void Play(CatWindow& c, const std::vector<uint8_t>& wav, bool loop) {
-    PlaySound((LPCWSTR)wav.data(), nullptr,
-              SND_MEMORY | SND_ASYNC | SND_NODEFAULT | (loop ? SND_LOOP : 0));
-    ULONGLONG lengthMs = (wav.size() - sound::kWavHeaderBytes) * 1000 / 2 / sound::kSampleRate;
-    c.purring = loop;
-    c.soundEndsAt = GetTickCount64() + lengthMs + 100;
-}
-
-// Sounds follow what the cat starts doing.
-void SoundFor(CatWindow& c, engine::Activity before, engine::Activity after) {
-    using engine::Activity;
-    if (c.purring && after != Activity::Purr) {
-        StopSounds(c);
+    if (c.settings.quietAtNight && NightTime(c)) {
+        return false;
     }
-    if (!MayMakeNoise(c) || before == after) {
+    return NotificationState() == QUNS_ACCEPTS_NOTIFICATIONS && !MicrophoneInUse();
+}
+
+uint32_t NextSoundSeed(CatWindow& c) {
+    c.soundSeed = c.soundSeed * 1664525u + 1013904223u + (uint32_t)GetTickCount64();
+    return c.soundSeed;
+}
+
+void PlayOnce(CatWindow& c, const sound::Buffer& b, int tag, float level) {
+    if (b.empty()) {
         return;
     }
-    if (after == Activity::Alert && c.state.bowing && c.settings.meowSound) {
-        Play(c, c.meows[c.soundTurn++ % 3], false);  // woof, let's play
-    } else if (after == Activity::Meow && c.settings.meowSound) {
-        bool hello = before == Activity::Stretch || before == Activity::Yawn;
-        Play(c, hello ? c.trill : c.meows[c.soundTurn++ % 3], false);
-    } else if (after == Activity::Purr && c.settings.purrSound) {
-        Play(c, c.purr, true);
-    } else if (after == Activity::Trot && c.state.thumpAtMs != 0 &&
-               c.state.thumpAtMs == c.state.startMs && c.thump.size() > sound::kWavHeaderBytes &&
-               c.settings.meowSound) {
-        Play(c, c.thump, false);
+    auto clip = std::make_shared<const sound::Clip>(sound::ToClip(b));
+    audio::Play(SoundOwner(c), clip, SoundGain(c) * level, SoundPan(c), false, tag, 3);
+    ULONGLONG ends = GetTickCount64() + clip->size() * 1000 / sound::kRate + 150;
+    c.soundEndsAt = std::max(c.soundEndsAt, ends);
+}
+
+// One call in this mood, in this pet's own voice. Not too chatty: a pet
+// that just said something waits a moment, unless it's answering.
+void PlayCall(CatWindow& c, sound::Mood mood, float level = 1.0f) {
+    if (!c.settings.meowSound) {
+        return;
+    }
+    ULONGLONG now = GetTickCount64();
+    if (mood != sound::Mood::Answer && c.lastCallAt && now - c.lastCallAt < 1800) {
+        return;
+    }
+    if (!c.voiceReady) {
+        c.voice = sound::TraitsFor(c.settings.catName, c.settings.species);
+        c.voiceReady = true;
+    }
+    sound::Buffer b = sound::AnimalCall(c.settings.species, mood, c.voice, NextSoundSeed(c));
+    if (b.empty()) {
+        return;
+    }
+    audio::Stop(SoundOwner(c), kTagCall, 25);
+    PlayOnce(c, b, kTagCall, level);
+    c.lastCallAt = now;
+}
+
+void PlayNoise(CatWindow& c, const sound::Buffer& b, float level) {
+    if (c.settings.noises) {
+        PlayOnce(c, b, kTagNoise, level);
+    }
+}
+
+void StopLoop(CatWindow& c, float fadeMs = 350) {
+    if (c.loopKind != kLoopNone) {
+        audio::Stop(SoundOwner(c), kTagLoop, fadeMs);
+        c.loopKind = kLoopNone;
+    }
+}
+
+void StartLoop(CatWindow& c, int kind) {
+    if (c.loopKind == kind) {
+        return;
+    }
+    StopLoop(c, 200);
+    std::shared_ptr<const sound::Clip> clip;
+    float level = 1.0f;
+    if (kind == kLoopPurr) {
+        if (!c.settings.purrSound) {
+            return;
+        }
+        if (!c.purr || c.purrFor != c.settings.species) {
+            if (!c.voiceReady) {
+                c.voice = sound::TraitsFor(c.settings.catName, c.settings.species);
+                c.voiceReady = true;
+            }
+            sound::Buffer b = sound::AnimalPurr(c.settings.species, c.voice, 0x5EED + c.index);
+            c.purr = b.empty() ? nullptr : std::make_shared<const sound::Clip>(sound::ToClip(b));
+            c.purrFor = c.settings.species;
+        }
+        clip = c.purr;
+        level = (float)sound::PurrLevel(c.settings.species);
+    } else {
+        if (!c.settings.noises) {
+            return;
+        }
+        if (!g_loops[kind]) {
+            sound::Buffer b;
+            switch (kind) {
+                case kLoopMunch: b = sound::Munch(0xC0FFEE); break;
+                case kLoopNibble: b = sound::Munch(0x6A55); break;
+                case kLoopLap: b = sound::Lap(0x1A9); break;
+                default: b = sound::Scratch(0x5C2A7); break;
+            }
+            g_loops[kind] = std::make_shared<const sound::Clip>(sound::ToClip(b));
+        }
+        clip = g_loops[kind];
+        level = kind == kLoopNibble ? 0.35f : 0.6f;
+    }
+    if (!clip) {
+        return;
+    }
+    audio::Play(SoundOwner(c), clip, SoundGain(c) * level, SoundPan(c), true, kTagLoop,
+                kind == kLoopPurr ? 600 : 80);
+    c.loopKind = kind;
+}
+
+void StopSounds(CatWindow& c) {
+    StopLoop(c, 150);
+    audio::Stop(SoundOwner(c), 0, 60);
+    c.soundEndsAt = 0;
+}
+
+// The loop that goes with what the pet is doing now, if any.
+int LoopFor(const CatWindow& c, const engine::CatState& s) {
+    using engine::Activity;
+    switch (s.activity) {
+        case Activity::Purr:
+            return kLoopPurr;
+        case Activity::Knead:
+            return c.settings.species == prefs::kDog ? kLoopNone : kLoopPurr;
+        case Activity::Eat:
+            return kLoopMunch;
+        case Activity::Nibble:
+            return s.drinking ? kLoopLap : kLoopNibble;
+        case Activity::ScratchUp:
+        case Activity::Scratch:
+            return c.settings.species == prefs::kCat || c.settings.species == prefs::kFox
+                       ? kLoopScratch
+                       : kLoopNone;
+        default:
+            return kLoopNone;
+    }
+}
+
+// Sounds follow what the pet starts doing.
+void SoundFor(CatWindow& c, engine::Activity before, const engine::CatState& next) {
+    using engine::Activity;
+    using sound::Mood;
+    Activity after = next.activity;
+    if (!MayMakeNoise(c)) {
+        StopLoop(c);
+        return;
+    }
+    int loop = LoopFor(c, next);
+    if (loop != c.loopKind) {
+        if (loop == kLoopNone) {
+            StopLoop(c);
+        } else {
+            StartLoop(c, loop);
+        }
+    }
+    if (before == after) {
+        return;
+    }
+    uint32_t roll = NextSoundSeed(c) % 100;
+    int species = c.settings.species;
+    switch (after) {
+        case Activity::Meow: {
+            ULONGLONG now = GetTickCount64();
+            Mood mood = Mood::Chat;
+            if (before == Activity::Stretch || before == Activity::Yawn ||
+                before == Activity::WakeUp) {
+                mood = Mood::Hello;
+            } else if (next.answeredAtMs && now - next.answeredAtMs < 1500) {
+                mood = Mood::Answer;
+            } else if (next.hungry) {
+                mood = Mood::Hungry;
+            }
+            PlayCall(c, mood);
+            break;
+        }
+        case Activity::Alert:
+            if (next.bowing) {
+                PlayCall(c, Mood::Play);  // woof, let's play
+            }
+            break;
+        case Activity::Yawn:
+            if (roll < 40) {
+                PlayCall(c, Mood::Yawn, 0.7f);
+            }
+            break;
+        case Activity::Held:
+            if (roll < 35) {
+                PlayCall(c, Mood::Annoyed, 0.8f);
+            }
+            break;
+        case Activity::Greet:
+            if (roll < 30) {
+                PlayCall(c, Mood::Hello, 0.6f);
+            }
+            break;
+        case Activity::Startle:
+            if (species == prefs::kHedgehog || species == prefs::kBunny) {
+                PlayNoise(c, sound::Snuffle(2, 0.5, 0.4, NextSoundSeed(c)), 0.8f);
+            }
+            break;
+        case Activity::Land:
+            PlayNoise(c, sound::Thud(sound::SpeciesSize(species), 0.55, NextSoundSeed(c)),
+                      before == Activity::Fall ? 1.0f : 0.6f);
+            break;
+        case Activity::Hop:
+            if (next.spotId > 0 && (engine::SpotKind)(next.spotId - 1) == engine::SpotKind::Box) {
+                PlayNoise(c, sound::Rustle(NextSoundSeed(c)), 0.6f);
+            }
+            break;
+        case Activity::Trot:
+            if (next.thumpAtMs != 0 && next.thumpAtMs == next.startMs) {
+                // A bunny's back foot: two quick thumps.
+                sound::Buffer one = sound::Thud(0.7, 1.0, NextSoundSeed(c));
+                PlayNoise(c, sound::Twice(one, one, 0.07), 1.0f);
+            }
+            break;
+        default:
+            break;
     }
 }
 
@@ -13634,7 +14998,7 @@ void LogActivity(const engine::CatState& s) {
 void SetState(CatWindow& c, const engine::CatState& next) {
     if (next.activity != c.state.activity) {
         LogActivity(next);
-        SoundFor(c, c.state.activity, next.activity);
+        SoundFor(c, c.state.activity, next);
     }
     c.state = next;
 }
@@ -13795,7 +15159,10 @@ void HideToy(CatWindow& c) {
     }
 }
 
-void Tick(CatWindow& c) {
+void UpdateNameCard(CatWindow& c, ULONGLONG now);
+bool CardIsFor(const CatWindow& c);
+
+void TickPet(CatWindow& c) {
     ULONGLONG now = GetTickCount64();
     double dt = c.lastTick ? (now - c.lastTick) / 1000.0 : 0.0;
     dt = dt > kMaxStepSeconds ? kMaxStepSeconds : dt;
@@ -13826,9 +15193,7 @@ void Tick(CatWindow& c) {
         c.wantsMusic = false;                    // no dancing while hidden...
         g_audio.enabled = AnyPetWantsMusic();    // ...but the others still listen
         HideToy(c);
-        if (c.purring) {
-            StopSounds(c);
-        }
+        StopSounds(c);
         return;
     }
     c.dpi = GetDpiForWindow(c.taskbar);
@@ -13854,6 +15219,24 @@ void Tick(CatWindow& c) {
     SetCatVisible(c, true);
     PresentToy(c, now);
     SetTimerInterval(c, engine::TickIntervalMs(c.state));
+}
+
+void Tick(CatWindow& c) {
+    TickPet(c);
+    ULONGLONG now = GetTickCount64();
+    if (c.loopKind != kLoopNone || now < c.soundEndsAt) {
+        audio::Pan(SoundOwner(c), SoundPan(c));  // the sound walks along
+        if (c.loopKind != kLoopNone && now - c.soundCheckAt > 1000) {
+            c.soundCheckAt = now;
+            if (!MayMakeNoise(c) || LoopFor(c, c.state) != c.loopKind) {
+                StopLoop(c);
+            }
+        }
+    }
+    UpdateNameCard(c, now);
+    if (CardIsFor(c)) {
+        SetTimerInterval(c, kActiveIntervalMs);  // so the card fades and follows smoothly
+    }
 }
 
 void ReattachToTaskbar(CatWindow& c) {
@@ -14008,35 +15391,6 @@ void OnDoubleClick(CatWindow& c) {
     OnClickAt(c);
 }
 
-// Shows a popup menu at the cursor and returns the chosen id (0 if none).
-// Destroys the menu.
-UINT RunMenu(HWND owner, HMENU menu) {
-    POINT cursor;
-    GetCursorPos(&cursor);
-    // The menu only closes on an outside click if its owner is foreground.
-    SetForegroundWindow(owner);
-    UINT id = (UINT)TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN,
-                                   cursor.x, cursor.y, 0, owner, nullptr);
-    PostMessage(owner, WM_NULL, 0, 0);
-    DestroyMenu(menu);
-    return id;
-}
-
-// Right-clicking the yarn ball offers to put it away.
-void ShowToyMenu(CatWindow& c, HWND toyWindow) {
-    if (c.state.toy.kind != engine::ToyKind::Yarn) {
-        return;
-    }
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
-        return;
-    }
-    AppendMenu(menu, MF_STRING, kMenuPutYarnAway, L"Put the yarn away");
-    if (RunMenu(toyWindow, menu) == kMenuPutYarnAway) {
-        SetState(c, engine::OnPutYarnAway(c.state, GetTickCount64()));
-    }
-}
-
 // --- the right-click popup --------------------------------------------------
 //
 // A little speech bubble next to the pet instead of the plain Windows menu:
@@ -14055,9 +15409,22 @@ struct PopupButton {
     RECT rect;
 };
 
+// What the top of the popup shows: a portrait and a few lines about the pet
+// (or the furniture, or the toy) it belongs to.
+struct PopupHeader {
+    const uint32_t* sprite = nullptr;  // a 32x32 frame, or none
+    bool mirror = false;
+    wchar_t title[64] = {};
+    wchar_t line[96] = {};
+    wchar_t note[96] = {};  // a third line in a warm colour, may be empty
+    bool love = false;      // the love bar, pets only
+    double loveValue = 0;
+    const wchar_t* loveText = L"";
+};
+
 struct Popup {
     HWND hwnd = nullptr;
-    CatWindow* cat = nullptr;
+    PopupHeader header;
     PopupButton buttons[12] = {};
     int count = 0;
     int hover = -1;
@@ -14191,7 +15558,7 @@ void InkText(TextInk& ink, const wchar_t* text, RECT r, HFONT font, COLORREF col
 }
 
 void PaintPopup(Popup& p) {
-    CatWindow& c = *p.cat;
+    const PopupHeader& head = p.header;
     int w = p.width, h = p.height;
     uint32_t* bits = p.surface.bits;
     std::fill(bits, bits + w * h, 0u);
@@ -14216,18 +15583,22 @@ void PaintPopup(Popup& p) {
 
     int pad = (int)lround(14 * k);
     int x0 = inner.left + pad, y0 = inner.top + pad;
-    // Portrait: the pet sitting, twice as big as on the taskbar at 1x.
+    // Portrait: twice as big as on the taskbar at 1x.
     int cell = (int)lround(64 * k);
     RECT portraitBack = {x0, y0, x0 + cell, y0 + cell};
     FillRound(bits, w, h, portraitBack, 12 * k, kButton);
-    const uint32_t* sit = c.atlas[sprites::kAnims[sprites::kSit].firstFrame];
-    for (int y = 0; y < cell; y++) {
-        for (int x = 0; x < cell; x++) {
-            int sx = x * cat::kSpriteSize / cell, sy = y * cat::kSpriteSize / cell;
-            uint32_t px = sit[sy * cat::kSpriteSize + sx];
-            if (px >> 24) {
-                uint32_t& dst = bits[(y0 + y) * w + x0 + x];
-                dst = cat::BlendOver(px, dst);
+    if (head.sprite) {
+        for (int y = 0; y < cell; y++) {
+            for (int x = 0; x < cell; x++) {
+                int sx = x * cat::kSpriteSize / cell, sy = y * cat::kSpriteSize / cell;
+                if (head.mirror) {
+                    sx = cat::kSpriteSize - 1 - sx;
+                }
+                uint32_t px = head.sprite[sy * cat::kSpriteSize + sx];
+                if (px >> 24) {
+                    uint32_t& dst = bits[(y0 + y) * w + x0 + x];
+                    dst = cat::BlendOver(px, dst);
+                }
             }
         }
     }
@@ -14235,14 +15606,13 @@ void PaintPopup(Popup& p) {
     int textX = x0 + cell + (int)lround(12 * k);
     int barY = y0 + (int)lround(46 * k);
     RECT track = {textX, barY, inner.right - pad, barY + (int)lround(10 * k)};
-    if (c.settings.loveMeter) {
+    if (head.love) {
         FillRound(bits, w, h, track, 5 * k, kLoveTrack);
         RECT fill = track;
         fill.right = track.left + (LONG)lround((track.right - track.left) *
-                                               std::clamp(c.state.love / 100.0, 0.04, 1.0));
+                                               std::clamp(head.loveValue / 100.0, 0.04, 1.0));
         FillRound(bits, w, h, fill, 5 * k, kLoveFill);
     }
-    // Buttons.
     for (int i = 0; i < p.count; i++) {
         const PopupButton& b = p.buttons[i];
         uint32_t colour = b.on ? kButtonOn : (i == p.hover && b.enabled ? kButtonHover : kButton);
@@ -14266,26 +15636,21 @@ void PaintPopup(Popup& p) {
     HFONT big = PopupFont(k, 17, true);
     HFONT small = PopupFont(k, 12, false);
     HFONT label = PopupFont(k, 12, false);
-    const wchar_t* name = c.settings.catName[0] ? c.settings.catName : L"Your cat";
     RECT r = {textX, y0 - (int)lround(2 * k), inner.right - pad, y0 + (int)lround(22 * k)};
-    InkText(ink, name, r, big, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-    wchar_t line[96];
-    swprintf(line, std::size(line), L"%ls, day %d", engine::MoodName(c.state),
-             cat::DayOfLife(Birthday(c), LocalDay()));
+    InkText(ink, head.title, r, big, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     r = {textX, y0 + (int)lround(22 * k), inner.right - pad, y0 + (int)lround(40 * k)};
-    InkText(ink, line, r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-    if (c.settings.loveMeter) {
+    InkText(ink, head.line, r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if (head.love) {
         r = {textX, barY + (int)lround(12 * k), inner.right - pad, barY + (int)lround(30 * k)};
-        InkText(ink, engine::LoveLevelName(c.state.love), r, small, RGB(196, 60, 116),
-                  DT_LEFT | DT_SINGLELINE);
+        InkText(ink, head.loveText, r, small, RGB(196, 60, 116), DT_LEFT | DT_SINGLELINE);
+    } else if (head.note[0]) {
+        r = {textX, y0 + (int)lround(40 * k), inner.right - pad, y0 + (int)lround(58 * k)};
+        InkText(ink, head.note, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
-    ULONGLONG now = GetTickCount64();
-    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
-        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
-        swprintf(line, std::size(line), L"Has a bump, better in %d min", minutes);
+    if (head.love && head.note[0]) {
         r = {x0, y0 + cell + (int)lround(4 * k), inner.right - pad,
              y0 + cell + (int)lround(22 * k)};
-        InkText(ink, line, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
+        InkText(ink, head.note, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
     }
     for (int i = 0; i < p.count; i++) {
         const PopupButton& b = p.buttons[i];
@@ -14377,14 +15742,19 @@ LRESULT CALLBACK PopupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hwnd, msg, wParam, lParam);
 }
 
-// Shows the popup next to the pet and returns the chosen command (0 if
+// Shows the popup above `anchor` (a pet, a piece of furniture or a toy,
+// whose top edge is at anchorTop) and returns the chosen command (0 if
 // none). Runs its own little message loop like a menu does, so the pets
 // keep moving meanwhile.
-UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
+UINT RunPopup(HWND anchor, int anchorTop, UINT dpi, const PopupHeader& header,
+              PopupButton* buttons, int count) {
     Popup& p = g_popup;
+    if (p.hwnd) {
+        return 0;  // one at a time
+    }
     p = Popup{};
-    p.cat = &c;
-    p.k = c.dpi / 96.0f;
+    p.header = header;
+    p.k = dpi / 96.0f;
     float k = p.k;
     p.count = std::min(count, (int)std::size(p.buttons));
     // Wide enough that every button label fits in its column.
@@ -14406,24 +15776,23 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
     int width = std::max((int)lround(300 * k), needed);
     int tail = (int)lround(12 * k);
     int headerH = (int)lround(64 * k + 2 * 16 * k);
-    ULONGLONG now = GetTickCount64();
-    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
-        headerH += (int)lround(20 * k);
+    if (header.love && header.note[0]) {
+        headerH += (int)lround(20 * k);  // the note goes under the portrait
     }
     int buttonH = (int)lround(32 * k), gap = (int)lround(6 * k);
     int columnW = (width - 2 * pad - gap) / 2;
     int rows = (p.count + 1) / 2;
     int height = headerH + rows * (buttonH + gap) + pad + tail;
 
-    // Above the pet when there's room (the taskbar is usually at the bottom).
+    // Above it when there's room (the taskbar is usually at the bottom).
     RECT pet;
-    GetWindowRect(c.hwnd, &pet);
-    HMONITOR monitor = MonitorFromWindow(c.hwnd, MONITOR_DEFAULTTONEAREST);
+    GetWindowRect(anchor, &pet);
+    HMONITOR monitor = MonitorFromWindow(anchor, MONITOR_DEFAULTTONEAREST);
     MONITORINFO info = {sizeof(info)};
     GetMonitorInfo(monitor, &info);
     RECT work = info.rcWork;
     int petCentre = (pet.left + pet.right) / 2;
-    int petTop = c.windowPos.y + cat::kEffectHeadroom * c.scale;
+    int petTop = anchorTop;
     p.tailDown = petTop - height >= work.top;
     int left = std::clamp(petCentre - width / 2, (int)work.left + 4, (int)work.right - width - 4);
     int top = p.tailDown ? petTop - height + (int)lround(4 * k) : pet.bottom - (int)lround(4 * k);
@@ -14462,8 +15831,8 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
     p.surface.oldBitmap = SelectObject(p.surface.dc, p.surface.bitmap);
 
     p.hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupWindowClass,
-                            L"", WS_POPUP, left, top, width, height, c.hwnd, nullptr,
-                            (HINSTANCE)GetWindowLongPtr(c.hwnd, GWLP_HINSTANCE), nullptr);
+                            L"", WS_POPUP, left, top, width, height, anchor, nullptr,
+                            g_instance, nullptr);
     if (p.hwnd) {
         PaintPopup(p);
         ShowWindow(p.hwnd, SW_SHOW);
@@ -14493,6 +15862,230 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
     return chosen;
 }
 
+// --- the name card -------------------------------------------------------------
+//
+// Hovering a pet shows a little card above it: its name, what it's up to,
+// its age and how the two of you are doing. It sits above the space where
+// the hearts float, so it never covers the pet or what it's doing, and
+// clicks go straight through it.
+
+constexpr wchar_t kCardWindowClass[] = L"WindhawkDesktopPetsCard";
+constexpr ULONGLONG kCardDelayMs = 400;
+constexpr double kCardFadeMs = 130;
+
+struct NameCard {
+    HWND hwnd = nullptr;
+    CatWindow* cat = nullptr;  // whose card is up, or coming up
+    bool wanted = false;
+    ULONGLONG hoverSince = 0;
+    double alpha = 0;  // 0..255
+    ULONGLONG lastStep = 0;
+    Surface surface;
+    int w = 0, h = 0;
+    int tailX = 0;
+    bool tailDown = true;
+    UINT dpi = 0;
+    wchar_t lines[4][96] = {};  // what's drawn now, so it's only redrawn on changes
+};
+
+NameCard g_card;
+
+bool CardIsFor(const CatWindow& c) {
+    return g_card.cat == &c && (g_card.wanted || g_card.alpha > 0);
+}
+
+// The first letter in capitals, for "asleep" -> "Asleep".
+void Capitalised(const wchar_t* text, wchar_t* out, size_t chars) {
+    swprintf(out, chars, L"%ls", text);
+    if (out[0]) {
+        out[0] = towupper(out[0]);
+    }
+}
+
+void CardLines(const CatWindow& c, wchar_t lines[4][96], ULONGLONG now) {
+    swprintf(lines[0], 96, L"%ls", c.settings.catName[0] ? c.settings.catName : L"Your pet");
+    Capitalised(engine::MoodName(c.state), lines[1], 96);
+    int used = swprintf(lines[2], 96, L"Day %d", cat::DayOfLife(Birthday(c), LocalDay()));
+    if (c.settings.loveMeter && used > 0) {
+        used += swprintf(lines[2] + used, 96 - used, L"  \x00B7  %ls",
+                         engine::LoveLevelName(c.state.love));
+    }
+    if (c.state.gifts > 0 && used > 0 && used < 80) {
+        swprintf(lines[2] + used, 96 - used, L"  \x00B7  %d %ls", c.state.gifts,
+                 c.state.gifts == 1 ? L"gift" : L"gifts");
+    }
+    lines[3][0] = L'\0';
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
+        swprintf(lines[3], 96, L"Has a bump, better in %d min", minutes);
+    }
+}
+
+void PaintCard(NameCard& card) {
+    int w = card.w, h = card.h;
+    uint32_t* bits = card.surface.bits;
+    std::fill(bits, bits + w * h, 0u);
+    float k = card.dpi / 96.0f;
+    int tail = (int)lround(7 * k);
+    RECT bubble = {1, card.tailDown ? 1 : tail, w - 1, card.tailDown ? h - tail : h - 1};
+    double radius = 11 * k;
+    FillRound(bits, w, h, bubble, radius, kBubbleEdge);
+    if (card.tailDown) {
+        FillTail(bits, w, h, card.tailX, bubble.bottom - 2, h - 1, (int)lround(7 * k),
+                 kBubbleEdge);
+    } else {
+        FillTail(bits, w, h, card.tailX, bubble.top + 2, 0, (int)lround(7 * k), kBubbleEdge);
+    }
+    RECT inner = {bubble.left + 2, bubble.top + 2, bubble.right - 2, bubble.bottom - 2};
+    FillRound(bits, w, h, inner, radius - 2, kBubble);
+    if (card.tailDown) {
+        FillTail(bits, w, h, card.tailX, inner.bottom - 3, h - 4, (int)lround(5 * k), kBubble);
+    } else {
+        FillTail(bits, w, h, card.tailX, inner.top + 3, 3, (int)lround(5 * k), kBubble);
+    }
+    Surface mask;
+    if (!CreateSurface(mask, w, h)) {
+        return;
+    }
+    TextInk ink = {bits, w, h, &mask};
+    HFONT name = PopupFont(k, 14, true);
+    HFONT small = PopupFont(k, 12, false);
+    int pad = (int)lround(12 * k);
+    int y = inner.top + (int)lround(7 * k);
+    int lineH = (int)lround(17 * k);
+    RECT r = {inner.left + pad, y, inner.right - pad, y + (int)lround(20 * k)};
+    InkText(ink, card.lines[0], r, name, RGB(90, 58, 70), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += (int)lround(20 * k);
+    r = {inner.left + pad, y, inner.right - pad, y + lineH};
+    InkText(ink, card.lines[1], r, small, RGB(196, 60, 116), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += lineH;
+    r = {inner.left + pad, y, inner.right - pad, y + lineH};
+    InkText(ink, card.lines[2], r, small, RGB(122, 96, 106), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if (card.lines[3][0]) {
+        y += lineH;
+        r = {inner.left + pad, y, inner.right - pad, y + lineH};
+        InkText(ink, card.lines[3], r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+    DeleteObject(name);
+    DeleteObject(small);
+    FreeSurface(mask);
+}
+
+void HideNameCard() {
+    NameCard& card = g_card;
+    if (card.hwnd) {
+        ShowWindow(card.hwnd, SW_HIDE);
+    }
+    card.cat = nullptr;
+    card.wanted = false;
+    card.alpha = 0;
+}
+
+// Called for every pet on every tick: the card follows the hovered pet,
+// fades in after a moment and fades out when the cursor leaves.
+void UpdateNameCard(CatWindow& c, ULONGLONG now) {
+    NameCard& card = g_card;
+    bool wants = c.mouse.hovered && !c.mouse.buttonDown && !c.mouse.dragging && c.visible &&
+                 c.settings.showTooltip && !g_popup.hwnd;
+    if (wants && card.cat != &c) {
+        if (card.cat && card.alpha > 0 && card.hwnd) {
+            ShowWindow(card.hwnd, SW_HIDE);  // straight over to this one
+        }
+        card.cat = &c;
+        card.hoverSince = now;
+        card.alpha = 0;
+        card.lastStep = now;
+        card.lines[0][0] = L'\0';
+    }
+    if (card.cat != &c) {
+        return;
+    }
+    card.wanted = wants;
+    double dt = (double)(now - card.lastStep);
+    card.lastStep = now;
+    double target = wants && now - card.hoverSince >= kCardDelayMs ? 255.0 : 0.0;
+    double step = 255.0 * dt / kCardFadeMs;
+    card.alpha = target > card.alpha ? std::min(target, card.alpha + step)
+                                     : std::max(target, card.alpha - step);
+    if (card.alpha <= 0) {
+        if (!wants) {
+            HideNameCard();
+        } else if (card.hwnd && IsWindowVisible(card.hwnd)) {
+            ShowWindow(card.hwnd, SW_HIDE);
+        }
+        return;
+    }
+    if (!card.hwnd) {
+        card.hwnd = CreateWindowEx(
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+            kCardWindowClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, g_instance, nullptr);
+        if (!card.hwnd) {
+            return;
+        }
+    }
+    wchar_t lines[4][96];
+    CardLines(c, lines, now);
+    float k = c.dpi / 96.0f;
+    bool changed = card.dpi != c.dpi || !card.surface.dc;
+    for (int i = 0; i < 4 && !changed; i++) {
+        changed = wcscmp(lines[i], card.lines[i]) != 0;
+    }
+
+    // Above the window, so above the hearts, with the tail at the pet's head.
+    RECT pet;
+    GetWindowRect(c.hwnd, &pet);
+    HMONITOR monitor = MonitorFromWindow(c.hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info = {sizeof(info)};
+    GetMonitorInfo(monitor, &info);
+    if (changed) {
+        memcpy(card.lines, lines, sizeof(lines));
+        card.dpi = c.dpi;
+        int textW = 0;
+        if (HDC measure = CreateCompatibleDC(nullptr)) {
+            HFONT name = PopupFont(k, 14, true);
+            HFONT small = PopupFont(k, 12, false);
+            for (int i = 0; i < 4; i++) {
+                HGDIOBJ old = SelectObject(measure, i == 0 ? name : small);
+                SIZE size = {};
+                GetTextExtentPoint32(measure, lines[i], (int)wcslen(lines[i]), &size);
+                textW = std::max(textW, (int)size.cx);
+                SelectObject(measure, old);
+            }
+            DeleteObject(name);
+            DeleteObject(small);
+            DeleteDC(measure);
+        }
+        int w = std::clamp(textW + (int)lround(30 * k), (int)lround(120 * k), (int)lround(300 * k));
+        int h = (int)lround((7 + 20 + 17 + 17 + 9) * k) + 4 + (int)lround(7 * k);
+        if (lines[3][0]) {
+            h += (int)lround(17 * k);
+        }
+        card.w = w;
+        card.h = h;
+        if (!CreateSurface(card.surface, w, h)) {
+            return;
+        }
+    }
+    int headX = (pet.left + pet.right) / 2;
+    int top = pet.top - card.h + (int)lround(2 * k);
+    bool down = top >= info.rcMonitor.top;
+    if (!down) {
+        top = pet.bottom - (int)lround(2 * k);
+    }
+    int left = std::clamp(headX - card.w / 2, (int)info.rcMonitor.left + 2,
+                          (int)info.rcMonitor.right - card.w - 2);
+    int tailX = std::clamp(headX - left, (int)lround(16 * k), card.w - (int)lround(16 * k));
+    if (changed || tailX != card.tailX || down != card.tailDown) {
+        card.tailX = tailX;
+        card.tailDown = down;
+        PaintCard(card);
+    }
+    Push(card.hwnd, card.surface, {left, top}, {card.w, card.h}, (BYTE)lround(card.alpha));
+    if (!IsWindowVisible(card.hwnd)) {
+        ShowWindow(card.hwnd, SW_SHOWNOACTIVATE);
+    }
+}
+
 // --- the settings window ------------------------------------------------------
 //
 // A normal window with a page per topic. It changes the same settings as
@@ -14501,6 +16094,7 @@ UINT RunPopup(CatWindow& c, PopupButton* buttons, int count) {
 
 void ReloadAllSettings();
 void OfferImport(CatWindow& c, bool quiet, HWND owner = nullptr);
+void OpenSettings(CatWindow& from, int page);
 
 constexpr wchar_t kSettingsWindowClass[] = L"WindhawkDesktopPetsSettings";
 constexpr UINT_PTR kEditSubclassId = 1;
@@ -14548,6 +16142,8 @@ struct SettingsWindow {
     bool dragging = false;
     int dragOption = -1;
     int dragValue = 0;
+    int confirmRemove = -1;  // "Move out" clicked once for this pet, waiting for the second
+    bool confirmReset = false;
     HICON bigIcon = nullptr, smallIcon = nullptr;
 };
 
@@ -14654,7 +16250,7 @@ void Relayout(SettingsWindow& sw) {
         const prefs::ui::Row& row = sw.layout.rows[i];
         if (HWND edit = sw.textEdits[row.option]) {
             EnableWindow(edit, prefs::IsActive(prefs::kOptions[row.option], sw.values.effective));
-            const prefs::ui::Box& f = row.choice;
+            const prefs::ui::Box& f = row.field;
             int lineH = (int)lround(18 * sw.k);
             SetWindowPos(edit, nullptr, f.l + pad + (int)lround(4 * sw.k), (f.t + f.b - lineH) / 2,
                          f.Width() - 2 * pad - (int)lround(8 * sw.k), lineH,
@@ -14936,13 +16532,8 @@ void AddPet(SettingsWindow& sw) {
     }
 }
 
+// Asked for twice: the button turns into "Sure?" first.
 void ResetEverything(SettingsWindow& sw) {
-    if (MessageBox(sw.hwnd,
-                   L"Put every setting back to what's set in Windhawk?\n\n"
-                   L"Your pets keep their age, gifts and how much they like you.",
-                   L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) != IDYES) {
-        return;
-    }
     for (int i = 0; i < prefs::kOptionCount; i++) {
         if (prefs::kOptions[i].key) {
             OptionKeys keys(prefs::kOptions[i]);
@@ -14956,93 +16547,18 @@ void ResetEverything(SettingsWindow& sw) {
     Relayout(sw);
 }
 
-// Picking several: the menu stays open and each click ticks or unticks one.
-void ShowFlagsMenu(SettingsWindow& sw, int option) {
-    const prefs::Option& o = prefs::kOptions[option];
-    const prefs::ui::Row* row = nullptr;
-    for (int i = 0; i < sw.layout.rowCount; i++) {
-        if (sw.layout.rows[i].option == option) {
-            row = &sw.layout.rows[i];
-        }
-    }
-    POINT pt = {row ? row->choice.l : 0, row ? row->choice.b : 0};
-    ClientToScreen(sw.hwnd, &pt);
-    for (;;) {
-        HMENU menu = CreatePopupMenu();
-        if (!menu) {
-            return;
-        }
-        int bits = prefs::Get(o, sw.values.effective);
-        for (int i = 0; i < o.choiceCount; i++) {
-            AppendMenu(menu, MF_STRING | (bits >> i & 1 ? MF_CHECKED : 0), i + 1,
-                       o.choices[i].label);
-        }
-        UINT chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTBUTTON | TPM_NONOTIFY, pt.x,
-                                     pt.y, 0, sw.hwnd, nullptr);
-        DestroyMenu(menu);
-        if (chosen == 0 || !sw.hwnd) {
-            return;
-        }
-        ChangeOption(sw, option, bits ^ (1 << (chosen - 1)));
-        UpdateWindow(sw.hwnd);
-    }
-}
-
-void ShowChoiceMenu(SettingsWindow& sw, int option) {
-    const prefs::Option& o = prefs::kOptions[option];
-    if (o.kind == prefs::Kind::Flags) {
-        ShowFlagsMenu(sw, option);
-        return;
-    }
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
-        return;
-    }
-    int current = prefs::Get(o, sw.values.effective);
-    for (int i = 0; i < o.choiceCount; i++) {
-        AppendMenu(menu, MF_STRING | (i == current ? MF_CHECKED : 0), i + 1, o.choices[i].label);
-    }
-    const prefs::ui::Row* row = nullptr;
-    for (int i = 0; i < sw.layout.rowCount; i++) {
-        if (sw.layout.rows[i].option == option) {
-            row = &sw.layout.rows[i];
-        }
-    }
-    POINT pt = {row ? row->choice.l : 0, row ? row->choice.b : 0};
-    ClientToScreen(sw.hwnd, &pt);
-    UINT chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTBUTTON | TPM_NONOTIFY, pt.x, pt.y,
-                                 0, sw.hwnd, nullptr);
-    DestroyMenu(menu);
-    if (chosen > 0) {
-        ChangeOption(sw, option, (int)chosen - 1);
-    }
-}
-
 // Which animal a pet is.
-void ShowSpeciesMenu(SettingsWindow& sw, int pet) {
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
+void ChooseAnimal(SettingsWindow& sw, int pet, int species) {
+    if (pet < 0 || pet >= (int)sw.pets.size() || sw.pets[pet].species == species) {
         return;
     }
+    // A coat that suits the animal, unless you picked one yourself.
     int current = sw.pets[pet].species;
-    for (int i = 0; i < prefs::kSpeciesCount; i++) {
-        AppendMenu(menu, MF_STRING | (i == current ? MF_CHECKED : 0), i + 1,
-                   prefs::kSpecies[i].name);
+    if (sw.pets[pet].coat == prefs::kSpeciesCoat[current]) {
+        sw.pets[pet].coat = prefs::kSpeciesCoat[species];
     }
-    POINT pt = {sw.layout.pets[pet].species.l, sw.layout.pets[pet].species.b};
-    ClientToScreen(sw.hwnd, &pt);
-    UINT chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTBUTTON | TPM_NONOTIFY, pt.x, pt.y,
-                                 0, sw.hwnd, nullptr);
-    DestroyMenu(menu);
-    if (chosen > 0 && (int)chosen - 1 != current && pet < (int)sw.pets.size()) {
-        // A coat that suits the animal, unless you picked one yourself.
-        int next = (int)chosen - 1;
-        if (sw.pets[pet].coat == prefs::kSpeciesCoat[current]) {
-            sw.pets[pet].coat = prefs::kSpeciesCoat[next];
-        }
-        sw.pets[pet].species = next;
-        CommitPets(sw);
-    }
+    sw.pets[pet].species = species;
+    CommitPets(sw);
 }
 
 // "Orange tabby" is a cat thing; a fox or a dog is just orange.
@@ -15179,11 +16695,16 @@ void PaintShapes(SettingsWindow& sw) {
             int inner = knob - (int)lround(3 * k);
             FillBox(sw, {knobX - inner, mid - inner, knobX + inner, mid + inner}, inner,
                     0xFFFFFFFF);
-        } else if (o.kind == prefs::Kind::Choice || o.kind == prefs::Kind::Flags) {
-            DrawRound(sw, row.choice, active, IsHot(sw, Hit::Choice, row.option));
         } else if (o.kind == prefs::Kind::Text) {
-            FillBox(sw, row.choice, 10 * k, kCardEdge);
-            FillBox(sw, Inset(row.choice, 1), 9 * k, 0xFFFFFFFF);
+            FillBox(sw, row.field, 10 * k, kCardEdge);
+            FillBox(sw, Inset(row.field, 1), 9 * k, 0xFFFFFFFF);
+        }
+        for (int c = 0; c < row.chipCount; c++) {
+            bool on = ChipOn(o, v, c);
+            bool hot = active && IsHot(sw, Hit::Chip, row.option, c);
+            uint32_t fill = on ? (active ? kPink : kPinkPale)
+                               : (!active ? 0xFFF6EEF1 : hot ? kButtonHover : kButton);
+            FillBox(sw, row.chips[c], row.chips[c].Height() / 2.0, fill);
         }
     }
 
@@ -15209,10 +16730,25 @@ void PaintShapes(SettingsWindow& sw) {
             Box fur = Inset(dot, (int)lround(on ? 2 * k : 1 * k));
             FillBox(sw, fur, fur.Height() / 2.0, kCoats[j].body);
         }
-        DrawRound(sw, c.species, true, IsHot(sw, Hit::PetSpecies, i));
+        // Every animal, in this pet's coat: click one to turn it into that.
+        for (int j = 0; j < prefs::kSpeciesCount; j++) {
+            const Box& a = c.animals[j];
+            bool on = p.species == j;
+            bool hot = IsHot(sw, Hit::PetAnimal, i, j);
+            if (on) {
+                FillBox(sw, a, 11 * k, kPink);
+                FillBox(sw, Inset(a, (int)lround(2 * k)), 9 * k, kSidebar);
+            } else {
+                FillBox(sw, a, 11 * k, hot ? kButtonHover : kCardOff);
+            }
+            DrawSprite(sw, g_portraits[j][ClampInt(p.coat, 0, prefs::kCoatCount - 1)],
+                       Inset(a, (int)lround(3 * k)));
+        }
         if (!c.sameAge.Empty()) {
             DrawSwitch(sw, c.sameAge, p.sameAge, true, IsHot(sw, Hit::PetSameAge, i));
-            DrawRound(sw, c.remove, true, IsHot(sw, Hit::PetRemove, i));
+            bool asking = sw.confirmRemove == i;
+            FillBox(sw, c.remove, c.remove.Height() / 2.0,
+                    asking ? kPink : IsHot(sw, Hit::PetRemove, i) ? kButtonHover : kButton);
         }
     }
     if (sw.page == prefs::kPagePets) {
@@ -15222,7 +16758,8 @@ void PaintShapes(SettingsWindow& sw) {
         FillBox(sw, L.aboutText, 16 * k, kCardEdge);
         FillBox(sw, Inset(L.aboutText, 1), 15 * k, kCard);
         DrawRound(sw, L.importButton, true, sw.hover.hit == Hit::Import);
-        DrawRound(sw, L.resetButton, true, sw.hover.hit == Hit::ResetAll);
+        FillBox(sw, L.resetButton, L.resetButton.Height() / 2.0,
+                sw.confirmReset ? kPink : sw.hover.hit == Hit::ResetAll ? kButtonHover : kButton);
     }
 
     // A slim scroll bar when the page is longer than the window.
@@ -15288,14 +16825,14 @@ void PaintTexts(SettingsWindow& sw) {
                  DT_CENTER | DT_SINGLELINE | DT_VCENTER);
             Text(sw, L"+", row.plus, f.label, active ? kInk : kFaded,
                  DT_CENTER | DT_SINGLELINE | DT_VCENTER);
-        } else if (o.kind == prefs::Kind::Choice || o.kind == prefs::Kind::Flags) {
-            Box b = Inset(row.choice, 0);
-            b.l += (int)lround(14 * k);
-            b.r -= (int)lround(28 * k);
-            Text(sw, value, b, f.value, active ? kInk : kFaded, one);
-            Box arrow = {row.choice.r - (int)lround(30 * k), row.choice.t,
-                         row.choice.r - (int)lround(8 * k), row.choice.b};
-            Text(sw, L"\u25BE", arrow, f.value, active ? kAccent : kFaded,
+        }
+        for (int c = 0; c < row.chipCount; c++) {
+            bool on = ChipOn(o, v, c);
+            wchar_t label[64];
+            swprintf(label, std::size(label), L"%ls%ls",
+                     on && o.kind == prefs::Kind::Flags ? L"\u2713 " : L"", o.choices[c].label);
+            COLORREF colour = on ? RGB(255, 255, 255) : active ? kInk : kFaded;
+            Text(sw, label, row.chips[c], on ? f.navOn : f.value, colour,
                  DT_CENTER | DT_SINGLELINE | DT_VCENTER);
         }
     }
@@ -15303,22 +16840,24 @@ void PaintTexts(SettingsWindow& sw) {
         const PetCard& c = L.pets[i];
         Text(sw, i == 0 ? L"Name (the first pet)" : L"Name", c.nameLabel, f.help, kMuted, one);
         Text(sw, L"Birthday", c.birthdayLabel, f.help, kMuted, one);
-        Box coatName = {c.coats[prefs::kCoatCount - 1].r + (int)lround(10 * k), c.coats[0].t,
-                        c.species.l - (int)lround(8 * k), c.coats[0].b};
-        Box kind = c.species;
-        kind.l += (int)lround(14 * k);
-        kind.r -= (int)lround(28 * k);
-        Text(sw, prefs::kSpecies[ClampInt(sw.pets[i].species, 0, prefs::kSpeciesCount - 1)].name,
-             kind, f.value, kInk, one);
-        Box arrow = {c.species.r - (int)lround(30 * k), c.species.t,
-                     c.species.r - (int)lround(8 * k), c.species.b};
-        Text(sw, L"\u25BE", arrow, f.value, kAccent, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
-        Text(sw, CoatName(sw.pets[i].coat, sw.pets[i].species), coatName, f.help, kMuted, one);
+        // "Orange tabby cat", or the animal under the cursor.
+        int shown = sw.pets[i].species;
+        if (sw.hover.hit == Hit::PetAnimal && sw.hover.index == i) {
+            shown = sw.hover.sub;
+        }
+        wchar_t what[96];
+        const wchar_t* animal = prefs::kSpecies[ClampInt(shown, 0, prefs::kSpeciesCount - 1)].name;
+        swprintf(what, std::size(what), L"%ls %lc%ls", CoatName(sw.pets[i].coat, shown),
+                 towlower(animal[0]), animal + 1);
+        Text(sw, what, c.coatName, f.value, kMuted, one);
         if (!c.sameAge.Empty()) {
             wchar_t same[96];
             swprintf(same, std::size(same), L"Same age as %ls", sw.pets[0].name);
             Text(sw, same, c.sameAgeLabel, f.value, kInk, one);
-            Text(sw, L"Move out", c.remove, f.value, kInk, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+            bool asking = sw.confirmRemove == i;
+            Text(sw, asking ? L"Sure? Click again" : L"Move out", c.remove,
+                 asking ? f.navOn : f.value, asking ? RGB(255, 255, 255) : kInk,
+                 DT_CENTER | DT_SINGLELINE | DT_VCENTER);
         }
     }
     if (sw.page == prefs::kPagePets) {
@@ -15327,7 +16866,7 @@ void PaintTexts(SettingsWindow& sw) {
              room ? kInk : kFaded, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
         Box note = {L.addPet.r + (int)lround(16 * k), L.addPet.t, L.content.r - (int)lround(32 * k),
                     L.addPet.b};
-        Text(sw, L"Names save when you press Enter or click elsewhere.", note, f.help, kMuted, one);
+        Text(sw, L"Names save with Enter. Add one back by name and it remembers everything.", note, f.help, kMuted, one);
     }
     if (sw.page == prefs::kPageAbout) {
         Box t = Inset(L.aboutText, (int)lround(20 * k));
@@ -15345,7 +16884,8 @@ void PaintTexts(SettingsWindow& sw) {
              t, f.value, kInk, DT_LEFT | DT_WORDBREAK);
         Text(sw, L"From Taskbar Cat...", L.importButton, f.label, kInk,
              DT_CENTER | DT_SINGLELINE | DT_VCENTER);
-        Text(sw, L"Back to the Windhawk settings", L.resetButton, f.label, kInk,
+        Text(sw, sw.confirmReset ? L"Sure? Click again" : L"Back to the Windhawk settings",
+             L.resetButton, f.label, sw.confirmReset ? RGB(255, 255, 255) : kInk,
              DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     }
 }
@@ -15374,6 +16914,14 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
     using prefs::ui::Hit;
     prefs::ui::Target t = prefs::ui::HitTest(sw.layout, sw.page, x, y);
     SetFocus(sw.hwnd);  // an edit box being typed in saves first
+    // A "Sure?" waits for exactly the next click.
+    bool removing = t.hit == Hit::PetRemove && t.index == sw.confirmRemove;
+    bool resetting = t.hit == Hit::ResetAll && sw.confirmReset;
+    if (sw.confirmRemove >= 0 || sw.confirmReset) {
+        sw.confirmRemove = -1;
+        sw.confirmReset = false;
+        InvalidateRect(sw.hwnd, nullptr, FALSE);
+    }
     if (t.hit == Hit::None) {
         return;
     }
@@ -15413,8 +16961,9 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
             case Hit::Plus:
                 ChangeOption(sw, t.index, v + o.step);
                 break;
-            case Hit::Choice:
-                ShowChoiceMenu(sw, t.index);
+            case Hit::Chip:
+                ChangeOption(sw, t.index,
+                             o.kind == prefs::Kind::Flags ? v ^ (1 << t.sub) : t.sub);
                 break;
             case Hit::Track:
                 for (int i = 0; i < sw.layout.rowCount; i++) {
@@ -15439,10 +16988,8 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
                 CommitPets(sw);
             }
             break;
-        case Hit::PetSpecies:
-            if (t.index < (int)sw.pets.size()) {
-                ShowSpeciesMenu(sw, t.index);
-            }
+        case Hit::PetAnimal:
+            ChooseAnimal(sw, t.index, t.sub);
             break;
         case Hit::PetSameAge:
             if (t.index > 0 && t.index < (int)sw.pets.size()) {
@@ -15452,24 +16999,14 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
             break;
         case Hit::PetRemove:
             if (t.index > 0 && t.index < (int)sw.pets.size()) {
-                wchar_t ask[160];
-                swprintf(ask, std::size(ask),
-                         L"Let %ls move out?\n\nAdd a friend with the same name later and "
-                         L"%ls comes back, with the same age and gifts.",
-                         sw.pets[t.index].name, sw.pets[t.index].name);
-                wchar_t name[64];
-                wcsncpy(name, sw.pets[t.index].name, std::size(name) - 1);
-                name[std::size(name) - 1] = L'\0';
-                if (MessageBox(sw.hwnd, ask, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) ==
-                    IDYES) {
-                    // The list may have changed while the question was up.
-                    for (size_t j = 1; j < sw.pets.size(); j++) {
-                        if (wcscmp(sw.pets[j].name, name) == 0) {
-                            sw.pets.erase(sw.pets.begin() + j);
-                            CommitPets(sw);
-                            break;
-                        }
-                    }
+                if (!removing) {
+                    sw.confirmRemove = t.index;  // ask first, right on the button
+                    InvalidateRect(sw.hwnd, nullptr, FALSE);
+                } else {
+                    // Add a friend with the same name later and it comes back
+                    // with the same age and gifts.
+                    sw.pets.erase(sw.pets.begin() + t.index);
+                    CommitPets(sw);
                 }
             }
             break;
@@ -15485,7 +17022,12 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
             }
             break;
         case Hit::ResetAll:
-            ResetEverything(sw);
+            if (resetting) {
+                ResetEverything(sw);
+            } else {
+                sw.confirmReset = true;
+                InvalidateRect(sw.hwnd, nullptr, FALSE);
+            }
             break;
         default:
             break;
@@ -15652,16 +17194,26 @@ LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 }
 
 // Shows the settings window, or brings it to the front if it's open.
-void OpenSettings(CatWindow& from) {
+void OpenSettings(CatWindow& from, int page) {
     SettingsWindow& sw = g_settingsWindow;
     if (sw.hwnd) {
         if (IsIconic(sw.hwnd)) {
             ShowWindow(sw.hwnd, SW_RESTORE);
         }
+        if (page >= 0 && page != sw.page) {
+            sw.page = page;
+            sw.scroll = 0;
+            MakeEdits(sw);
+            Relayout(sw);
+            InvalidateRect(sw.hwnd, nullptr, FALSE);
+        }
         SetForegroundWindow(sw.hwnd);
         return;
     }
     sw = SettingsWindow();
+    if (page >= 0) {
+        sw.page = page;
+    }
     RefreshValues(sw);
     for (int n = 0; n < prefs::kSpeciesCount; n++) {
         for (int i = 0; i < prefs::kCoatCount; i++) {
@@ -15861,9 +17413,8 @@ void DestroyFurniture() {
 }
 
 void PutAwayFurniture(int i) {
-    wchar_t key[24];
-    swprintf(key, std::size(key), L"furn%lc%ls", towupper(kFurnitureInfo[i].key[0]),
-             kFurnitureInfo[i].key + 1);
+    wchar_t key[40];
+    swprintf(key, std::size(key), L"furniture.%ls", kFurnitureInfo[i].key);
     int index = prefs::FindOption(key);
     if (index >= 0) {
         StoreOption(index, 0);
@@ -15872,48 +17423,170 @@ void PutAwayFurniture(int i) {
     }
 }
 
+// Right-clicking a piece of furniture: who's using it, and buttons to send
+// a pet over, set it up again or put it away.
 void ShowFurnitureMenu(int i, HWND hwnd) {
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
+    const FurnitureWindow& f = g_furniture[i];
+    if (g_petCount < 1 || !g_pets[0]) {
         return;
     }
+    const CatWindow& first = *g_pets[0];
+    PopupHeader head;
+    engine::SpotShape shape = engine::ShapeOf((engine::SpotKind)i);
+    head.sprite = BaseFrame(first, sprites::kAnims[shape.anim].firstFrame);
+    swprintf(head.title, std::size(head.title), L"%ls", kFurnitureInfo[i].title);
+    const CatWindow* user = nullptr;
     for (int j = 0; j < g_petCount; j++) {
+        if (g_pets[j] && g_pets[j]->state.spotId == i + 1) {
+            user = g_pets[j];
+        }
+    }
+    if (f.fallen) {
+        swprintf(head.line, std::size(head.line), L"Knocked over");
+        swprintf(head.note, std::size(head.note), L"Somebody will set it up again");
+    } else if (user) {
+        swprintf(head.line, std::size(head.line), L"%ls is using it", user->settings.catName);
+    } else {
+        swprintf(head.line, std::size(head.line), L"Free for whoever wants it");
+    }
+    PopupButton buttons[12];
+    wchar_t labels[kMaxPets][80];
+    int count = 0;
+    for (int j = 0; j < g_petCount && count < kMaxPets; j++) {
         const CatWindow* c = g_pets[j];
         if (!c || !c->hwnd || !engine::SpeciesUses(c->settings.species, (engine::SpotKind)i)) {
             continue;  // a dog won't go up the cat tree
         }
-        wchar_t text[96];
-        swprintf(text, std::size(text), L"Send %ls", c->settings.catName);
-        AppendMenu(menu, MF_STRING | (c->state.floor > 0 && c->world.stayStill ? MF_GRAYED : 0),
-                   100 + j, text);
+        bool there = c->state.spotId == i + 1;
+        swprintf(labels[count], std::size(labels[count]), there ? L"%ls is here" : L"Send %ls",
+                 c->settings.catName);
+        bool can = !there && !f.fallen && !(c->state.floor > 0 && c->world.stayStill);
+        buttons[count] = {(UINT)(100 + j), labels[count], can, there,
+                          kCoats[ClampInt(c->settings.coat, 0, prefs::kCoatCount - 1)].body, {}};
+        count++;
     }
-    AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(menu, MF_STRING, 1, L"Put away");
-    UINT id = RunMenu(hwnd, menu);
+    if (f.fallen) {
+        buttons[count++] = {2, L"Set it up again", true, false, 0xFF7CC4A0, {}};
+    }
+    buttons[count++] = {3, L"Furniture settings...", true, false, 0xFFB79CE8, {}};
+    buttons[count++] = {1, L"Put away", true, false, 0xFFC0B4BA, {}};
+    HideNameCard();
+    RECT cell;
+    GetWindowRect(hwnd, &cell);
+    int top = cell.top + (cell.bottom - cell.top) / 3;  // about where the art starts
+    UINT id = RunPopup(hwnd, top, first.dpi, head, buttons, count);
     if (id == 1) {
         PutAwayFurniture(i);
+    } else if (id == 2) {
+        g_furniture[i].fallen = false;
+    } else if (id == 3) {
+        OpenSettings(*g_pets[0], prefs::kPageFurniture);
     } else if (id >= 100 && (int)id - 100 < g_petCount && g_pets[id - 100]) {
         SendPetTo(*g_pets[id - 100], i + 1);
     }
 }
 
-// "Play with..." from the pet's popup.
+// The top of a pet's popup: its portrait, mood, age and the love meter.
+PopupHeader PetHeader(const CatWindow& c) {
+    PopupHeader h;
+    h.sprite = c.atlas[sprites::kAnims[sprites::kSit].firstFrame];
+    swprintf(h.title, std::size(h.title), L"%ls",
+             c.settings.catName[0] ? c.settings.catName : L"Your pet");
+    swprintf(h.line, std::size(h.line), L"%ls, day %d", engine::MoodName(c.state),
+             cat::DayOfLife(Birthday(c), LocalDay()));
+    h.love = c.settings.loveMeter;
+    h.loveValue = c.state.love;
+    h.loveText = engine::LoveLevelName(c.state.love);
+    ULONGLONG now = GetTickCount64();
+    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
+        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
+        swprintf(h.note, std::size(h.note), L"Has a bump, better in %d min", minutes);
+    }
+    return h;
+}
+
+// Where a pet's popup points: the top of the pet, below the hearts.
+int PetTop(const CatWindow& c) {
+    return c.windowPos.y + cat::kEffectHeadroom * c.scale;
+}
+
+// Right-clicking a toy: what to do with it.
+void ShowToyMenu(CatWindow& c, HWND toyWindow) {
+    engine::ToyKind kind = c.state.toy.kind;
+    PopupHeader head;
+    head.sprite = c.toy.renderedFrame >= 0 ? BaseFrame(c, c.toy.renderedFrame) : nullptr;
+    head.mirror = c.toy.renderedMirror;
+    PopupButton buttons[3];
+    int count = 0;
+    const wchar_t* name = c.settings.catName;
+    switch (kind) {
+        case engine::ToyKind::Yarn:
+            swprintf(head.title, std::size(head.title), L"Ball of yarn");
+            swprintf(head.line, std::size(head.line), L"%ls's favourite", name);
+            buttons[count++] = {1, L"Roll it", true, false, 0xFFE0607E, {}};
+            buttons[count++] = {2, L"Put it away", true, false, 0xFFC0B4BA, {}};
+            break;
+        case engine::ToyKind::Catnip:
+            swprintf(head.title, std::size(head.title), L"Catnip pouch");
+            swprintf(head.line, std::size(head.line), L"Smells amazing, apparently");
+            buttons[count++] = {1, L"Put it away", true, false, 0xFF6BBF59, {}};
+            break;
+        case engine::ToyKind::Gift:
+            swprintf(head.title, std::size(head.title), L"A present");
+            swprintf(head.line, std::size(head.line), L"From %ls, with love", name);
+            buttons[count++] = {1, L"Thank you!", true, false, 0xFFFF8FB8, {}};
+            break;
+        case engine::ToyKind::Laser:
+            swprintf(head.title, std::size(head.title), L"Laser pointer");
+            swprintf(head.line, std::size(head.line), L"Nobody ever catches it");
+            buttons[count++] = {1, L"Switch it off", true, false, 0xFFFF5A5A, {}};
+            break;
+        default:
+            return;  // a butterfly comes and goes as it likes
+    }
+    HideNameCard();
+    RECT cell;
+    GetWindowRect(toyWindow, &cell);
+    UINT id = RunPopup(toyWindow, cell.top + (cell.bottom - cell.top) / 2, c.dpi, head, buttons,
+                       count);
+    if (c.state.toy.kind != kind) {
+        return;  // gone meanwhile
+    }
+    ULONGLONG now = GetTickCount64();
+    if (id == 1) {
+        SetState(c, engine::OnToyClicked(c.state, c.world, now));
+    } else if (id == 2) {
+        SetState(c, engine::OnPutYarnAway(c.state, now));
+    }
+}
+
+// "Play with..." from the pet's popup: the laser and every piece of
+// furniture this pet uses.
 void ShowPlayWithMenu(CatWindow& c) {
-    HMENU menu = CreatePopupMenu();
-    if (!menu) {
-        return;
-    }
     constexpr UINT kLaserItem = 100;
+    PopupHeader head = PetHeader(c);
+    swprintf(head.line, std::size(head.line), L"What shall we play with?");
+    head.love = false;
+    head.note[0] = L'\0';
+    PopupButton buttons[12];
+    int count = 0;
     if (c.settings.laser) {
-        AppendMenu(menu, MF_STRING, kLaserItem, L"Laser pointer");
+        buttons[count++] = {kLaserItem, L"Laser pointer", true, false, 0xFFFF5A5A, {}};
     }
-    for (int i = 0; i < engine::kMaxSpots; i++) {
+    static constexpr uint32_t kDots[engine::kMaxSpots] = {
+        0xFFD6AA70, 0xFFFF8FB8, 0xFFF7B5CD, 0xFFC8A27A, 0xFF6BBF59, 0xFF8FD3E8,
+        0xFFB08560, 0xFF7CC4E0, 0xFFF2A65A, 0xFFB79CE8, 0xFFE0607E, 0xFFFFD166};
+    for (int i = 0; i < engine::kMaxSpots && count < (int)std::size(buttons); i++) {
         if (g_furniture[i].placed && g_furniture[i].visible &&
             engine::SpeciesUses(c.settings.species, (engine::SpotKind)i)) {
-            AppendMenu(menu, MF_STRING, 1 + i, kFurnitureInfo[i].name);
+            buttons[count++] = {(UINT)(1 + i), kFurnitureInfo[i].title, !g_furniture[i].fallen,
+                                c.state.spotId == i + 1, kDots[i], {}};
         }
     }
-    UINT id = RunMenu(c.hwnd, menu);
+    if (count == 0) {
+        return;
+    }
+    UINT id = RunPopup(c.hwnd, PetTop(c), c.dpi, head, buttons, count);
     if (id == kLaserItem) {
         c.world = BuildWorld(c, 0);
         SetState(c, engine::OnGiveLaser(c.state, c.world, GetTickCount64()));
@@ -16078,7 +17751,8 @@ void ShowMenu(CatWindow& c) {
         }
         buttons[count++] = b;
     }
-    UINT id = RunPopup(c, buttons, count);
+    HideNameCard();
+    UINT id = RunPopup(c.hwnd, PetTop(c), c.dpi, PetHeader(c), buttons, count);
     ULONGLONG now = GetTickCount64();
     switch (id) {
         case kMenuPet:
@@ -16122,7 +17796,7 @@ void ShowMenu(CatWindow& c) {
             OfferImport(c, false);
             break;
         case kMenuSettings:
-            OpenSettings(c);
+            OpenSettings(c, -1);
             break;
         case kMenuCatnip:
             GiveCatnip(c, now);
@@ -16131,65 +17805,6 @@ void ShowMenu(CatWindow& c) {
             ShowPlayWithMenu(c);
             break;
     }
-}
-
-// Tooltip text is built when it's about to show, so the mood is current.
-LRESULT OnNotify(CatWindow& c, NMHDR* header) {
-    if (header->hwndFrom != c.tooltip || header->code != TTN_GETDISPINFO) {
-        return 0;
-    }
-    auto* info = (NMTTDISPINFO*)header;
-    const wchar_t* mood = engine::MoodName(c.state);
-    const wchar_t* name = c.settings.catName[0] ? c.settings.catName : L"The cat";
-    wchar_t ageText[32];
-    _snwprintf(ageText, std::size(ageText) - 1, L"day %d",
-               cat::DayOfLife(Birthday(c), LocalDay()));
-    ageText[std::size(ageText) - 1] = L'\0';
-    wchar_t giftText[32] = L"";
-    if (c.state.gifts > 0) {
-        _snwprintf(giftText, std::size(giftText) - 1, L", %d %ls", c.state.gifts,
-                   c.state.gifts == 1 ? L"gift" : L"gifts");
-        giftText[std::size(giftText) - 1] = L'\0';
-    }
-    wchar_t extra[64] = L"";
-    ULONGLONG now = GetTickCount64();
-    if (c.settings.loveMeter) {
-        _snwprintf(extra, std::size(extra) - 1, L"\nYou two: %ls",
-                   engine::LoveLevelName(c.state.love));
-    }
-    if (c.settings.bumps && engine::IsHurt(c.state, now)) {
-        size_t used = wcslen(extra);
-        int minutes = (int)((c.state.hurtUntilMs - now) / 60000) + 1;
-        _snwprintf(extra + used, std::size(extra) - 1 - used,
-                   L"\nHas a bump, better in %d min", minutes);
-    }
-    extra[std::size(extra) - 1] = L'\0';
-    _snwprintf(c.tooltipText, std::size(c.tooltipText) - 1, L"%ls is %ls (%ls%ls)%ls", name,
-               mood, ageText, giftText, extra);
-    c.tooltipText[std::size(c.tooltipText) - 1] = L'\0';
-    info->lpszText = c.tooltipText;
-    return 0;
-}
-
-void CreateTooltip(CatWindow& c, HINSTANCE instance) {
-    INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_WIN95_CLASSES};
-    InitCommonControlsEx(&icc);
-    c.tooltip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, nullptr,
-                               WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP, 0, 0, 0, 0,
-                               c.hwnd, nullptr, instance, nullptr);
-    if (!c.tooltip) {
-        Wh_Log(L"Tooltip creation failed: %u", GetLastError());
-        return;
-    }
-    TOOLINFO tool = {};
-    tool.cbSize = sizeof(tool);
-    tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
-    tool.hwnd = c.hwnd;
-    tool.uId = (UINT_PTR)c.hwnd;
-    tool.lpszText = LPSTR_TEXTCALLBACK;
-    SendMessage(c.tooltip, TTM_ADDTOOL, 0, (LPARAM)&tool);
-    // Lets the text go over several lines.
-    SendMessage(c.tooltip, TTM_SETMAXTIPWIDTH, 0, 400);
 }
 
 // Each window keeps a pointer to its cat, set when the window is created.
@@ -16219,8 +17834,6 @@ LRESULT CALLBACK CatWndProc(HWND hwnd, UINT msg, WPARAM wParam,
         return 0;
     }
     switch (msg) {
-        case WM_NOTIFY:
-            return OnNotify(c, (NMHDR*)lParam);
         case WM_WTSSESSION_CHANGE:
             OnSessionChange(c, wParam);
             return 0;
@@ -16394,7 +18007,6 @@ bool CreateCatWindow(CatWindow& c, HINSTANCE instance) {
     if (!WTSRegisterSessionNotification(c.hwnd, NOTIFY_FOR_THIS_SESSION)) {
         Wh_Log(L"WTSRegisterSessionNotification failed: %u", GetLastError());
     }
-    CreateTooltip(c, instance);
     SetTimer(c.hwnd, kSaveTimerId, kSaveIntervalMs, nullptr);
     if (c.index == 0) {
         PostMessage(c.hwnd, WM_APP_OFFER_IMPORT, 0, 0);
@@ -16461,11 +18073,18 @@ void ReloadAllSettings() {
     }
     for (int i = 0; i < g_petCount; i++) {
         CatWindow& c = *g_pets[i];
+        Settings old = c.settings;
         c.settings = now.settings[i];
-        if (!c.settings.sounds) {
-            StopSounds(c);
+        bool newVoice = c.settings.species != old.species ||
+                        wcscmp(c.settings.catName, old.catName) != 0;
+        if (newVoice) {
+            c.voiceReady = false;  // a new name or animal, a new voice
+            c.purr = nullptr;
         }
-        BuildSounds(c);
+        if (newVoice || !c.settings.sounds || !c.settings.purrSound || !c.settings.noises ||
+            c.settings.soundVolume != old.soundVolume) {
+            StopSounds(c);  // loops pick up the change the next time they start
+        }
         ApplyGhostStyle(c);
         c.scale = 0;  // force bitmap rebuild in case size changed
     }
@@ -16473,12 +18092,13 @@ void ReloadAllSettings() {
 }
 
 void FreePets() {
+    HideNameCard();  // it may point at one of them
     for (int i = 0; i < g_petCount; i++) {
         CatWindow* c = g_pets[i];
         if (!c) {
             continue;
         }
-        ForceStopSounds(*c);  // before the buffers it plays from are freed
+        StopSounds(*c);
         FreeSurface(c->surface);
         FreeSurface(c->toy.surface);
         delete c;
@@ -16512,7 +18132,6 @@ bool SpawnPets(HWND taskbar, HINSTANCE instance, UINT taskbarCreatedMsg) {
         }
         c->state = LoadCat(*c, now);
         LoadLifeEvents(*c);
-        BuildSounds(*c);
         g_pets[g_petCount++] = c;
         if (!CreateCatWindow(*c, instance)) {
             break;
@@ -16563,6 +18182,14 @@ DWORD WINAPI CatThread(LPVOID) {
         Wh_Log(L"RegisterClassEx (popup) failed: %u", GetLastError());
     }
 
+    WNDCLASSEX cardClass = {sizeof(cardClass)};
+    cardClass.lpfnWndProc = DefWindowProc;
+    cardClass.hInstance = instance;
+    cardClass.lpszClassName = kCardWindowClass;
+    if (!RegisterClassEx(&cardClass)) {
+        Wh_Log(L"RegisterClassEx (card) failed: %u", GetLastError());
+    }
+
     WNDCLASSEX settingsClass = {sizeof(settingsClass)};
     settingsClass.lpfnWndProc = SettingsWndProc;
     settingsClass.hInstance = instance;
@@ -16585,10 +18212,12 @@ DWORD WINAPI CatThread(LPVOID) {
         Wh_Log(L"Sprite data is malformed (base colours)");
     }
 
+    MigrateSettings();
     UINT taskbarCreatedMsg = RegisterWindowMessage(L"TaskbarCreated");
     // Started only now: from here on every way out of this thread goes
     // through StopAudioWatcher(), so the audio thread can't outlive the mod.
     StartAudioWatcher();
+    audio::Start();
     constexpr int kMaxSpawnTries = 5;
     constexpr DWORD kSpawnRetryMs = 3000;
     int failedSpawns = 0;
@@ -16638,6 +18267,16 @@ DWORD WINAPI CatThread(LPVOID) {
         DestroyWindow(g_settingsWindow.hwnd);
     }
     StopAudioWatcher();
+    audio::Stop();
+    for (auto& loop : g_loops) {
+        loop = nullptr;
+    }
+    if (g_card.hwnd) {
+        DestroyWindow(g_card.hwnd);
+        g_card.hwnd = nullptr;
+    }
+    FreeSurface(g_card.surface);
+    UnregisterClass(kCardWindowClass, instance);
     UnregisterClass(kSettingsWindowClass, instance);
     UnregisterClass(kWindowClass, instance);
     UnregisterClass(kToyWindowClass, instance);
