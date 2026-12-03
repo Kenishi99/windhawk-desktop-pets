@@ -151,18 +151,18 @@ drop the pet onto it.
 
 Furniture and toys stand still, and on an OLED screen something that sits
 on the same pixels for hours can leave a ghost. So they don't sit still
-for long (settings, page "Look"). Pick little shifts of a few pixels now
-and then, a slow drift, or let the pets push things about with their
-noses. You choose how far things may wander from where you put them and
+for long (settings, page "Look", any mix you like): little shifts now and
+then, a slow drift, the pets pushing things about with their noses, and
+now and then one knocking something over. You choose how far things may
+wander from where you put them, from a pixel or two to a good way off, and
 how often they shift. A long sleeper also shifts a pixel or two in its
 sleep. When you're away from the PC for two minutes, the furniture and
-toys can fade or hide, and the pets too if you like.
+toys can fade or hide, and the pets too, each on its own.
 
-And now and then a cat swipes something right over (a fox, raccoon or
-ferret might too, a dog only by accident), and jumps at the crash it made
-itself. Somebody sets it up again a bit later, with a nudge of the nose.
-Click it to set it up yourself, or switch it off under "Knocking things
-over".
+When something gets knocked over, it's mostly a cat that swiped it (a fox,
+raccoon or ferret might too, a dog only by accident), and it jumps at the
+crash it made itself. Somebody sets it up again a bit later, with a nudge
+of the nose, or click it to set it up yourself.
 
 ---
 

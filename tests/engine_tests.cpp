@@ -2678,7 +2678,7 @@ static void TestFurnitureMischief() {
     }
     CHECK(!engine::CanTipOver(engine::SpotKind::Tree) && !engine::CanTipOver(engine::SpotKind::Bed));
     // The "pets push things" care mode: little nudges with the nose.
-    w.careMode = 3;
+    w.careMode = engine::kCarePets;
     int nudges = 0;
     for (uint32_t seed = 1; seed < 400; seed++) {
         CatState p = CatWith({80, 60, 50}, seed, 100);

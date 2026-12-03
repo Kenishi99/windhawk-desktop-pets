@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.25.0
+// @version         0.25.1
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -167,18 +167,18 @@ drop the pet onto it.
 
 Furniture and toys stand still, and on an OLED screen something that sits
 on the same pixels for hours can leave a ghost. So they don't sit still
-for long (settings, page "Look"). Pick little shifts of a few pixels now
-and then, a slow drift, or let the pets push things about with their
-noses. You choose how far things may wander from where you put them and
+for long (settings, page "Look", any mix you like): little shifts now and
+then, a slow drift, the pets pushing things about with their noses, and
+now and then one knocking something over. You choose how far things may
+wander from where you put them, from a pixel or two to a good way off, and
 how often they shift. A long sleeper also shifts a pixel or two in its
 sleep. When you're away from the PC for two minutes, the furniture and
-toys can fade or hide, and the pets too if you like.
+toys can fade or hide, and the pets too, each on its own.
 
-And now and then a cat swipes something right over (a fox, raccoon or
-ferret might too, a dog only by accident), and jumps at the crash it made
-itself. Somebody sets it up again a bit later, with a nudge of the nose.
-Click it to set it up yourself, or switch it off under "Knocking things
-over".
+When something gets knocked over, it's mostly a cat that swiped it (a fox,
+raccoon or ferret might too, a dog only by accident), and it jumps at the
+crash it made itself. Somebody sets it up again a bit later, with a nudge
+of the nose, or click it to set it up yourself.
 
 ---
 
@@ -379,32 +379,34 @@ taskbar is hidden". Empty taskbar space stays click-through.
 - opacity: 100
   $name: Opacity (%)
   $description: 20 to 100. Lower it to see the taskbar through the pets
-- careMode: shift
-  $name: Screen care (OLED)
-  $description: Keeps the furniture and toys from standing on the same pixels for hours
-  $options:
-  - "off": "Off"
-  - shift: Little shifts now and then
-  - drift: A slow, steady drift
-  - pets: The pets push things about
+- careMoves:
+  - shift: true
+    $name: Little shifts now and then
+  - drift: false
+    $name: A slow, steady drift
+  - pets: true
+    $name: The pets push things about
+  - knock: true
+    $name: Now and then one knocks something over (and they set it up again)
+  $name: "Screen care (OLED): keep things moving"
+  $description: Pick any mix. Keeps the furniture and toys from sitting on the same pixels for hours
 - careDistance: 4
   $name: "Screen care: how far (px)"
-  $description: 1 to 12, how far things may wander from where you put them
+  $description: 1 to 40, how far things may wander from where you put them (a little or a lot)
 - careMinutes: 5
   $name: "Screen care: how often (minutes)"
   $description: 1 to 30, for the little shifts
-- awayCare: fadeThings
-  $name: When you're away
-  $description: After two minutes without mouse or keyboard
-  $options:
-  - stay: Leave everything as it is
-  - fadeThings: Fade the furniture and toys
-  - fadeAll: Fade everything, pets too
-  - hideThings: Hide the furniture and toys
-  - hideAll: Hide everything, pets too
-- knockOver: true
-  $name: Knocking things over
-  $description: Now and then a pet swipes something over. They set it up again themselves
+- awayCare:
+  - fadeThings: true
+    $name: Fade the furniture and toys
+  - fadePets: false
+    $name: Fade the pets
+  - hideThings: false
+    $name: Hide the furniture and toys
+  - hidePets: false
+    $name: Hide the pets
+  $name: "Screen care (OLED): when you're away"
+  $description: After two minutes without mouse or keyboard. Hiding beats fading
 - activityLevel: normal
   $name: Activity level
   $options:
@@ -4730,7 +4732,7 @@ struct World {
     bool useFurniture = true;  // on their own, not just when you send them
     bool boxGame = true;       // hide and seek in the box
     bool treeBall = true;      // swiping at the ball on the cat tree
-    int careMode = 0;          // screen care: 0 off, 1 shifts, 2 drift, 3 the pets push things
+    int careMode = 0;          // screen care, CareMoves bits: shifts, drift, the pets push things
     bool knockOver = false;    // now and then one knocks a piece over (and sets it up again)
     bool fetch = true;         // dogs bring the yarn back
     int myId = 0;              // this pet's id, as friends see it
@@ -7192,6 +7194,9 @@ inline CatState UseSpot(CatState s, const Spot& spot, const World& w, uint64_t n
 // Off to it. When you sent it, it might say no (shy, or still cross).
 enum FiddleKind { kFiddleNone, kFiddleNudge, kFiddleKnock, kFiddleTidy };
 
+// Screen care, any mix of these (World::careMode).
+enum CareMoves { kCareShift = 1, kCareDrift = 2, kCarePets = 4, kCareKnock = 8 };
+
 inline CatState StartFiddle(CatState s, const World& w, uint64_t now, const Spot& spot,
                             int kind);
 
@@ -8095,7 +8100,7 @@ inline CatState ChooseNext(CatState s, const World& w, uint64_t now) {
                                         now >= s.knockCooldownUntilMs
                                     ? FiddleTarget(s, w, kFiddleKnock)
                                     : nullptr;
-            const Spot* nudge = w.careMode == 3 ? FiddleTarget(s, w, kFiddleNudge) : nullptr;
+            const Spot* nudge = w.careMode & kCarePets ? FiddleTarget(s, w, kFiddleNudge) : nullptr;
             if (knock && nudge) {
                 s.rng = NextRandom(s.rng);
                 nudge = s.rng % 100 < 25 ? nullptr : nudge;
@@ -10249,11 +10254,10 @@ struct Settings {
     bool scratchEdges;
     // Added with the settings window.
     int opacity;  // percent
-    int careMode;      // engine World::careMode
+    int careMode;      // engine::CareMoves bits
     int careDistance;  // logical px
     int careMinutes;
-    int awayCare;      // AwayCare
-    bool knockOver;
+    int awayCare;      // AwayCare bits
     bool showTooltip;
     bool showHearts;
     bool showZzz;
@@ -10348,11 +10352,10 @@ constexpr Settings kDefaultSettings = {
     .rideWindows = true,
     .scratchEdges = true,
     .opacity = 100,
-    .careMode = 1,
+    .careMode = 1 | 4 | 8,
     .careDistance = 4,
     .careMinutes = 5,
     .awayCare = 1,
-    .knockOver = true,
     .showTooltip = true,
     .showHearts = true,
     .showZzz = true,
@@ -10606,13 +10609,12 @@ constexpr Choice kHiddenTaskbarChoices[] = {
     {L"bottom", L"Everyone, at the bottom"},
 };
 constexpr Choice kCareChoices[] = {
-    {L"off", L"Off"}, {L"shift", L"Little shifts"}, {L"drift", L"Slow drift"},
-    {L"pets", L"The pets push things"},
+    {L"shift", L"Little shifts"}, {L"drift", L"Slow drift"}, {L"pets", L"Pets push things"},
+    {L"knock", L"Knocking over"},
 };
 constexpr Choice kAwayChoices[] = {
-    {L"stay", L"Leave it all"}, {L"fadeThings", L"Fade furniture & toys"},
-    {L"fadeAll", L"Fade everything"}, {L"hideThings", L"Hide furniture & toys"},
-    {L"hideAll", L"Hide everything"},
+    {L"fadeThings", L"Fade things"}, {L"fadePets", L"Fade pets"},
+    {L"hideThings", L"Hide things"}, {L"hidePets", L"Hide pets"},
 };
 constexpr Choice kZoneChoices[] = {
     {L"avoidTray", L"Not over the tray"}, {L"whole", L"Whole taskbar"},
@@ -10620,6 +10622,8 @@ constexpr Choice kZoneChoices[] = {
 };
 
 using S = Settings;
+
+constexpr int kCareMaxPx = 40;  // sprite px: "how far" goes from a nudge to a good way off
 
 constexpr Option kOptions[] = {
     Heading(kPageLook, L"Size and look"),
@@ -10632,14 +10636,15 @@ constexpr Option kOptions[] = {
     Toggle(kPageLook, L"ghost", &S::ghost, L"Ghost mode",
            L"Clicks go straight through them to the taskbar"),
     Heading(kPageLook, L"Screen care (OLED)"),
-    Pick(kPageLook, L"careMode", &S::careMode, L"Keep things moving",
-         L"So nothing sits on the same pixels for hours", kCareChoices),
+    PickSome(kPageLook, L"careMoves", &S::careMode, L"Keep things moving",
+             L"Any mix, so nothing sits on the same pixels for hours", kCareChoices),
     Number(kPageLook, L"careDistance", &S::careDistance, L"How far",
-           L"From where you put them", 1, 12, 1, L"px"),
+           L"From where you put them, a little or a lot", 1, kCareMaxPx, 1, L"px"),
     Number(kPageLook, L"careMinutes", &S::careMinutes, L"How often", L"For the little shifts",
-           1, 30, 1, L"min", L"careMode", 1),
-    Pick(kPageLook, L"awayCare", &S::awayCare, L"When you're away",
-         L"After two minutes without mouse or keyboard", kAwayChoices),
+           1, 30, 1, L"min"),
+    PickSome(kPageLook, L"awayCare", &S::awayCare, L"When you're away",
+             L"After 2 minutes without mouse or keyboard",
+             kAwayChoices),
     Heading(kPageLook, L"Little extras"),
     Toggle(kPageLook, L"showEffects", &S::showEffects, L"Hearts, Zzz and friends",
            L"The little things floating above their heads"),
@@ -10793,8 +10798,6 @@ constexpr Option kOptions[] = {
            L"Ducks down, peeks over the edge, pops up", L"furnBox"),
     Toggle(kPageFurniture, L"treeBall", &S::treeBall, L"Swiping at the ball",
            L"The one dangling off the cat tree", L"furnTree"),
-    Toggle(kPageFurniture, L"knockOver", &S::knockOver, L"Knocking things over",
-           L"Now and then one goes over. They set it up again"),
     Heading(kPageToys, L"Sounds"),
     Toggle(kPageToys, L"sounds", &S::sounds, L"Sounds",
            L"Quiet during Do Not Disturb and fullscreen apps"),
@@ -12308,6 +12311,9 @@ struct FurnitureWindow {
     // it's heading, in sprite px.
     double careDx = 0;
     double careTo = 0;
+    double careShift = 0;  // its share from the little shifts,
+    double careDrift = 0;  // the slow drift
+    double carePets = 0;   // and the pets' nudges
     double driftMs = 0;
     ULONGLONG careNextMs = 0;
     // Knocked over by a pet, and which way it went.
@@ -12403,11 +12409,12 @@ int LocalHour();
 // pixels now and then, drift slowly, or the pets push them about. When
 // nobody's at the PC they can fade or hide too.
 
-enum AwayCare { kAwayStay, kAwayFadeThings, kAwayFadeAll, kAwayHideThings, kAwayHideAll };
+enum AwayCare { kAwayFadeThings = 1, kAwayFadePets = 2, kAwayHideThings = 4, kAwayHidePets = 8 };
 
 uint32_t UserIdleSeconds();
 
 constexpr uint32_t kAwayCareSeconds = 120;
+
 constexpr int kAwayFadePercent = 35;
 constexpr double kCareSlidePerSecond = 3.0;  // sprite px, for the little shifts
 constexpr ULONGLONG kFallenMaxMs = 30 * 60000;  // nobody set it up: it rights itself
@@ -12420,12 +12427,11 @@ bool UserAwayForCare() {
 
 // How the away setting applies right now: things and pets, faded or gone.
 bool AwayHides(const Settings& set, bool pets) {
-    return UserAwayForCare() &&
-           (set.awayCare == kAwayHideAll || (!pets && set.awayCare == kAwayHideThings));
+    return (set.awayCare & (pets ? kAwayHidePets : kAwayHideThings)) && UserAwayForCare();
 }
 
 BYTE AwayAlpha(const Settings& set, bool pets, BYTE alpha) {
-    bool fade = set.awayCare == kAwayFadeAll || (!pets && set.awayCare == kAwayFadeThings);
+    bool fade = set.awayCare & (pets ? kAwayFadePets : kAwayFadeThings);
     return fade && UserAwayForCare() ? (BYTE)(alpha * kAwayFadePercent / 100) : alpha;
 }
 
@@ -12440,43 +12446,44 @@ bool FurnitureInUse(int i) {
 }
 
 void UpdateCare(FurnitureWindow& f, int i, const Settings& set, ULONGLONG now, double dt) {
-    double range = ClampInt(set.careDistance, 1, 12);
+    double range = ClampInt(set.careDistance, 1, prefs::kCareMaxPx);
     bool busy = FurnitureInUse(i) || f.dragging;
-    switch (set.careMode) {
-        case 1:  // little shifts now and then
-            if (!busy && now >= f.careNextMs) {
-                ULONGLONG every = (ULONGLONG)ClampInt(set.careMinutes, 1, 30) * 60000;
-                uint32_t dice = (uint32_t)(now / 997 + i * 7919) * 2654435761u;
-                if (f.careNextMs != 0) {
-                    int to = (int)(dice % (uint32_t)(2 * range + 1)) - (int)range;
-                    f.careTo = to == (int)f.careTo ? -to : to;
-                }
-                f.careNextMs = now + every * (80 + dice % 41) / 100;
-            }
-            break;
-        case 2:  // a slow drift, each piece on its own beat
-            if (!busy) {
-                f.driftMs += dt * 1000.0;
-                double period = 18.0 * 60000 + i * 97000.0;
-                f.careTo = range * sin(6.283185307179586 * f.driftMs / period + i * 1.7);
-            }
-            break;
-        case 3:  // the pets push things: careTo moves when one gives it a nudge
-            f.careTo = std::clamp(f.careTo, -range, range);
-            break;
-        default:
-            f.careTo = 0;
-            break;
+    int moves = set.careMode;
+    // Each kind of moving has its own share; together they stay in range.
+    if (!(moves & engine::kCareShift)) {
+        f.careShift = 0;
+    } else if (!busy && now >= f.careNextMs) {
+        // Little shifts now and then.
+        ULONGLONG every = (ULONGLONG)ClampInt(set.careMinutes, 1, 30) * 60000;
+        uint32_t dice = (uint32_t)(now / 997 + i * 7919) * 2654435761u;
+        if (f.careNextMs != 0) {
+            int to = (int)(dice % (uint32_t)(2 * range + 1)) - (int)range;
+            f.careShift = to == (int)f.careShift ? -to : to;
+        }
+        f.careNextMs = now + every * (80 + dice % 41) / 100;
     }
-    if (busy && set.careMode != 3) {
+    if (!(moves & engine::kCareDrift)) {
+        f.careDrift = 0;
+    } else if (!busy) {
+        // A slow drift, each piece on its own beat.
+        f.driftMs += dt * 1000.0;
+        double period = 18.0 * 60000 + i * 97000.0;
+        f.careDrift = range * sin(6.283185307179586 * f.driftMs / period + i * 1.7);
+    }
+    if (!(moves & engine::kCarePets)) {
+        f.carePets = 0;  // what the pets pushed about goes back
+    }
+    f.carePets = std::clamp(f.carePets, -range, range);
+    f.careTo = std::clamp(f.careShift + f.careDrift + f.carePets, -range, range);
+    if (f.fallen && (!(moves & engine::kCareKnock) || now - f.fallenAtMs > kFallenMaxMs)) {
+        f.fallen = false;
+    }
+    if (busy && !(moves & engine::kCarePets)) {
         return;  // never slides out from under a pet
     }
     double step = kCareSlidePerSecond * dt;
     double gap = f.careTo - f.careDx;
     f.careDx = fabs(gap) <= step ? f.careTo : f.careDx + (gap > 0 ? step : -step);
-    if (f.fallen && (!set.knockOver || now - f.fallenAtMs > kFallenMaxMs)) {
-        f.fallen = false;
-    }
 }
 
 // A pet did something to a piece of furniture.
@@ -12487,14 +12494,17 @@ void ApplyFurnitureMove(const CatWindow& c, ULONGLONG now) {
         return;
     }
     FurnitureWindow& f = g_furniture[i];
-    double range = ClampInt(c.settings.careDistance, 1, 12);
+    double range = ClampInt(c.settings.careDistance, 1, prefs::kCareMaxPx);
     switch (s.movedKind) {
         case engine::kFiddleNudge:
-            f.careTo = std::clamp(f.careTo + s.movedDir * (1.5 + (now % 3) * 0.5), -range, range);
+            // A push is a fair share of how far things may go.
+            f.carePets = std::clamp(
+                f.carePets + s.movedDir * std::max(1.5, range * (0.25 + (now % 3) * 0.1)), -range,
+                range);
             Wh_Log(L"Nudged %ls", kFurnitureInfo[i].key);
             break;
         case engine::kFiddleKnock:
-            if (c.settings.knockOver && engine::CanTipOver((engine::SpotKind)i)) {
+            if ((c.settings.careMode & engine::kCareKnock) && engine::CanTipOver((engine::SpotKind)i)) {
                 f.fallen = true;
                 f.fallDir = s.movedDir;
                 f.fallenAtMs = now;
@@ -13411,8 +13421,8 @@ engine::World BuildWorld(CatWindow& c, double dt) {
     w.useFurniture = set.useFurniture;
     w.boxGame = set.boxGame;
     w.treeBall = set.treeBall;
-    w.careMode = ClampInt(set.careMode, 0, 3);
-    w.knockOver = set.knockOver;
+    w.careMode = set.careMode & 7;
+    w.knockOver = (set.careMode & engine::kCareKnock) != 0;
     w.fetch = set.fetch;
     FillSpots(w, c);
     w.friendCount = 0;
@@ -13702,16 +13712,18 @@ LONG GiftCareOffset(const CatWindow& c, ULONGLONG now) {
     if (set.careMode == 0) {
         return 0;
     }
-    int range = ClampInt(set.careDistance, 1, 12);
-    double dx;
-    if (set.careMode == 2) {
-        dx = range * sin(6.283185307179586 * (double)now / (17.0 * 60000) + c.index);
-    } else {
+    int range = ClampInt(set.careDistance, 1, prefs::kCareMaxPx);
+    double dx = 0;
+    if (set.careMode & engine::kCareDrift) {
+        dx += range * sin(6.283185307179586 * (double)now / (17.0 * 60000) + c.index);
+    }
+    if (set.careMode & (engine::kCareShift | engine::kCarePets)) {
+        // The pets don't push presents about, so that one shifts by itself.
         ULONGLONG every = (ULONGLONG)ClampInt(set.careMinutes, 1, 30) * 60000;
         uint32_t dice = (uint32_t)(now / every + c.index * 31) * 2654435761u;
-        dx = (int)((dice >> 8) % (uint32_t)(2 * range + 1)) - range;
+        dx += (int)((dice >> 8) % (uint32_t)(2 * range + 1)) - range;
     }
-    return (LONG)llround(dx) * c.scale;
+    return (LONG)llround(std::clamp(dx, (double)-range, (double)range)) * c.scale;
 }
 
 // Draws the toy (if any) into its own window, a 32x32 cell like the cat's.
@@ -15971,7 +15983,7 @@ LRESULT CALLBACK FurnitureWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             LONG dx = cursor.x - f.downCursor.x;
             if (!f.dragging && (dx > 3 || dx < -3)) {
                 f.dragging = true;
-                f.careDx = f.careTo = 0;  // where you put it is the new home
+                f.careDx = f.careTo = f.careShift = f.careDrift = f.carePets = 0;  // its new home
             }
             if (f.dragging) {
                 const RECT& tb = g_pets[0]->taskbarRect;
