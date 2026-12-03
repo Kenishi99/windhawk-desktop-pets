@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.26.1
+// @version         0.26.2
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -12513,6 +12513,7 @@ struct CatWindow {
     ULONGLONG lastCallAt = 0;
     ULONGLONG soundCheckAt = 0;
     // A call waiting for the pet to get into position (sit up first, say).
+    bool importPending = false;  // the first-start offer, once it's shown
     int pendingMood = -1;
     float pendingLevel = 1;
     ULONGLONG pendingAt = 0;
@@ -13379,53 +13380,6 @@ void ApplyImport(CatWindow& c, const migrate::CatSave& r) {
         std::vector<prefs::PetDef> pets = EffectivePets();
         wcscpy(c.settings.catName, pets[0].name);
     }
-}
-
-// Shows what would change and only imports after a yes. quiet = the
-// automatic offer on first start, which says nothing when there's nothing.
-void OfferImport(CatWindow& c, bool quiet, HWND owner) {
-    if (!owner) {
-        owner = c.hwnd;
-    }
-    migrate::CatSave old;
-    int oldBirthday = 0;
-    if (!ReadOldSave(&old, &oldBirthday)) {
-        if (!quiet) {
-            MessageBox(owner, L"There's no Taskbar Cat save on this PC.", L"Desktop Pets",
-                       MB_OK | MB_ICONINFORMATION);
-        }
-        return;
-    }
-    migrate::Plan plan = migrate::PlanImport(OurSave(c), old, oldBirthday);
-    if (plan.changeCount == 0) {
-        if (!quiet) {
-            MessageBox(owner,
-                       L"Everything from Taskbar Cat is already here, nothing to bring over.",
-                       L"Desktop Pets", MB_OK | MB_ICONINFORMATION);
-        }
-        return;
-    }
-    const wchar_t* who = old.name[0] ? old.name : L"your cat";
-    wchar_t text[2048];
-    swprintf(text, std::size(text),
-             L"Bring %ls over from Taskbar Cat?\n\nThis is what changes:\n", who);
-    for (int i = 0; i < plan.changeCount; i++) {
-        wchar_t line[256];
-        DescribeChange(plan, plan.changes[i], line, std::size(line));
-        size_t len = wcslen(text);
-        swprintf(text + len, std::size(text) - len, L"%ls\n", line);
-    }
-    size_t len = wcslen(text);
-    swprintf(text + len, std::size(text) - len,
-             L"\nNothing gets deleted, the older birthday and the higher gift count are kept. "
-             L"Taskbar Cat itself stays exactly as it is, and you can do this again any time "
-             L"from the right-click menu.");
-    if (MessageBox(owner, text, L"Desktop Pets", MB_YESNO | MB_ICONQUESTION) != IDYES) {
-        return;
-    }
-    ApplyImport(c, plan.result);
-    c.state = engine::StartPurr(c.state, GetTickCount64(), 3000);
-    Wh_Log(L"Imported from Taskbar Cat (%d changes)", plan.changeCount);
 }
 
 // Explorer can run as several processes (separate folder windows). Only the
@@ -15304,6 +15258,10 @@ void TickPet(CatWindow& c) {
 void Tick(CatWindow& c) {
     TickPet(c);
     ULONGLONG now = GetTickCount64();
+    if (c.importPending && c.visible && c.scale > 0) {
+        c.importPending = false;
+        PostMessage(c.hwnd, WM_APP_OFFER_IMPORT, 1, 0);
+    }
     if (c.pendingMood >= 0 && now >= c.pendingAt) {
         if (c.state.activity == c.pendingFor && MayMakeNoise(c)) {
             PlayCall(c, (sound::Mood)c.pendingMood, c.pendingLevel);
@@ -15506,6 +15464,7 @@ struct PopupHeader {
     bool love = false;      // the love bar, pets only
     double loveValue = 0;
     const wchar_t* loveText = L"";
+    const wchar_t* body = nullptr;  // more to say, wrapped under the header
 };
 
 struct Popup {
@@ -15519,6 +15478,7 @@ struct Popup {
     int width = 0, height = 0;
     int tailX = 0;     // where the tail points, in popup pixels
     bool tailDown = true;
+    RECT body = {};    // where header.body goes
     Surface surface;
     float k = 1.0f;    // dpi factor
 };
@@ -15738,6 +15698,9 @@ void PaintPopup(Popup& p) {
              y0 + cell + (int)lround(22 * k)};
         InkText(ink, head.note, r, small, RGB(190, 120, 80), DT_LEFT | DT_SINGLELINE);
     }
+    if (head.body && head.body[0]) {
+        InkText(ink, head.body, p.body, small, RGB(122, 96, 106), DT_LEFT | DT_WORDBREAK);
+    }
     for (int i = 0; i < p.count; i++) {
         const PopupButton& b = p.buttons[i];
         RECT tr = b.rect;
@@ -15865,10 +15828,24 @@ UINT RunPopup(HWND anchor, int anchorTop, UINT dpi, const PopupHeader& header,
     if (header.love && header.note[0]) {
         headerH += (int)lround(20 * k);  // the note goes under the portrait
     }
+    int bodyH = 0;
+    if (header.body && header.body[0]) {
+        width = std::max(width, (int)lround(360 * k));
+        RECT calc = {0, 0, width - 2 * pad, 0};
+        if (HDC measure = CreateCompatibleDC(nullptr)) {
+            HFONT font = PopupFont(k, 12, false);
+            HGDIOBJ old = SelectObject(measure, font);
+            DrawText(measure, header.body, -1, &calc, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+            SelectObject(measure, old);
+            DeleteObject(font);
+            DeleteDC(measure);
+        }
+        bodyH = (int)(calc.bottom - calc.top) + (int)lround(10 * k);
+    }
     int buttonH = (int)lround(32 * k), gap = (int)lround(6 * k);
     int columnW = (width - 2 * pad - gap) / 2;
     int rows = (p.count + 1) / 2;
-    int height = headerH + rows * (buttonH + gap) + pad + tail;
+    int height = headerH + bodyH + rows * (buttonH + gap) + pad + tail;
 
     // Above it when there's room (the taskbar is usually at the bottom).
     RECT pet;
@@ -15887,11 +15864,13 @@ UINT RunPopup(HWND anchor, int anchorTop, UINT dpi, const PopupHeader& header,
     p.height = height;
 
     int bodyTop = p.tailDown ? 0 : tail;
+    p.body = {pad, bodyTop + headerH - (int)lround(4 * k), width - pad,
+              bodyTop + headerH + bodyH};
     for (int i = 0; i < p.count; i++) {
         PopupButton b = buttons[i];
         int col = i % 2, row = i / 2;
         int bx = pad + col * (columnW + gap);
-        int by = bodyTop + headerH + row * (buttonH + gap);
+        int by = bodyTop + headerH + bodyH + row * (buttonH + gap);
         // An odd one out at the end gets the whole row.
         bool alone = i == p.count - 1 && col == 0;
         b.rect = {bx, by, alone ? width - pad : bx + columnW, by + buttonH};
@@ -16179,7 +16158,7 @@ void UpdateNameCard(CatWindow& c, ULONGLONG now) {
 // StorePets) and wins until the setting gets changed in Windhawk again.
 
 void ReloadAllSettings();
-void OfferImport(CatWindow& c, bool quiet, HWND owner = nullptr);
+void OfferImport(CatWindow& c, bool quiet);
 void OpenSettings(CatWindow& from, int page);
 
 constexpr wchar_t kSettingsWindowClass[] = L"WindhawkDesktopPetsSettings";
@@ -16230,6 +16209,8 @@ struct SettingsWindow {
     int dragValue = 0;
     int confirmRemove = -1;  // "Move out" clicked once for this pet, waiting for the second
     bool confirmReset = false;
+    wchar_t notice[96] = {};  // a short word on the pets page, instead of a message box
+    ULONGLONG noticeAt = 0;
     HICON bigIcon = nullptr, smallIcon = nullptr;
 };
 
@@ -16555,9 +16536,11 @@ void CommitEdit(SettingsWindow& sw, int pet, bool birthday) {
         }
         for (int i = 0; i < (int)sw.pets.size(); i++) {
             if (i != pet && wcscmp(sw.pets[i].name, start) == 0) {
-                MessageBox(sw.hwnd, L"Another pet already has that name.", L"Desktop Pets",
-                           MB_OK | MB_ICONINFORMATION);
+                swprintf(sw.notice, std::size(sw.notice),
+                         L"%ls is already taken, every pet needs its own name.", start);
+                sw.noticeAt = GetTickCount64();
                 FillEdits(sw);
+                InvalidateRect(sw.hwnd, nullptr, FALSE);
                 return;
             }
         }
@@ -16952,7 +16935,11 @@ void PaintTexts(SettingsWindow& sw) {
              room ? kInk : kFaded, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
         Box note = {L.addPet.r + (int)lround(16 * k), L.addPet.t, L.content.r - (int)lround(32 * k),
                     L.addPet.b};
-        Text(sw, L"Names save with Enter. Add one back by name and it remembers everything.", note, f.help, kMuted, one);
+        bool notice = sw.notice[0] && GetTickCount64() - sw.noticeAt < 8000;
+        Text(sw,
+             notice ? sw.notice
+                    : L"Names save with Enter. Add one back by name and it remembers everything.",
+             note, f.help, notice ? kAccent : kMuted, one);
     }
     if (sw.page == prefs::kPageAbout) {
         Box t = Inset(L.aboutText, (int)lround(20 * k));
@@ -17101,7 +17088,7 @@ void OnSettingsClick(SettingsWindow& sw, int x, int y) {
             break;
         case Hit::Import:
             if (g_petCount > 0 && g_pets[0] && g_pets[0]->hwnd) {
-                OfferImport(*g_pets[0], false, sw.hwnd);  // modal to this window
+                OfferImport(*g_pets[0], false);  // asks over the pet
                 RefreshValues(sw);
                 FillEdits(sw);
                 InvalidateRect(sw.hwnd, nullptr, FALSE);
@@ -17596,6 +17583,60 @@ int PetTop(const CatWindow& c) {
     return c.windowPos.y + cat::kEffectHeadroom * c.scale;
 }
 
+// Shows what would change, in a bubble over the pet, and only imports
+// after a yes. quiet = the automatic offer on first start, which says
+// nothing when there's nothing.
+void OfferImport(CatWindow& c, bool quiet) {
+    migrate::CatSave old;
+    int oldBirthday = 0;
+    PopupHeader head = PetHeader(c);
+    head.love = false;
+    head.note[0] = L'\0';
+    swprintf(head.line, std::size(head.line), L"From Taskbar Cat");
+    if (!ReadOldSave(&old, &oldBirthday)) {
+        if (!quiet) {
+            swprintf(head.note, std::size(head.note), L"There's no Taskbar Cat save on this PC.");
+            PopupButton ok[] = {{1, L"Okay", true, false, 0xFFF2A7C3, {}}};
+            RunPopup(c.hwnd, PetTop(c), c.dpi, head, ok, 1);
+        }
+        return;
+    }
+    migrate::Plan plan = migrate::PlanImport(OurSave(c), old, oldBirthday);
+    if (plan.changeCount == 0) {
+        if (!quiet) {
+            swprintf(head.note, std::size(head.note), L"Everything from there is already here.");
+            PopupButton ok[] = {{1, L"Okay", true, false, 0xFFF2A7C3, {}}};
+            RunPopup(c.hwnd, PetTop(c), c.dpi, head, ok, 1);
+        }
+        return;
+    }
+    const wchar_t* who = old.name[0] ? old.name : L"your cat";
+    swprintf(head.title, std::size(head.title), L"Bring %ls over?", who);
+    swprintf(head.note, std::size(head.note), L"This is what changes:");
+    wchar_t text[2048] = {};
+    for (int i = 0; i < plan.changeCount; i++) {
+        wchar_t line[256];
+        DescribeChange(plan, plan.changes[i], line, std::size(line));
+        size_t len = wcslen(text);
+        swprintf(text + len, std::size(text) - len, L"\x2022  %ls\n", line);
+    }
+    size_t len = wcslen(text);
+    swprintf(text + len, std::size(text) - len,
+             L"\nNothing gets lost: the older birthday and the higher gift count are kept. "
+             L"Taskbar Cat stays exactly as it is, and you can do this again any time.");
+    head.body = text;
+    PopupButton buttons[] = {
+        {1, L"Bring it over", true, false, 0xFF8FD18A, {}},
+        {2, L"Not now", true, false, 0xFFD8CCD0, {}},
+    };
+    if (RunPopup(c.hwnd, PetTop(c), c.dpi, head, buttons, 2) != 1) {
+        return;
+    }
+    ApplyImport(c, plan.result);
+    c.state = engine::StartPurr(c.state, GetTickCount64(), 3000);
+    Wh_Log(L"Imported from Taskbar Cat (%d changes)", plan.changeCount);
+}
+
 // Right-clicking a toy: what to do with it.
 void ShowToyMenu(CatWindow& c, HWND toyWindow) {
     engine::ToyKind kind = c.state.toy.kind;
@@ -17958,8 +17999,11 @@ LRESULT CALLBACK CatWndProc(HWND hwnd, UINT msg, WPARAM wParam,
         case WM_MOUSEACTIVATE:
             return MA_NOACTIVATE;
         case WM_APP_OFFER_IMPORT:
-            // Asked once, the very first time. After that it's in the menu.
-            if (Wh_GetIntValue(L"importOffered", 0) == 0) {
+            // Asked once, the very first time, once the pet is out to ask
+            // in its bubble. After that it's in the menu.
+            if (wParam == 0) {
+                c.importPending = true;
+            } else if (Wh_GetIntValue(L"importOffered", 0) == 0) {
                 Wh_SetIntValue(L"importOffered", 1);
                 OfferImport(c, true);
             }
