@@ -2,7 +2,7 @@
 // @id              desktop-pets
 // @name            Desktop Pets
 // @description     Little pixel-art pets that live on your Windows 11 taskbar. They wander, nap, purr when you hover, hunt butterflies, play with yarn and react to you.
-// @version         0.26.3
+// @version         0.26.4
 // @author          Kenishi99
 // @github          https://github.com/Kenishi99
 // @homepage        https://github.com/Kenishi99/windhawk-desktop-pets
@@ -12562,7 +12562,8 @@ struct CatWindow {
     ULONGLONG lastCallAt = 0;
     ULONGLONG soundCheckAt = 0;
     // A call waiting for the pet to get into position (sit up first, say).
-    bool importPending = false;  // the first-start offer, once it's shown
+    bool importPending = false;
+    ULONGLONG returnedAt = 0;  // you unlocked the PC  // the first-start offer, once it's shown
     int pendingMood = -1;
     float pendingLevel = 1;
     ULONGLONG pendingAt = 0;
@@ -15026,7 +15027,8 @@ void SoundFor(CatWindow& c, engine::Activity before, const engine::CatState& nex
             ULONGLONG now = GetTickCount64();
             Mood mood = Mood::Chat;
             if (before == Activity::Stretch || before == Activity::Yawn ||
-                before == Activity::WakeUp) {
+                before == Activity::WakeUp || (c.returnedAt && now - c.returnedAt < 8000)) {
+                c.returnedAt = 0;
                 mood = Mood::Hello;
             } else if (next.answeredAtMs && now - next.answeredAtMs < 1500) {
                 mood = Mood::Answer;
@@ -15393,6 +15395,7 @@ void OnSessionChange(CatWindow& c, WPARAM change) {
         Wh_Log(L"Session locked");
     } else if (change == WTS_SESSION_UNLOCK && c.locked) {
         c.locked = false;
+        c.returnedAt = GetTickCount64();  // the next meow is a hello
         Wh_Log(L"Session unlocked");
         SetState(c, engine::OnUserReturned(c.state, GetTickCount64()));
     }
